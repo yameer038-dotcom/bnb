@@ -1,9 +1,40 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 PayMethod = Literal["shamcash", "syriatel", "mtn", "card"]
+Email = Field(min_length=3, max_length=254)
+
+
+def _clean_email(value: str) -> str:
+    value = value.strip().lower()
+    local, _, domain = value.partition("@")
+    if not local or "." not in domain or " " in value or domain.startswith(".") or domain.endswith("."):
+        raise ValueError("bad_email")
+    return value
+
+
+class Login(BaseModel):
+    email: str = Email
+    password: str = Field(max_length=200)
+
+    _email = field_validator("email")(_clean_email)
+
+
+class Signup(Login):
+    password: str = Field(min_length=8, max_length=200)
+    name: str = Field(min_length=1, max_length=80)
+    role: Literal["guest", "host"]
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    name: str
+    role: str
 
 
 class PlaceOut(BaseModel):

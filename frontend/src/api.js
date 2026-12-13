@@ -1,16 +1,21 @@
 async function request(path, options) {
   const res = await fetch(`/api${path}`, options)
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'server')
+  const body = res.status === 204 ? {} : await res.json().catch(() => ({}))
+  if (!res.ok) {
+    if (typeof body.detail === 'string') throw new Error(body.detail)
+    throw new Error(res.status === 422 ? 'invalid' : 'server')
+  }
   return body
 }
 
-const post = (path, data) =>
+const send = (method, path, data) =>
   request(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    body: data === undefined ? undefined : JSON.stringify(data),
   })
+
+const post = (path, data) => send('POST', path, data)
 
 export const api = {
   meta: () => request('/meta'),
@@ -18,4 +23,11 @@ export const api = {
   place: (id) => request(`/places/${encodeURIComponent(id)}`),
   quote: (stay) => post('/quotes', stay),
   book: (booking) => post('/bookings', booking),
+
+  me: () => request('/auth/me').catch(() => null),
+  signup: (data) => post('/auth/signup', data),
+  login: (data) => post('/auth/login', data),
+  logout: () => post('/auth/logout'),
 }
+
+export { send }

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Place from './pages/Place.jsx'
 import Booking from './pages/Booking.jsx'
 import Feedback from './pages/Feedback.jsx'
+import Account from './pages/Account.jsx'
 
-// Hash routes: #/  #/place/:id  #/book/:id  #/feedback
+// Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -40,6 +42,7 @@ export default function App() {
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
   const [error, setError] = useState('')
+  const [user, setUser] = useState(null)
   const { dir, strings: t } = LANGUAGES[lang]
 
   useEffect(() => {
@@ -54,7 +57,14 @@ export default function App() {
 
   useEffect(() => {
     api.meta().then(setMeta).catch(() => setError('server'))
+    api.me().then(setUser)
   }, [])
+
+  async function signOut() {
+    await api.logout().catch(() => {})
+    setUser(null)
+    window.location.hash = '#/'
+  }
 
   useEffect(() => {
     let stale = false
@@ -74,6 +84,7 @@ export default function App() {
 
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
+  else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
   else if (onPlacePage) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} />
@@ -81,12 +92,22 @@ export default function App() {
 
   return (
     <LangContext.Provider value={lang}>
+      <UserContext.Provider value={{ user, setUser }}>
       <div className="app" style={theme}>
         <header className="between">
           <a className="logo" href="#/" dir="ltr">SYRIA<b>bnb</b></a>
           <nav>
             <span className="tag">{t.demo}</span>
             <a href="#/feedback">{t.feedback}</a>
+            {user?.role === 'host' && <a href="#/host">{t.hosting}</a>}
+            {user ? (
+              <span className="account">
+                <bdi>{user.name}</bdi>
+                <button type="button" className="link" onClick={signOut}>{t.signOut}</button>
+              </span>
+            ) : (
+              <a href="#/signin">{t.signIn}</a>
+            )}
             <select className="chip" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
               {Object.entries(LANGUAGES).map(([code, { label }]) => (
                 <option key={code} value={code} lang={code}>{label}</option>
@@ -97,6 +118,7 @@ export default function App() {
         <main>{content}</main>
         <footer className="muted">{t.disclaimer}</footer>
       </div>
+      </UserContext.Provider>
     </LangContext.Provider>
   )
 }

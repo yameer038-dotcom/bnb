@@ -2,15 +2,17 @@ import secrets
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
-from .models import BookingRecord, Place
-from .schemas import Booking, BookingRequest, PlaceOut, Quote, Stay
+from .models import BookingRecord, Place, User
+from .schemas import Booking, BookingRequest, Login, PlaceOut, Quote, Signup, Stay, UserOut
 from .search import parse_query
 
 @asynccontextmanager
@@ -97,7 +99,7 @@ def quote(stay: Stay, db: Session = Depends(get_db)):
 
 
 @app.post("/api/bookings", response_model=Booking, status_code=201)
-def book(request: BookingRequest, db: Session = Depends(get_db)):
+def book(request: BookingRequest, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     """Save a pending request. Demo only: nothing is charged."""
     result = make_quote(db, request)
     wallet = request.pay_method in WALLETS
@@ -115,7 +117,40 @@ def book(request: BookingRequest, db: Session = Depends(get_db)):
         total=result.total,
         pay_now=result.pay_now,
         status="pending",
+        guest_id=user.id if user else None,
     )
     db.add(record)
     db.commit()
     return Booking(**result.model_dump(), reference=record.reference, status=record.status)
+
+
+@app.post("/api/auth/signup", response_model=UserOut, status_code=201)
+def signup(body: Signup, response: Response, db: Session = Depends(get_db)):
+    user = User(email=body.email, name=body.name.strip(), role=body.role, password_hash=hash_password(body.password))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "email_taken")
+    start_session(db, response, user)
+    return user
+
+
+@app.post("/api/auth/login", response_model=UserOut)
+def login(body: Login, response: Response, db: Session = Depends(get_db)):
+    user = check_login(db, body.email, body.password)
+    if user is None:
+        raise HTTPException(401, "bad_login")
+    start_session(db, response, user)
+    return user
+
+
+@app.post("/api/auth/logout", status_code=204)
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    end_session(db, request, response)
+
+
+@app.get("/api/auth/me", response_model=UserOut)
+def me(user: User = Depends(require_user)):
+    return user

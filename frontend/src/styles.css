@@ -3,7 +3,7 @@ body { margin: 0; font: 15px/1.55 'Readex Pro', system-ui, sans-serif; color: #1
 .app { min-height: 100vh; background: var(--bg); padding: 0 16px 32px; }
 header, main, footer { max-width: 980px; margin: 0 auto; }
 header { padding: 12px 0; flex-wrap: wrap; }
-nav { display: flex; align-items: center; gap: 12px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 a { color: var(--deep); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -49,3 +49,5 @@ legend { font-weight: 600; margin-bottom: 6px; }
 .error { background: #fbe3dd; color: #7a1f0f; }
 footer { padding-top: 32px; text-align: center; }
 bdi { white-space: nowrap; }
+.account { display: inline-flex; align-items: center; gap: 8px; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--deep); text-decoration: underline; }
