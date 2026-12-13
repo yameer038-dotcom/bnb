@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
-import { money, useLang } from '../i18n.js'
+import { money, useLang } from '../i18n/index.js'
 
 const isoInDays = (days) => {
   const d = new Date()
@@ -9,7 +9,7 @@ const isoInDays = (days) => {
 }
 
 export default function Booking({ place }) {
-  const { lang, t } = useLang()
+  const { t, tr } = useLang()
   const [stay, setStay] = useState(() => ({ check_in: isoInDays(7), check_out: isoInDays(10), guests: 2 }))
   const [method, setMethod] = useState('shamcash')
   const [tx, setTx] = useState('')
@@ -57,7 +57,7 @@ export default function Booking({ place }) {
   return (
     <form className="narrow stack" onSubmit={submit}>
       <a className="back" href={`#/place/${place.id}`}>{t.back}</a>
-      <h1>{place.name[lang]}</h1>
+      <h1>{tr(place.name)}</h1>
       <div className="two">
         <label>{t.checkIn}
           <input className="field" type="date" required min={isoInDays(0)} value={stay.check_in} onChange={(e) => update('check_in', e.target.value)} />

@@ -26,13 +26,13 @@ Implement Plane issue number `$ARGUMENTS`. If no number was given, list the open
 6. **Build:** for backend behaviour, write a failing test first. Keep to the issue's scope; mention other problems instead of fixing them.
 7. **Verify** and fix failures:
    - `cd backend && .venv/Scripts/python -m pytest -q` (`.venv/bin/python` outside Windows)
-   - `cd frontend && npm run build`
-   - For screen changes, look at them in the running app, in both Arabic and English.
+   - `cd frontend && npm test && npm run build`
+   - For screen changes, look at them in the running app, in Arabic and at least one left-to-right language.
 8. **Report** what changed and the test results. **Ask before committing, pushing or opening a pull request.**
 9. **Pull request:** target `staging`, never `main`. Name the issue number in the title. Never merge it.
 10. **Done:** move the issue to `Done` only after the pull request is merged.
 
 ## Project rules
 - The server computes prices and checks booking rules. Never trust values from the browser.
-- Every user-facing string goes in `frontend/src/i18n.js` in both Arabic and English.
+- Every user-facing string goes in every file in `frontend/src/i18n/` (Arabic, English, French and German).
 - Payments stay simulated unless the issue and the user say otherwise.

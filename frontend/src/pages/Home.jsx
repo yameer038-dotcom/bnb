@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
-import { money, useLang } from '../i18n.js'
+import { money, useLang } from '../i18n/index.js'
 import { CityScene, PlacePicture } from '../components/Art.jsx'
 
 function Chips({ table, value, allLabel, onPick }) {
-  const { lang } = useLang()
-  const options = [['', allLabel], ...Object.entries(table).map(([k, row]) => [k, row.name[lang]])]
+  const { tr } = useLang()
+  const options = [['', allLabel], ...Object.entries(table).map(([k, row]) => [k, tr(row.name)])]
   return (
     <div className="chips">
       {options.map(([key, label]) => (
@@ -18,7 +18,7 @@ function Chips({ table, value, allLabel, onPick }) {
 }
 
 export default function Home({ meta, filters, setFilters }) {
-  const { lang, t } = useLang()
+  const { t, tr } = useLang()
   const { q, type, city } = filters
   const [places, setPlaces] = useState(null)
   const [error, setError] = useState(false)
@@ -37,7 +37,7 @@ export default function Home({ meta, filters, setFilters }) {
   }, [q, type, city])
 
   const town = meta.cities[city]
-  const sceneLabel = town ? `${town.name[lang]} · ${town.landmark[lang]}` : t.tagline
+  const sceneLabel = town ? `${tr(town.name)} · ${tr(town.landmark)}` : t.tagline
 
   return (
     <>
@@ -64,10 +64,10 @@ export default function Home({ meta, filters, setFilters }) {
           <a key={p.id} className="card" href={`#/place/${p.id}`}>
             <PlacePicture type={p.type} />
             <span className="between">
-              <strong>{p.name[lang]}</strong>
+              <strong>{tr(p.name)}</strong>
               <span><strong>{money(p.price)}</strong> <span className="muted">{t.night}</span></span>
             </span>
-            <span className="muted">{p.where[lang]}</span>
+            <span className="muted">{tr(p.where)}</span>
           </a>
         ))}
       </div>

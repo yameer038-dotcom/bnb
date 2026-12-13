@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLang } from '../i18n.js'
+import { useLang } from '../i18n/index.js'
 
 export default function Feedback() {
   const { t } = useLang()

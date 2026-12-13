@@ -4,25 +4,25 @@ All places and prices are made up for the demo.
 """
 
 
-def _pair(en, ar):
-    return {"en": en, "ar": ar}
+def _text(en, ar, fr, de):
+    return {"en": en, "ar": ar, "fr": fr, "de": de}
 
 
 CITIES = {
-    "damascus": {"name": _pair("Damascus", "دمشق"), "landmark": _pair("Umayyad Mosque", "الجامع الأموي"), "aliases": ["damas", "sham", "الشام", "دمشق"]},
-    "aleppo": {"name": _pair("Aleppo", "حلب"), "landmark": _pair("The Citadel", "قلعة حلب"), "aliases": ["alep", "halab", "حلب"]},
-    "homs": {"name": _pair("Homs", "حمص"), "landmark": _pair("Khalid ibn al-Walid Mosque", "جامع خالد بن الوليد"), "aliases": ["homs", "حمص"]},
-    "hama": {"name": _pair("Hama", "حماة"), "landmark": _pair("The norias", "النواعير"), "aliases": ["hama", "حماة"]},
-    "latakia": {"name": _pair("Latakia", "اللاذقية"), "landmark": _pair("The coast", "الساحل"), "aliases": ["latak", "lattak", "لاذقية"]},
-    "tartus": {"name": _pair("Tartus", "طرطوس"), "landmark": _pair("Arwad Island", "جزيرة أرواد"), "aliases": ["tartus", "tartous", "طرطوس"]},
-    "palmyra": {"name": _pair("Palmyra", "تدمر"), "landmark": _pair("The ancient arch", "قوس تدمر الأثري"), "aliases": ["palmyra", "tadmor", "تدمر"]},
+    "damascus": {"name": _text("Damascus", "دمشق", "Damas", "Damaskus"), "landmark": _text("Umayyad Mosque", "الجامع الأموي", "Mosquée des Omeyyades", "Umayyaden-Moschee"), "aliases": ["damas", "sham", "الشام", "دمشق"]},
+    "aleppo": {"name": _text("Aleppo", "حلب", "Alep", "Aleppo"), "landmark": _text("The Citadel", "قلعة حلب", "La citadelle", "Die Zitadelle"), "aliases": ["alep", "halab", "حلب"]},
+    "homs": {"name": _text("Homs", "حمص", "Homs", "Homs"), "landmark": _text("Khalid ibn al-Walid Mosque", "جامع خالد بن الوليد", "Mosquée Khalid ibn al-Walid", "Chalid-ibn-al-Walid-Moschee"), "aliases": ["homs", "حمص"]},
+    "hama": {"name": _text("Hama", "حماة", "Hama", "Hama"), "landmark": _text("The norias", "النواعير", "Les norias", "Die Wasserräder"), "aliases": ["hama", "حماة"]},
+    "latakia": {"name": _text("Latakia", "اللاذقية", "Lattaquié", "Latakia"), "landmark": _text("The coast", "الساحل", "La côte", "Die Küste"), "aliases": ["latak", "lattak", "lattaq", "لاذقية"]},
+    "tartus": {"name": _text("Tartus", "طرطوس", "Tartous", "Tartus"), "landmark": _text("Arwad Island", "جزيرة أرواد", "L'île d'Arwad", "Die Insel Arwad"), "aliases": ["tartus", "tartous", "طرطوس"]},
+    "palmyra": {"name": _text("Palmyra", "تدمر", "Palmyre", "Palmyra"), "landmark": _text("The ancient arch", "قوس تدمر الأثري", "L'arc antique", "Der antike Bogen"), "aliases": ["palmyr", "tadmor", "تدمر"]},
 }
 
 TYPES = {
-    "house": {"name": _pair("Old house", "بيت قديم"), "aliases": ["house", "بيت"]},
-    "chalet": {"name": _pair("Chalet", "شاليه"), "aliases": ["chalet", "shaleh", "challeh", "شاليه"]},
-    "farm": {"name": _pair("Farm", "مزرعة"), "aliases": ["farm", "مزرعة"]},
-    "sea": {"name": _pair("Sea", "بحر"), "aliases": ["sea", "beach", "بحر"]},
+    "house": {"name": _text("Old house", "بيت قديم", "Maison ancienne", "Altes Haus"), "aliases": ["house", "maison", "haus", "بيت"]},
+    "chalet": {"name": _text("Chalet", "شاليه", "Chalet", "Chalet"), "aliases": ["chalet", "shaleh", "challeh", "شاليه"]},
+    "farm": {"name": _text("Farm", "مزرعة", "Ferme", "Bauernhof"), "aliases": ["farm", "ferme", "bauernhof", "bauernhöfe", "مزرعة"]},
+    "sea": {"name": _text("Sea", "بحر", "Mer", "Meer"), "aliases": ["sea", "beach", "mer", "plage", "meer", "strand", "بحر"]},
 }
 
 
@@ -30,27 +30,35 @@ def _place(id, type, city, price, guests, bedrooms, name, where, about):
     return {
         "id": id, "type": type, "city": city, "price": price,
         "max_guests": guests, "bedrooms": bedrooms,
-        "name": _pair(*name), "where": _pair(*where), "about": _pair(*about),
+        "name": _text(*name), "where": _text(*where), "about": _text(*about),
     }
 
 
 PLACES = [
-    _place("courtyard-house", "house", "damascus", 45, 4, 2, ("Courtyard house", "بيت دمشقي بفناء"), ("Old City, Damascus", "دمشق القديمة"),
-           ("A traditional house with a quiet courtyard, a fountain and citrus trees.", "بيت تقليدي بفناء هادئ ونافورة وأشجار حمضيات.")),
-    _place("stone-house", "house", "aleppo", 40, 4, 2, ("Stone house", "بيت حجري"), ("Old City, Aleppo", "حلب القديمة"),
-           ("Thick stone walls and arched windows near the old market.", "جدران حجرية سميكة ونوافذ مقوسة قرب السوق القديم.")),
-    _place("valley-chalet", "chalet", "homs", 50, 6, 3, ("Valley chalet", "شاليه الوادي"), ("Wadi al-Nasara, Homs", "وادي النصارى، حمص"),
-           ("A wooden chalet looking over a green valley.", "شاليه خشبي يطل على وادٍ أخضر.")),
-    _place("riverside-farmhouse", "farm", "hama", 55, 8, 3, ("Riverside farmhouse", "مزرعة على النهر"), ("Countryside, Hama", "ريف حماة"),
-           ("A farmhouse with a garden beside the river.", "بيت ريفي مع حديقة بجانب النهر.")),
-    _place("sea-view-apartment", "sea", "latakia", 35, 4, 2, ("Sea view apartment", "شقة مطلة على البحر"), ("Corniche, Latakia", "الكورنيش، اللاذقية"),
-           ("A bright apartment with the sea right outside.", "شقة مشرقة والبحر أمامها مباشرة.")),
-    _place("mountain-chalet", "chalet", "latakia", 48, 5, 2, ("Mountain chalet", "شاليه جبلي"), ("Slunfeh, Latakia", "صلنفة، اللاذقية"),
-           ("Cool mountain air among the pine trees.", "هواء جبلي منعش بين أشجار الصنوبر.")),
-    _place("farm-with-pool", "farm", "tartus", 60, 10, 4, ("Farm with pool", "مزرعة مع مسبح"), ("Countryside, Tartus", "ريف طرطوس"),
-           ("A large farm with a pool, good for families.", "مزرعة واسعة مع مسبح، مناسبة للعائلات.")),
-    _place("desert-guesthouse", "house", "palmyra", 30, 3, 1, ("Desert guesthouse", "استراحة صحراوية"), ("Near the ruins, Palmyra", "قرب آثار تدمر"),
-           ("A simple guesthouse a short walk from the ruins.", "استراحة بسيطة على مسافة قصيرة من الآثار.")),
+    _place("courtyard-house", "house", "damascus", 45, 4, 2, ("Courtyard house", "بيت دمشقي بفناء", "Maison à patio", "Hofhaus"), ("Old City, Damascus", "دمشق القديمة", "Vieille ville, Damas", "Altstadt, Damaskus"),
+           ("A traditional house with a quiet courtyard, a fountain and citrus trees.", "بيت تقليدي بفناء هادئ ونافورة وأشجار حمضيات.",
+            "Une maison traditionnelle avec un patio calme, une fontaine et des agrumes.", "Ein traditionelles Haus mit ruhigem Innenhof, Brunnen und Zitrusbäumen.")),
+    _place("stone-house", "house", "aleppo", 40, 4, 2, ("Stone house", "بيت حجري", "Maison en pierre", "Steinhaus"), ("Old City, Aleppo", "حلب القديمة", "Vieille ville, Alep", "Altstadt, Aleppo"),
+           ("Thick stone walls and arched windows near the old market.", "جدران حجرية سميكة ونوافذ مقوسة قرب السوق القديم.",
+            "Des murs épais en pierre et des fenêtres en arc près du vieux marché.", "Dicke Steinmauern und Bogenfenster nahe dem alten Markt.")),
+    _place("valley-chalet", "chalet", "homs", 50, 6, 3, ("Valley chalet", "شاليه الوادي", "Chalet de la vallée", "Chalet im Tal"), ("Wadi al-Nasara, Homs", "وادي النصارى، حمص", "Wadi al-Nasara, Homs", "Wadi al-Nasara, Homs"),
+           ("A wooden chalet looking over a green valley.", "شاليه خشبي يطل على وادٍ أخضر.",
+            "Un chalet en bois avec vue sur une vallée verdoyante.", "Ein Holzchalet mit Blick auf ein grünes Tal.")),
+    _place("riverside-farmhouse", "farm", "hama", 55, 8, 3, ("Riverside farmhouse", "مزرعة على النهر", "Ferme au bord de la rivière", "Bauernhaus am Fluss"), ("Countryside, Hama", "ريف حماة", "Campagne de Hama", "Umland von Hama"),
+           ("A farmhouse with a garden beside the river.", "بيت ريفي مع حديقة بجانب النهر.",
+            "Une maison de campagne avec un jardin au bord de la rivière.", "Ein Landhaus mit Garten am Fluss.")),
+    _place("sea-view-apartment", "sea", "latakia", 35, 4, 2, ("Sea view apartment", "شقة مطلة على البحر", "Appartement vue mer", "Wohnung mit Meerblick"), ("Corniche, Latakia", "الكورنيش، اللاذقية", "Corniche, Lattaquié", "Corniche, Latakia"),
+           ("A bright apartment with the sea right outside.", "شقة مشرقة والبحر أمامها مباشرة.",
+            "Un appartement lumineux, face à la mer.", "Eine helle Wohnung direkt am Meer.")),
+    _place("mountain-chalet", "chalet", "latakia", 48, 5, 2, ("Mountain chalet", "شاليه جبلي", "Chalet de montagne", "Bergchalet"), ("Slunfeh, Latakia", "صلنفة، اللاذقية", "Slunfeh, Lattaquié", "Slunfeh, Latakia"),
+           ("Cool mountain air among the pine trees.", "هواء جبلي منعش بين أشجار الصنوبر.",
+            "L'air frais de la montagne au milieu des pins.", "Frische Bergluft zwischen Kiefern.")),
+    _place("farm-with-pool", "farm", "tartus", 60, 10, 4, ("Farm with pool", "مزرعة مع مسبح", "Ferme avec piscine", "Bauernhof mit Pool"), ("Countryside, Tartus", "ريف طرطوس", "Campagne de Tartous", "Umland von Tartus"),
+           ("A large farm with a pool, good for families.", "مزرعة واسعة مع مسبح، مناسبة للعائلات.",
+            "Une grande ferme avec piscine, idéale pour les familles.", "Ein großer Hof mit Pool, gut für Familien.")),
+    _place("desert-guesthouse", "house", "palmyra", 30, 3, 1, ("Desert guesthouse", "استراحة صحراوية", "Maison d'hôtes du désert", "Gästehaus in der Wüste"), ("Near the ruins, Palmyra", "قرب آثار تدمر", "Près des ruines, Palmyre", "Nahe den Ruinen, Palmyra"),
+           ("A simple guesthouse a short walk from the ruins.", "استراحة بسيطة على مسافة قصيرة من الآثار.",
+            "Une maison d'hôtes simple à deux pas des ruines.", "Ein einfaches Gästehaus, nur ein kurzer Weg zu den Ruinen.")),
 ]
 
 WALLETS = ("shamcash", "syriatel", "mtn")

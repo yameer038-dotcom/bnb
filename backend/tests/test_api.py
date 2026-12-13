@@ -92,3 +92,27 @@ def test_invalid_bookings_are_rejected_and_not_saved(client):
     too_long = stay(pay_method="mtn", transaction_number="1" * 41)
     assert client.post("/api/bookings", json=too_long).status_code == 422
     assert count(BookingRecord) == 0
+
+
+def test_search_in_french_and_german(client):
+    def ids(q):
+        return [p["id"] for p in client.get("/api/places", params={"q": q}).json()]
+
+    assert ids("maison à Alep") == ["stone-house"]
+    assert ids("ferme Tartous") == ["farm-with-pool"]
+    assert ids("mer Lattaquie") == ["sea-view-apartment"]
+    assert ids("Bauernhof Hama") == ["riverside-farmhouse"]
+    assert ids("Bauernhöfe") == ["riverside-farmhouse", "farm-with-pool"]
+    assert ids("Haus in Damaskus") == ["courtyard-house"]
+    assert ids("Palmyre") == ["desert-guesthouse"]
+    assert ids("summer") == []
+
+
+def test_all_listing_text_exists_in_every_language(client):
+    meta = client.get("/api/meta").json()
+    texts = [row["name"] for table in meta.values() for row in table.values()]
+    texts += [city["landmark"] for city in meta["cities"].values()]
+    texts += [p[field] for p in client.get("/api/places").json() for field in ("name", "where", "about")]
+
+    for text in texts:
+        assert set(text) == {"en", "ar", "fr", "de"} and all(text.values()), text

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
-import { LangContext, strings } from './i18n.js'
+import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Place from './pages/Place.jsx'
@@ -24,11 +24,13 @@ function useRoute() {
 }
 
 const savedLang = () => {
+  let saved = null
   try {
-    return localStorage.getItem('lang') === 'en' ? 'en' : 'ar'
+    saved = localStorage.getItem('lang')
   } catch {
-    return 'ar'
+    // Storage can be blocked; fall back to the browser's languages.
   }
+  return pickLang(saved, navigator.languages)
 }
 
 export default function App() {
@@ -38,18 +40,17 @@ export default function App() {
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
   const [error, setError] = useState('')
-  const t = strings[lang]
-  const other = lang === 'ar' ? 'en' : 'ar'
+  const { dir, strings: t } = LANGUAGES[lang]
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.dir = dir
     try {
       localStorage.setItem('lang', lang)
     } catch {
       // Storage can be blocked; the choice then lasts until reload.
     }
-  }, [lang])
+  }, [lang, dir])
 
   useEffect(() => {
     api.meta().then(setMeta).catch(() => setError('server'))
@@ -86,7 +87,11 @@ export default function App() {
           <nav>
             <span className="tag">{t.demo}</span>
             <a href="#/feedback">{t.feedback}</a>
-            <button type="button" className="chip" lang={other} onClick={() => setLang(other)}>{t.switchTo}</button>
+            <select className="chip" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
+              {Object.entries(LANGUAGES).map(([code, { label }]) => (
+                <option key={code} value={code} lang={code}>{label}</option>
+              ))}
+            </select>
           </nav>
         </header>
         <main>{content}</main>

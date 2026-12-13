@@ -1,18 +1,30 @@
 import re
+import unicodedata
 
 from .data import CITIES, TYPES
 
 
+# Short words that also appear inside other words, such as "mer" in "summer".
+WHOLE_WORDS = {"sea", "mer"}
+
+
 def normalize(text: str) -> str:
-    """Lowercase and unify Arabic letter variants so spellings match."""
-    text = text.lower().replace("farmhouse", "farm")
-    text = re.sub("[أإآ]", "ا", text)
+    """Lowercase, drop accents and unify Arabic letter variants so spellings match."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(c for c in decomposed if not unicodedata.combining(c))
+    text = text.replace("farmhouse", "farm").replace("bauernhaus", "bauernhof")
     return text.replace("ة", "ه")
+
+
+def _mentions(query: str, alias: str) -> bool:
+    if alias in WHOLE_WORDS:
+        return re.search(rf"\b{alias}\b", query) is not None
+    return normalize(alias) in query
 
 
 def _match(table: dict, query: str) -> str | None:
     for key, row in table.items():
-        if any(normalize(alias) in query for alias in row["aliases"]):
+        if any(_mentions(query, alias) for alias in row["aliases"]):
             return key
     return None
 
