@@ -17,6 +17,15 @@ const send = (method, path, data) =>
 
 const post = (path, data) => send('POST', path, data)
 
+const hostPath = (id, rest) => `/host/places/${encodeURIComponent(id)}/${rest}`
+const calendarApi = {
+  calendar: (id, month) => request(hostPath(id, `calendar?${new URLSearchParams({ month })}`)),
+  blockDates: (id, dates) => post(hostPath(id, 'block'), { dates }),
+  unblockDates: (id, dates) => post(hostPath(id, 'unblock'), { dates }),
+  addSeason: (id, season) => post(hostPath(id, 'seasons'), season),
+  removeSeason: (id, seasonId) => send('DELETE', hostPath(id, `seasons/${seasonId}`)),
+}
+
 export const api = {
   meta: () => request('/meta'),
   search: (q) => request(`/search?${new URLSearchParams({ q })}`),
@@ -48,6 +57,7 @@ export const api = {
   coverPhoto: (id, name) => post(`/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}/cover`),
   deletePhoto: (id, name) => send('DELETE', `/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}`),
   deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
+  ...calendarApi,
 }
 
 export { send }

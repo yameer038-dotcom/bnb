@@ -33,7 +33,10 @@ export default function HostListings() {
             </div>
             <span className={`status ${p.status}`}>{p.status === 'live' ? t.live : t.draft}</span>
           </div>
-          <a className="outline" href={`#/host/edit/${p.id}`}>{p.status === 'live' ? t.edit : t.continueEditing}</a>
+          <div className="listing-actions">
+            <a className="outline" href={`#/host/calendar/${p.id}`}>{t.cal.calendar}</a>
+            <a className="outline" href={`#/host/edit/${p.id}`}>{p.status === 'live' ? t.edit : t.continueEditing}</a>
+          </div>
         </article>
       ))}
     </section>

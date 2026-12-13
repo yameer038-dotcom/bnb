@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .data import AMENITIES, CITIES, TYPES
 
@@ -56,6 +56,11 @@ class PlaceOut(BaseModel):
     lng: float
     status: str
     photos: list[str]
+    weekend_price: int | None = None
+    min_nights: int | None = None
+    day_use_price: int | None = None
+    day_start: str | None = None
+    day_end: str | None = None
 
     @field_validator("photos")
     @classmethod
@@ -66,13 +71,24 @@ class PlaceOut(BaseModel):
 class Stay(BaseModel):
     place_id: str
     check_in: date
-    check_out: date
+    # Not needed for day use, which is one date (check_in).
+    check_out: date | None = None
     guests: int = Field(ge=1)
+    kind: Literal["night", "day"] = "night"
 
 
 class BookingRequest(Stay):
     pay_method: PayMethod
     transaction_number: str = Field("", max_length=40)
+    # Booking for someone else: their name and phone.
+    for_name: str = Field("", max_length=80)
+    for_phone: str = Field("", max_length=32)
+
+
+class NightPrice(BaseModel):
+    date: date
+    price: int
+    rate: Literal["base", "weekend", "season", "day"]
 
 
 class Quote(BaseModel):
@@ -81,6 +97,10 @@ class Quote(BaseModel):
     total: float
     pay_now: float
     pay_on_arrival: float
+    kind: Literal["night", "day"] = "night"
+    breakdown: list[NightPrice] = []
+    day_start: str | None = None
+    day_end: str | None = None
 
 
 class Booking(Quote):
@@ -93,6 +113,7 @@ Lang = Literal["en", "ar", "fr", "de"]
 PlaceType = Literal[tuple(TYPES)]
 City = Literal[tuple(CITIES)]
 Amenity = Literal[AMENITIES]
+Hour = Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 
 
 def _texts(max_length: int):
@@ -118,6 +139,17 @@ class PlaceIn(BaseModel):
     where: _texts(80) = {}
     about: _texts(2000) = {}
     amenities: list[Amenity] = []
+    weekend_price: int | None = Field(None, ge=1, le=100_000)
+    min_nights: int | None = Field(None, ge=1, le=60)
+    day_use_price: int | None = Field(None, ge=1, le=100_000)
+    day_start: Hour | None = None
+    day_end: Hour | None = None
+
+    @model_validator(mode="after")
+    def _hours(self):
+        if self.day_start and self.day_end and self.day_start >= self.day_end:
+            raise ValueError("bad_hours")
+        return self
 
     _clean = field_validator("name", "where", "about")(_drop_empty)
     _unique = field_validator("amenities")(lambda value: list(dict.fromkeys(value)))

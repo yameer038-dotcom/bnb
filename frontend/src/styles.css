@@ -209,3 +209,30 @@ bdi { white-space: nowrap; }
 }
 .city-pin span { padding: 6px 12px; background: var(--deep); color: #fff; cursor: pointer; }
 .city-pin:hover span { background: #1d2420; }
+
+/* Host calendar, pricing rules and day use */
+.listing-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.cal-nav h2 { margin: 0; text-transform: capitalize; }
+.cal-arrow { width: 44px; height: 44px; border: 1px solid #ddd5c4; border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; }
+.cal-arrow:disabled { opacity: 0.35; }
+[dir='rtl'] .cal-arrow { transform: scaleX(-1); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.cal-legend li { display: flex; align-items: center; gap: 6px; }
+.cal-swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #ddd5c4; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-weekday { text-align: center; font-size: 12px; font-weight: 600; color: #5c645e; padding-bottom: 4px; }
+.cal-loading { grid-column: 1 / -1; }
+.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 54px; padding: 2px; border: 1px solid #e6dfd0; border-radius: 10px; background: #fff; font-weight: 600; }
+.cal-day small { font-size: 11px; font-weight: 400; }
+.cal-day.weekend small, .cal-day.season small { font-weight: 700; }
+.cal-day:disabled { cursor: default; }
+.cal-day:disabled:not(.booked) { opacity: 0.4; }
+.cal-swatch.free, .cal-day.free { background: #fff; }
+.cal-swatch.booked, .cal-day.booked { background: #e0efd2; border-color: #a9c98a; color: #2f4d17; }
+.cal-swatch.pending, .cal-day.pending { background: #f7dfb8; border-color: #e3b86f; color: #4f3000; }
+.cal-swatch.blocked, .cal-day.blocked { background: repeating-linear-gradient(135deg, #ece7df 0 6px, #f7f4ee 6px 12px); color: #4a4e57; text-decoration: line-through; }
+.cal-day[aria-pressed='true'] { outline: 3px solid var(--main); outline-offset: -3px; }
+.cal-season { padding: 8px 12px; border: 1px solid #e6dfd0; border-radius: 12px; }
+.nights-detail summary { cursor: pointer; font-size: 14px; }
+.nights-detail ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.day-use-tag { display: inline-block; padding: 2px 10px; border-radius: 20px; background: var(--sky); color: var(--deep); font-size: 12px; font-weight: 600; }

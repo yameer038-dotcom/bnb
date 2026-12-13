@@ -27,6 +27,9 @@ class RequestOut(BaseModel):
     pay_method: str
     status: str
     guest_name: str | None
+    kind: str = "night"  # "day" for day use: check_in is the date
+    for_name: str | None = None  # booked for someone else
+    for_phone: str | None = None
 
 
 def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:
@@ -42,6 +45,9 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         pay_method=booking.pay_method,
         status=booking.status,
         guest_name=guest.name if guest else None,
+        kind=booking.kind or "night",
+        for_name=booking.for_name,
+        for_phone=booking.for_phone,
     )
 
 
