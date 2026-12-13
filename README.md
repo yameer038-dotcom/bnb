@@ -38,6 +38,15 @@ Photos are saved in `backend/uploads/` (set `UPLOADS_DIR` to use another folder)
 
 Set `SECURE_COOKIES=1` when the site is served over HTTPS, so the sign-in cookie is only sent securely.
 
+## Demo data
+About 100 extra made-up places (ids `demo-001` to `demo-100`, in all four languages) can be
+loaded for testing, into the database from `DATABASE_URL`:
+```
+cd backend
+python -m app.load_demo_places            # add them (ids already there are skipped)
+python -m app.load_demo_places --remove   # delete them again, except any that have bookings
+```
+
 ## Frontend
 ```
 cd frontend
