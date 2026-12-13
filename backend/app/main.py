@@ -1,7 +1,7 @@
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +15,7 @@ from .auth import check_login, end_session, hash_password, optional_user, requir
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
 from .models import BookingRecord, Place, User
-from .schemas import Booking, BookingRequest, Login, PlaceOut, Quote, Signup, Stay, UserOut
+from .schemas import Booking, BookingRequest, Login, NightPrice, PlaceOut, Quote, Signup, Stay, UserOut
 from .host import router as host_router
 from .photos import router as photos_router
 from .storage import uploads_dir
@@ -25,6 +25,8 @@ from .ai_search import understand
 from .static_site import mount_frontend
 from .features import load_features
 from .filters import apply_list, apply_query
+from .features.calendar import is_blocked, nightly_prices
+from .features.day_use import offers_day_use
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -57,24 +59,55 @@ def find_place(db: Session, place_id: str) -> Place:
 def make_quote(db: Session, stay: Stay) -> Quote:
     """Prices are always computed here, never taken from the browser."""
     place = find_place(db, stay.place_id)
-    nights = (stay.check_out - stay.check_in).days
     if stay.check_in < date.today():
         raise HTTPException(400, "past_date")
-    if nights < 1:
-        raise HTTPException(400, "bad_dates")
     if stay.guests > place.max_guests:
         raise HTTPException(400, "too_many_guests")
-    if is_taken(db, place.id, stay.check_in, stay.check_out):
+    if stay.kind == "day":
+        if not offers_day_use(place):
+            raise HTTPException(400, "no_day_use")
+        # One date; stored and checked as the span to the next day.
+        start, end = stay.check_in, stay.check_in + timedelta(days=1)
+        breakdown = [NightPrice(date=start, price=place.day_use_price, rate="day")]
+        price = place.day_use_price
+    else:
+        if stay.check_out is None or stay.check_out <= stay.check_in:
+            raise HTTPException(400, "bad_dates")
+        start, end = stay.check_in, stay.check_out
+        if (end - start).days < (place.min_nights or 1):
+            raise HTTPException(400, "min_nights")
+        breakdown = nightly_prices(db, place, start, end)
+        price = place.price
+    if is_blocked(db, place.id, start, end):
+        raise HTTPException(409, "dates_blocked")
+    if is_taken(db, place.id, start, end):
         raise HTTPException(409, "dates_taken")
-    total = nights * place.price
+    total = sum(n.price for n in breakdown)
     pay_now = round(total * BOOKING_FEE_PERCENT / 100, 2)
     return Quote(
-        nights=nights,
-        price=place.price,
+        nights=0 if stay.kind == "day" else len(breakdown),
+        price=price,
         total=total,
         pay_now=pay_now,
         pay_on_arrival=round(total - pay_now, 2),
+        kind=stay.kind,
+        breakdown=breakdown,
+        day_start=place.day_start if stay.kind == "day" else None,
+        day_end=place.day_end if stay.kind == "day" else None,
     )
+
+
+def someone_else(request: BookingRequest) -> tuple[str | None, str | None]:
+    """The name and phone of the person the booking is for, if not the booker."""
+    name, phone = request.for_name.strip(), request.for_phone.strip()
+    if not (name or phone):
+        return None, None
+    if not (name and phone):
+        raise HTTPException(400, "need_guest_details")
+    digits = phone.removeprefix("+").replace(" ", "").replace("-", "")
+    if not (digits.isdigit() and 6 <= len(digits) <= 15):
+        raise HTTPException(400, "bad_phone")
+    return name, phone
 
 
 def public(table: dict) -> dict:
@@ -159,6 +192,7 @@ def quote(stay: Stay, db: Session = Depends(get_db)):
 def book(request: BookingRequest, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     """Save a pending request. Demo only: nothing is charged."""
     result = make_quote(db, request)
+    for_name, for_phone = someone_else(request)
     wallet = request.pay_method in WALLETS
     number = request.transaction_number.strip() if wallet else ""
     if wallet and not number.isdigit():
@@ -167,7 +201,7 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
         reference=f"DEMO-{secrets.token_hex(6).upper()}",
         place_id=request.place_id,
         check_in=request.check_in,
-        check_out=request.check_out,
+        check_out=result.breakdown[-1].date + timedelta(days=1),
         guests=request.guests,
         pay_method=request.pay_method,
         transaction_number=number,
@@ -175,6 +209,9 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
         pay_now=result.pay_now,
         status="pending",
         guest_id=user.id if user else None,
+        kind=request.kind,
+        for_name=for_name,
+        for_phone=for_phone,
     )
     db.add(record)
     db.commit()

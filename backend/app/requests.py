@@ -30,6 +30,9 @@ class RequestOut(BaseModel):
     payment_status: str = "unpaid"
     cancelled_by: str | None = None
     fee_refundable: bool | None = None
+    kind: str = "night"  # "day" for day use: check_in is the date
+    for_name: str | None = None  # booked for someone else
+    for_phone: str | None = None
 
 
 def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:
@@ -48,6 +51,9 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         payment_status=payment_status(booking),
         cancelled_by=booking.cancelled_by,
         fee_refundable=booking.fee_refundable,
+        kind=booking.kind or "night",
+        for_name=booking.for_name,
+        for_phone=booking.for_phone,
     )
 
 

@@ -25,6 +25,12 @@ class Place(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(16), default="live", index=True)  # draft, live or suspended (by an admin)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # Pricing rules and day use (see app/features/calendar.py). None means not set.
+    weekend_price: Mapped[int | None]  # Friday and Saturday nights
+    min_nights: Mapped[int | None]
+    day_use_price: Mapped[int | None]  # set when the place offers day use
+    day_start: Mapped[str | None] = mapped_column(String(5))  # "10:00"
+    day_end: Mapped[str | None] = mapped_column(String(5))  # "20:00"
 
     @property
     def location(self) -> tuple[float, float]:
@@ -59,6 +65,11 @@ class BookingRecord(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fee_refundable: Mapped[bool | None]  # set when cancelled; the demo only records it
     guest_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # "day" for day use (check_out is then the next day); None or "night" for a stay.
+    kind: Mapped[str | None] = mapped_column(String(8))
+    # Set when the request was made for someone else.
+    for_name: Mapped[str | None] = mapped_column(String(80))
+    for_phone: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 

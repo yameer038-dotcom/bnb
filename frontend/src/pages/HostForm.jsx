@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { LANGUAGES, useLang } from '../i18n/index.js'
 import PhotoManager from '../components/PhotoManager.jsx'
+import DayUseFields, { dayUseBody, dayUseForm } from '../components/DayUseFields.jsx'
 
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
-const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [] }
+const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
 
 function Stepper({ label, value, min, max, onChange }) {
   const { t } = useLang()
@@ -34,7 +35,7 @@ export default function HostForm({ meta, placeId }) {
     api
       .hostPlace(placeId)
       .then((p) => {
-        setForm({ ...EMPTY, ...p, price: p.price ?? '' })
+        setForm({ ...EMPTY, ...p, price: p.price ?? '', ...dayUseForm(p) })
         setStatus(p.status)
       })
       .catch((e) => setError(e.message))
@@ -51,7 +52,7 @@ export default function HostForm({ meta, placeId }) {
     setSaving(true)
     setError('')
     const { type, city, max_guests, bedrooms, name, where, about, amenities } = form
-    const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price) }
+    const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price), ...dayUseBody(form) }
     try {
       const place = placeId ? await api.updatePlace(placeId, body) : await api.createPlace(body)
       window.location.hash = next === 'review' ? `#/host/review/${place.id}` : '#/host'
@@ -140,6 +141,8 @@ export default function HostForm({ meta, placeId }) {
           ))}
         </div>
       </fieldset>
+
+      <DayUseFields form={form} set={set} />
 
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {status === 'live' ? (

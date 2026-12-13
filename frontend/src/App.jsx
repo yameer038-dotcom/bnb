@@ -17,12 +17,15 @@ import Credits from './pages/Credits.jsx'
 import AccountSettings from './pages/AccountSettings.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import Admin from './pages/Admin.jsx'
+import HostCalendar from './pages/HostCalendar.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/account  #/forgot
 //   #/admin  #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
+//   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
+//   #/host/calendar/:id
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -109,6 +112,7 @@ export default function App() {
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>
     else if (id === 'review') hostPage = <HostReview key={extra} placeId={extra} />
     else if (id === 'requests') hostPage = <Requests host />
+    else if (id === 'calendar') hostPage = <HostCalendar key={extra} placeId={extra} />
     content = <HostGate>{hostPage}</HostGate>
   }
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>

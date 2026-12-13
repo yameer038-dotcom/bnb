@@ -6,7 +6,7 @@ function Dates({ from, to }) {
   const { lang } = useLang()
   const format = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
   const day = (iso) => format.format(new Date(`${iso}T00:00:00`))
-  return <span>{day(from)} – {day(to)}</span>
+  return <span>{to ? `${day(from)} – ${day(to)}` : day(from)}</span>
 }
 
 function RequestCard({ item, children }) {
@@ -17,7 +17,8 @@ function RequestCard({ item, children }) {
         <strong>{tr(item.place_name) || t.untitled}</strong>
         <span className={`status ${item.status}`}>{item.status === 'cancelled' ? t.statusCancelled : t.statusNames[item.status]}</span>
       </div>
-      <Dates from={item.check_in} to={item.check_out} />
+      {item.kind === 'day' ? <span>{t.cal.dayUse}: <Dates from={item.check_in} /></span> : <Dates from={item.check_in} to={item.check_out} />}
+      {item.for_name && <span>{t.cal.bookedFor}: <bdi>{item.for_name}</bdi> · <bdi dir="ltr">{item.for_phone}</bdi></span>}
       <span className="muted">
         {t.guests}: {item.guests} · {money(item.total)} · <bdi>{item.reference}</bdi>
       </span>
