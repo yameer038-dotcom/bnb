@@ -209,3 +209,10 @@ bdi { white-space: nowrap; }
 }
 .city-pin span { padding: 6px 12px; background: var(--deep); color: #fff; cursor: pointer; }
 .city-pin:hover span { background: #1d2420; }
+
+/* Trust: account page and password reset */
+.account-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.account-facts dt { color: #5c645e; }
+.account-page h2 { margin: 12px 0 0; }
+.code-field { font-size: 22px; letter-spacing: 0.3em; text-align: center; }
+.link-button { min-height: 44px; border: 0; background: none; color: var(--deep); text-decoration: underline; font: inherit; }

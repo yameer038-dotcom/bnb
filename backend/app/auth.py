@@ -37,8 +37,12 @@ _DUMMY_HASH = hash_password(secrets.token_hex(8))
 
 
 def check_login(db: Session, email: str, password: str) -> User | None:
+    from .features import trust  # here, because the feature imports this module
+
+    trust.guard_login(db, email)  # 429 after too many failures
     user = db.query(User).filter(User.email == email).one_or_none()
     ok = verify_password(password, user.password_hash if user else _DUMMY_HASH)
+    trust.record_login(db, email, bool(user and ok))
     return user if user and ok else None
 
 

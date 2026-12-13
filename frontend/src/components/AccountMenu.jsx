@@ -18,6 +18,7 @@ export default function AccountMenu({ onSignOut }) {
         {user ? (
           <>
             <p className="menu-name"><bdi>{user.name}</bdi></p>
+            <a href="#/account">{t.accountLink}</a>
             <a href="#/trips">{t.trips}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
             {user.role === 'host' && <a href="#/host/requests">{t.requests}</a>}

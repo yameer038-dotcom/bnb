@@ -1,13 +1,26 @@
 from datetime import date, timedelta
 
 
-def account(client, email, role="host"):
-    """Sign up and stay signed in as this user."""
+def account(client, email, role="host", verified=True):
+    """Sign up and stay signed in as this user. Hosts get a verified phone, which publishing needs."""
     client.cookies.clear()
     body = {"email": email, "password": "long enough", "name": email.split("@")[0], "role": role}
     response = client.post("/api/auth/signup", json=body)
     assert response.status_code == 201
+    if role == "host" and verified:
+        verify_phone(email)
     return response.json()
+
+
+def verify_phone(email):
+    """Give the user a verified phone directly in the database (tests/test_trust.py checks the real way)."""
+    from app.db import SessionLocal
+    from app.models import User
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).one()
+        user.phone, user.phone_verified = f"+9639{user.id:08d}", True
+        db.commit()
 
 
 def sign_in(client, email):

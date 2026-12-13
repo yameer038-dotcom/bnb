@@ -64,6 +64,8 @@ def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Dep
     place = own_place(place_id, db, host)
     if not is_complete(place):
         raise HTTPException(400, "incomplete")
+    if not host.phone_verified:
+        raise HTTPException(400, "phone_not_verified")
     place.status = "live"
     db.commit()
     return place

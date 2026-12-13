@@ -64,6 +64,7 @@ export default function Account({ mode }) {
           </div>
         </fieldset>
       )}
+      {!signup && <a href="#/forgot">{t.forgotLink}</a>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       <button className="button" disabled={sending}>{signup ? t.signUp : t.signIn}</button>
       <p className="muted">

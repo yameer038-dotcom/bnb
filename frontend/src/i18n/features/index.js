@@ -3,4 +3,6 @@
 // in every language. An `errors` object is merged into the shared errors.
 // To add one: create ./my-feature.js and list it below.
 
-export default []
+import trust from './trust.js'
+
+export default [trust]

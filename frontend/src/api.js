@@ -29,6 +29,12 @@ export const api = {
   signup: (data) => post('/auth/signup', data),
   login: (data) => post('/auth/login', data),
   logout: () => post('/auth/logout'),
+  forgotPassword: (email) => post('/auth/forgot', { email }),
+  resetPassword: ({ email, code, password }) => post('/auth/reset', { email, code, password }),
+  account: () => request('/account'),
+  setPhone: (phone) => send('PUT', '/account/phone', { phone }),
+  sendPhoneCode: (channel) => post('/account/phone/code', { channel }),
+  verifyPhone: (code) => post('/account/phone/verify', { code }),
 
   hostPlaces: () => request('/host/places'),
   hostPlace: (id) => request(`/host/places/${encodeURIComponent(id)}`),

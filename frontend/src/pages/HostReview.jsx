@@ -54,6 +54,7 @@ export default function HostReview({ placeId }) {
         {missing.length > 0 && <li className="todo">{t.missingText} {missing.join(', ')}</li>}
       </ul>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+      {error === 'phone_not_verified' && <a href="#/account">{t.verifyPhoneLink}</a>}
       {place.status === 'live' ? (
         <>
           <p className="note" role="status">{t.published}</p>
