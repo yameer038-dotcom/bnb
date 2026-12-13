@@ -52,6 +52,8 @@ class PlaceOut(BaseModel):
     where: dict[str, str]
     about: dict[str, str]
     amenities: list[str]
+    lat: float
+    lng: float
     status: str
     photos: list[str]
 

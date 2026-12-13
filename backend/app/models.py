@@ -4,6 +4,7 @@ from sqlalchemy import JSON, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
+from .locations import approx_location
 
 
 class Place(Base):
@@ -24,6 +25,19 @@ class Place(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+
+    @property
+    def location(self) -> tuple[float, float]:
+        """Approximate map position, worked out from the city and area."""
+        return approx_location(self.id, self.city, self.where)
+
+    @property
+    def lat(self) -> float:
+        return self.location[0]
+
+    @property
+    def lng(self) -> float:
+        return self.location[1]
 
 
 class BookingRecord(Base):

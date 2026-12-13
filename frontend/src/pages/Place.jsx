@@ -2,6 +2,7 @@ import { money, useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
+import { AreaMap } from '../components/MapView.jsx'
 
 export default function Place({ place }) {
   const { t, tr } = useLang()
@@ -49,6 +50,14 @@ export default function Place({ place }) {
                   return <li key={a}>{AmenityIcon && <AmenityIcon />}{t.amenityNames[a]}</li>
                 })}
               </ul>
+            </section>
+          )}
+          {place.lat != null && (
+            <section>
+              <h2>{t.whereYoullBe}</h2>
+              <p className="muted">{tr(place.where)}</p>
+              <AreaMap lat={place.lat} lng={place.lng} label={t.whereYoullBe} />
+              <p className="muted">{t.approxLocation}</p>
             </section>
           )}
           <section>

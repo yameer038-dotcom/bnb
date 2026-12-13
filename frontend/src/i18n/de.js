@@ -143,6 +143,13 @@ export default {
   areaNote: "Fotos der Gegend, nicht dieser Unterkunft. Bildnachweis:",
   photoCredits: "Bildnachweise",
   creditsIntro: "Die Fotos der Gegenden stammen von Wikimedia Commons und werden unter ihren freien Lizenzen verwendet. Sie zeigen die Gegend, nicht die Unterkünfte.",
+  showMap: "Karte anzeigen",
+  showList: "Liste anzeigen",
+  searchAsMove: "Beim Verschieben der Karte suchen",
+  placesInArea: "{n} Unterkünfte in diesem Kartenbereich",
+  whereYoullBe: "Wo Sie wohnen",
+  approxLocation: "Das ist die Gegend, nicht die genaue Lage. Die Adresse erhalten Sie, sobald der Gastgeber annimmt.",
+  mapLabel: "Karte der Unterkünfte mit Preisen",
   errors: {
     past_date: 'Die Anreise darf nicht in der Vergangenheit liegen.',
     bad_dates: 'Die Abreise muss nach der Anreise liegen.',

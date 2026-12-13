@@ -4,6 +4,7 @@ import { money, useLang } from '../i18n/index.js'
 import { CityScene } from '../components/Art.jsx'
 import Cover from '../components/Cover.jsx'
 import { SearchIcon, SunIcon, categoryIcons } from '../components/Icons.jsx'
+import { PriceMap } from '../components/MapView.jsx'
 
 // Short searches ("Damascus", "chalet latakia") update as you type, for free.
 // Longer ones wait for Enter and go to smart search, which may ask Claude Haiku.
@@ -16,6 +17,11 @@ export default function Home({ meta, filters, setFilters }) {
   const [places, setPlaces] = useState(null)
   const [error, setError] = useState(false)
   const [searching, setSearching] = useState(false)
+  // The map starts open on wide screens; on phones it replaces the list when opened.
+  const [showMap, setShowMap] = useState(() => window.innerWidth > 900)
+  const [followMap, setFollowMap] = useState(true)
+  const [bounds, setBounds] = useState(null)
+  const [activeId, setActiveId] = useState(null)
 
   useEffect(() => {
     if (smart) return
@@ -60,6 +66,20 @@ export default function Home({ meta, filters, setFilters }) {
   const types = [['', t.all], ...Object.entries(meta.types).map(([k, row]) => [k, tr(row.name)])]
   const cities = [['', t.anywhere], ...Object.entries(meta.cities).map(([k, row]) => [k, tr(row.name)])]
   const shown = smart ? smart.places : places
+  const visible = showMap && followMap && bounds && shown ? shown.filter((p) => p.lat != null && bounds.contains([p.lat, p.lng])) : shown
+
+  function popup(p) {
+    // Built as elements, not HTML text, so a host's listing name can't inject markup.
+    const link = document.createElement('a')
+    link.href = `#/place/${p.id}`
+    link.className = 'map-popup'
+    const name = document.createElement('strong')
+    name.textContent = tr(p.name)
+    const price = document.createElement('span')
+    price.textContent = `${money(p.price)} ${t.night}`
+    link.append(name, price)
+    return link
+  }
 
   // What smart search understood, as short labels.
   const f = smart?.filters
@@ -124,9 +144,17 @@ export default function Home({ meta, filters, setFilters }) {
       {error && <p className="note error" role="alert">{t.errors.server}</p>}
       {!error && shown === null && <p>{t.loading}</p>}
       {shown?.length === 0 && smart?.service !== 'other' && <p className="note">{t.none}</p>}
+      <div className={`results${showMap ? ' with-map' : ''}`}>
+      <div className="results-list">
+      {showMap && shown?.length > 0 && (
+        <div className="map-bar">
+          <label className="check-inline"><input type="checkbox" checked={followMap} onChange={(e) => setFollowMap(e.target.checked)} /> {t.searchAsMove}</label>
+          {followMap && visible && <span className="muted">{t.placesInArea.replace('{n}', visible.length)}</span>}
+        </div>
+      )}
       <div className="grid">
-        {shown?.map((p) => (
-          <a key={p.id} className="card" href={`#/place/${p.id}`}>
+        {visible?.map((p) => (
+          <a key={p.id} className={`card${activeId === p.id ? ' active' : ''}`} href={`#/place/${p.id}`} onMouseEnter={() => setActiveId(p.id)} onMouseLeave={() => setActiveId(null)} onFocus={() => setActiveId(p.id)} onBlur={() => setActiveId(null)}>
             <span className="card-photo">
               <Cover place={p} tag />
               {p.amenities.includes('solar') && <span className="badge"><SunIcon size={16} />{t.amenityNames.solar}</span>}
@@ -138,6 +166,14 @@ export default function Home({ meta, filters, setFilters }) {
           </a>
         ))}
       </div>
+      </div>
+      {showMap && shown && (
+        <div className="results-map">
+          <PriceMap places={shown} label={t.mapLabel} activeId={activeId} onBounds={setBounds} popup={popup} onPinHover={setActiveId} cityLabel={(c) => tr(meta.cities[c].name)} />
+        </div>
+      )}
+      </div>
+      <button type="button" className="map-toggle" onClick={() => setShowMap(!showMap)}>{showMap ? t.showList : t.showMap}</button>
     </>
   )
 }

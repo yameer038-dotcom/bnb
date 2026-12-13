@@ -143,6 +143,13 @@ export default {
   areaNote: "Photos of the area, not of this place. Credits:",
   photoCredits: "Photo credits",
   creditsIntro: "Area photos come from Wikimedia Commons and are used under their free licences. They show the area, not the listings.",
+  showMap: "Show map",
+  showList: "Show list",
+  searchAsMove: "Search as I move the map",
+  placesInArea: "{n} places in this map area",
+  whereYoullBe: "Where you'll be",
+  approxLocation: "This is the area, not the exact home. You get the address once the host accepts.",
+  mapLabel: "Map of places with prices",
   errors: {
     past_date: 'Check in cannot be in the past.',
     bad_dates: 'Check out must be after check in.',

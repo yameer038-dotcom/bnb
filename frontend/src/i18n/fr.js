@@ -143,6 +143,13 @@ export default {
   areaNote: "Photos de la région, pas de ce logement. Crédits :",
   photoCredits: "Crédits photo",
   creditsIntro: "Les photos des régions viennent de Wikimedia Commons et sont utilisées selon leurs licences libres. Elles montrent la région, pas les logements.",
+  showMap: "Afficher la carte",
+  showList: "Afficher la liste",
+  searchAsMove: "Rechercher quand je déplace la carte",
+  placesInArea: "{n} logements dans cette zone",
+  whereYoullBe: "Où vous serez",
+  approxLocation: "C'est le quartier, pas l'emplacement exact. Vous recevez l'adresse une fois que l'hôte accepte.",
+  mapLabel: "Carte des logements avec les prix",
   errors: {
     past_date: "La date d'arrivée ne peut pas être dans le passé.",
     bad_dates: "Le départ doit être après l'arrivée.",
