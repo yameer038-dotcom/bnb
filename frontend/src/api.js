@@ -1,4 +1,7 @@
+import { DEMO, demoRequest } from './demo.js'
+
 async function request(path, options) {
+  if (DEMO) return demoRequest(path, options)
   const res = await fetch(`/api${path}`, options)
   const body = res.status === 204 ? {} : await res.json().catch(() => ({}))
   if (!res.ok) {

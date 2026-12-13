@@ -461,3 +461,6 @@ main:has(.home) { max-width: 1440px; }
   .bubble.user { max-width: 88%; }
 }
 .assistant-dock-links .link { min-height: 0; }
+
+/* View-only demo */
+.demo-banner { margin: 0; padding: 8px 20px; background: #1d2420; color: #fff; text-align: center; font-size: 14px; }

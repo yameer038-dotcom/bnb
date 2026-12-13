@@ -77,3 +77,12 @@ any failure use free built-in rules instead.
 - Only the search text is sent, never who is searching.
 - `python -m app.check_ai_search` (from `backend/`) scores the model on the dialect and
   slang examples in `backend/tests/search_examples.json`. Each run costs a fraction of a cent.
+
+## View-only demo website
+A copy of the site that needs no server, for sharing: places, photos, map and the
+assistant screen work; signing in, booking and messages say it's a demo.
+```
+python tools/build_demo_data.py frontend/public/demo-data   # from the repo root, with the backend's Python
+cd frontend && npm run build:demo                           # writes frontend/dist-demo
+```
+It is published to GitHub Pages from the `gh-pages` branch: copy `frontend/dist-demo` there.

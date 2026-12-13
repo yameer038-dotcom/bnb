@@ -5,6 +5,7 @@ import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Assistant from './pages/Assistant.jsx'
+import { DEMO } from './demo.js'
 import Place from './pages/Place.jsx'
 import Booking from './pages/Booking.jsx'
 import Feedback from './pages/Feedback.jsx'
@@ -159,6 +160,7 @@ export default function App() {
             </nav>
           </div>
         </header>
+        {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main>{content}</main>
         <footer>
           <p className="muted">{t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
