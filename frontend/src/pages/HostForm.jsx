@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { LANGUAGES, useLang } from '../i18n/index.js'
+import PhotoManager from '../components/PhotoManager.jsx'
 
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
-const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [] }
+const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [] }
 
 function Stepper({ label, value, min, max, onChange }) {
   const { t } = useLang()
@@ -77,6 +78,12 @@ export default function HostForm({ meta, placeId }) {
       <a className="back" href="#/host">{t.yourListings}</a>
       {status === 'draft' && <span className="muted">{t.stepDetails}</span>}
       <h1>{placeId ? t.editListing : t.addListing}</h1>
+
+      {placeId ? (
+        <PhotoManager placeId={placeId} photos={form.photos} onChange={(photos) => set('photos', photos)} />
+      ) : (
+        <p className="note">{t.photosAfterSave}</p>
+      )}
 
       <fieldset>
         <legend>{t.typeOfPlace}</legend>

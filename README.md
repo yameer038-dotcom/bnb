@@ -16,6 +16,7 @@ Listings are examples and no money is taken.
 - Hosts add, edit, publish and delete their own listings, in any of the four languages
 - Hosts accept or decline booking requests; guests follow theirs under "Your trips"
 - Dates of an accepted stay can no longer be booked or accepted again
+- Hosts upload up to 10 photos per place (JPEG, PNG or WebP, 5 MB each); the first is the cover
 
 ## Backend
 ```
@@ -32,6 +33,8 @@ Data is kept in `backend/bnb.db` (SQLite), created and filled with the examples 
 first start. Delete the file to start over, or set `DATABASE_URL` to use another database.
 There are no migrations yet, so delete the file after a change to the tables. The tables
 changed with accounts and host listings, so delete an older `bnb.db` before starting.
+
+Photos are saved in `backend/uploads/` (set `UPLOADS_DIR` to use another folder).
 
 Set `SECURE_COOKIES=1` when the site is served over HTTPS, so the sign-in cookie is only sent securely.
 

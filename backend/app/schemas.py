@@ -53,6 +53,12 @@ class PlaceOut(BaseModel):
     about: dict[str, str]
     amenities: list[str]
     status: str
+    photos: list[str]
+
+    @field_validator("photos")
+    @classmethod
+    def _urls(cls, names: list[str]) -> list[str]:
+        return [f"/uploads/{name}" for name in names]
 
 
 class Stay(BaseModel):

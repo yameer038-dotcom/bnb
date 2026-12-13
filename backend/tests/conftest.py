@@ -7,6 +7,7 @@ import pytest
 # Must be set before the app is imported, so tests never touch the real database.
 _folder = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_folder.name, 'test.db').as_posix()}"
+os.environ["UPLOADS_DIR"] = str(Path(_folder.name, "uploads"))
 
 
 @pytest.fixture

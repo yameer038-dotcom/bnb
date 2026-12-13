@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
-import { PlacePicture } from '../components/Art.jsx'
+import Cover from '../components/Cover.jsx'
 
 export default function HostReview({ placeId }) {
   const { t, tr } = useLang()
@@ -40,7 +40,7 @@ export default function HostReview({ placeId }) {
       <span className="muted">{t.stepReview}</span>
       <h1>{t.reviewTitle}</h1>
       <div className="card boxed">
-        <PlacePicture type={place.type ?? 'house'} />
+        <Cover place={place} />
         <span className="between">
           <strong>{tr(place.name) || t.untitled}</strong>
           {place.price && <span><strong>{money(place.price)}</strong> <span className="muted">{t.night}</span></span>}
@@ -50,6 +50,7 @@ export default function HostReview({ placeId }) {
       <h2>{t.beforePublish}</h2>
       <ul className="checklist">
         {checks.map(([label, ok]) => <li key={label} className={ok ? 'ok' : 'todo'}>{label}</li>)}
+        <li className={place.photos.length ? 'ok' : 'todo'}>{t.checkPhotos}</li>
         {missing.length > 0 && <li className="todo">{t.missingText} {missing.join(', ')}</li>}
       </ul>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}

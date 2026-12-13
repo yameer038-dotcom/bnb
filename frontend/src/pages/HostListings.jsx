@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
-import { PlacePicture } from '../components/Art.jsx'
+import Cover from '../components/Cover.jsx'
 
 export default function HostListings() {
   const { t, tr } = useLang()
@@ -25,7 +25,7 @@ export default function HostListings() {
       {places?.map((p) => (
         <article key={p.id} className="listing">
           <div className="listing-main">
-            <PlacePicture type={p.type ?? 'house'} />
+            <Cover place={p} />
             <div className="stack-tight">
               <strong>{tr(p.name) || t.untitled}</strong>
               <span className="muted">{tr(p.where)}</span>

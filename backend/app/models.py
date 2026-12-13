@@ -21,6 +21,7 @@ class Place(Base):
     where: Mapped[dict] = mapped_column(JSON)
     about: Mapped[dict] = mapped_column(JSON)
     amenities: Mapped[list] = mapped_column(JSON, default=list)
+    photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
 

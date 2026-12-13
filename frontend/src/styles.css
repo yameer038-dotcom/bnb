@@ -31,7 +31,7 @@ textarea.field { min-height: 90px; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-top: 16px; }
 .card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
-.picture { display: block; width: 100%; aspect-ratio: 358 / 200; border-radius: 16px; }
+.picture { display: block; width: 100%; aspect-ratio: 358 / 200; border-radius: 16px; object-fit: cover; }
 
 .narrow { max-width: 520px; margin: 0 auto; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
@@ -80,3 +80,10 @@ bdi { white-space: nowrap; }
 .status.pending { background: #f7dfb8; color: #4f3000; }
 .status.accepted { background: #e0efd2; color: #2f4d17; }
 .status.declined { background: #ece7df; color: #4a4e57; }
+.photos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.photos li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.gallery { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.upload { position: relative; cursor: pointer; }
+.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload:focus-within { outline: 3px solid #e9a23b; outline-offset: 2px; }

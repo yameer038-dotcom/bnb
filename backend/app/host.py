@@ -10,6 +10,7 @@ from .auth import require_host
 from .db import get_db
 from .models import BookingRecord, Place, User
 from .schemas import PlaceIn, PlaceOut
+from .storage import remove_files
 
 router = APIRouter(prefix="/api/host/places")
 
@@ -73,6 +74,8 @@ def delete_place(place_id: str, db: Session = Depends(get_db), host: User = Depe
     place = own_place(place_id, db, host)
     if db.scalar(select(func.count()).where(BookingRecord.place_id == place.id)):
         raise HTTPException(409, "has_bookings")
+    photos = list(place.photos)
     db.delete(place)
     db.commit()
+    remove_files(photos)
     return Response(status_code=204)

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
-import { CityScene, PlacePicture } from '../components/Art.jsx'
+import { CityScene } from '../components/Art.jsx'
+import Cover from '../components/Cover.jsx'
 
 function Chips({ table, value, allLabel, onPick }) {
   const { tr } = useLang()
@@ -62,7 +63,7 @@ export default function Home({ meta, filters, setFilters }) {
       <div className="grid">
         {places?.map((p) => (
           <a key={p.id} className="card" href={`#/place/${p.id}`}>
-            <PlacePicture type={p.type} />
+            <Cover place={p} />
             <span className="between">
               <strong>{tr(p.name)}</strong>
               <span><strong>{money(p.price)}</strong> <span className="muted">{t.night}</span></span>

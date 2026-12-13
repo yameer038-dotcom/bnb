@@ -4,6 +4,7 @@ from datetime import date
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,6 +16,8 @@ from .db import get_db, init_db
 from .models import BookingRecord, Place, User
 from .schemas import Booking, BookingRequest, Login, PlaceOut, Quote, Signup, Stay, UserOut
 from .host import router as host_router
+from .photos import router as photos_router
+from .storage import uploads_dir
 from .requests import router as requests_router
 from .search import parse_query
 
@@ -33,6 +36,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(host_router)
+app.include_router(photos_router)
+app.mount("/uploads", StaticFiles(directory=uploads_dir()), name="uploads")
 app.include_router(requests_router)
 
 

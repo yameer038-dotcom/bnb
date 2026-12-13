@@ -38,6 +38,14 @@ export const api = {
   acceptRequest: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/accept`),
   declineRequest: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/decline`),
   trips: () => request('/trips'),
+  uploadPhoto: (id, file) =>
+    request(`/host/places/${encodeURIComponent(id)}/photos`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    }),
+  coverPhoto: (id, name) => post(`/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}/cover`),
+  deletePhoto: (id, name) => send('DELETE', `/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}`),
   deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
 }
 
