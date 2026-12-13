@@ -25,6 +25,12 @@ class Place(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # Power and water (None when the host has not said).
+    power_hours: Mapped[int | None]  # hours of grid electricity a day, 0 to 24
+    generator: Mapped[bool | None]
+    water_tank: Mapped[bool | None]
+    heating: Mapped[str | None] = mapped_column(String(8))  # none, electric, diesel, wood or gas
+    families_only: Mapped[bool | None]
 
     @property
     def location(self) -> tuple[float, float]:

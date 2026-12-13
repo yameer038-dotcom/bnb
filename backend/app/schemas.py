@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from .data import AMENITIES, CITIES, TYPES
+from .data import AMENITIES, CITIES, HEATING, TYPES
 
 PayMethod = Literal["shamcash", "syriatel", "mtn", "card"]
 Email = Field(min_length=3, max_length=254)
@@ -56,6 +56,11 @@ class PlaceOut(BaseModel):
     lng: float
     status: str
     photos: list[str]
+    power_hours: int | None = None
+    generator: bool | None = None
+    water_tank: bool | None = None
+    heating: str | None = None
+    families_only: bool | None = None
 
     @field_validator("photos")
     @classmethod
@@ -93,6 +98,7 @@ Lang = Literal["en", "ar", "fr", "de"]
 PlaceType = Literal[tuple(TYPES)]
 City = Literal[tuple(CITIES)]
 Amenity = Literal[AMENITIES]
+Heating = Literal[HEATING]
 
 
 def _texts(max_length: int):
@@ -118,6 +124,11 @@ class PlaceIn(BaseModel):
     where: _texts(80) = {}
     about: _texts(2000) = {}
     amenities: list[Amenity] = []
+    power_hours: int | None = Field(None, ge=0, le=24)
+    generator: bool | None = None
+    water_tank: bool | None = None
+    heating: Heating | None = None
+    families_only: bool | None = None
 
     _clean = field_validator("name", "where", "about")(_drop_empty)
     _unique = field_validator("amenities")(lambda value: list(dict.fromkeys(value)))

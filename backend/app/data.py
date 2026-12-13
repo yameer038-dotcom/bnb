@@ -64,3 +64,19 @@ PLACES = [
 AMENITIES = ("solar", "wifi", "hot_water", "ac", "parking", "pool")
 WALLETS = ("shamcash", "syriatel", "mtn")
 BOOKING_FEE_PERCENT = 10
+
+HEATING = ("none", "electric", "diesel", "wood", "gas")
+
+# Power, water and heating of the example places, and whether they take families only.
+_DETAILS = {
+    "courtyard-house": {"power_hours": 8, "generator": False, "water_tank": True, "heating": "diesel", "families_only": False},
+    "stone-house": {"power_hours": 6, "generator": True, "water_tank": True, "heating": "gas", "families_only": False},
+    "valley-chalet": {"power_hours": 10, "generator": True, "water_tank": True, "heating": "wood", "families_only": False},
+    "riverside-farmhouse": {"power_hours": 4, "generator": True, "water_tank": True, "heating": "wood", "families_only": True},
+    "sea-view-apartment": {"power_hours": 12, "generator": False, "water_tank": True, "heating": "electric", "families_only": False},
+    "mountain-chalet": {"power_hours": 8, "generator": False, "water_tank": True, "heating": "wood", "families_only": True},
+    "farm-with-pool": {"power_hours": 6, "generator": True, "water_tank": True, "heating": "diesel", "families_only": True},
+    "desert-guesthouse": {"power_hours": 4, "generator": True, "water_tank": True, "heating": "gas", "families_only": False},
+}
+for _p in PLACES:
+    _p.update(_DETAILS[_p["id"]])

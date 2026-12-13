@@ -1,4 +1,5 @@
 import { areaPhotosFor } from '../areaPhotos.js'
+import { useDataSaver } from '../dataSaver.js'
 import { useLang } from '../i18n/index.js'
 import { PlacePicture } from './Art.jsx'
 
@@ -8,6 +9,7 @@ import { PlacePicture } from './Art.jsx'
  */
 export default function Cover({ place, area = true, tag = false }) {
   const { t } = useLang()
+  useDataSaver() // redraw with the right photo size when data saver changes
   if (place.photos?.length) return <img className="picture" src={place.photos[0]} alt="" loading="lazy" />
   const photo = area && areaPhotosFor(place, 1)[0]
   if (!photo) return <PlacePicture type={place.type ?? 'house'} />

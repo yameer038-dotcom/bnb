@@ -264,6 +264,38 @@ def _amenities(rng: random.Random, type: str) -> list[str]:
     return [a for a in AMENITIES if rng.random() < chance[a]]
 
 
+# Hours of grid electricity a day, per city: cities differ a lot.
+POWER_HOURS = {
+    "damascus": (4, 6, 8, 10, 12, 24), "aleppo": (2, 4, 6, 8, 10), "homs": (4, 6, 8, 10),
+    "hama": (4, 6, 8, 10), "latakia": (6, 8, 10, 12, 24), "tartus": (6, 8, 10, 12, 24), "palmyra": (0, 2, 4),
+}
+GENERATOR_CHANCE = {"house": 0.2, "chalet": 0.35, "farm": 0.55, "sea": 0.25}
+# How heating is done, per type, as (kind, weight).
+HEATING_KINDS = {
+    "house": (("diesel", 4), ("gas", 3), ("electric", 2)),
+    "chalet": (("wood", 5), ("diesel", 3), ("gas", 1)),
+    "farm": (("wood", 4), ("diesel", 4), ("gas", 1)),
+    "sea": (("electric", 4), ("none", 3), ("gas", 1)),
+}
+FAMILIES_ONLY_CHANCE = {"house": 0.0, "chalet": 0.3, "farm": 0.45, "sea": 0.0}
+
+
+def _power_and_water(rng: random.Random, place: dict) -> dict:
+    """Power, water, heating and families-only for one demo place."""
+    type, solar = place["type"], "solar" in place["amenities"]
+    hours = rng.choice(POWER_HOURS[place["city"]])
+    # Solar is often paired with a generator for cloudy days.
+    generator = rng.random() < (GENERATOR_CHANCE[type] + (0.2 if solar else 0))
+    kinds, weights = zip(*HEATING_KINDS[type])
+    return {
+        "power_hours": hours,
+        "generator": generator,
+        "water_tank": type == "farm" or rng.random() < 0.85,
+        "heating": rng.choices(kinds, weights=weights)[0],
+        "families_only": rng.random() < FAMILIES_ONLY_CHANCE[type],
+    }
+
+
 def make_demo_places(count: int = 100, seed: int = 7) -> list[dict]:
     """Place fields (without position) for `count` demo places, ids demo-001, demo-002, ..."""
     rng = random.Random(seed)
@@ -298,4 +330,8 @@ def make_demo_places(count: int = 100, seed: int = 7) -> list[dict]:
             "status": "live",
             "owner_id": None,
         })
+    # A separate random stream, so the fields above stay the same as before.
+    details = random.Random(f"{seed}-power-and-water")
+    for place in places:
+        place.update(_power_and_water(details, place))
     return places

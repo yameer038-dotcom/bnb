@@ -1,15 +1,33 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useDataSaver } from '../dataSaver.js'
+import { useLang } from '../i18n/index.js'
 
 const SYRIA = [34.8, 38.0]
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 function newMap(element, options = {}) {
-  const map = L.map(element, { zoomControl: true, attributionControl: true, ...options })
-  L.tileLayer(TILES, { maxZoom: 18, attribution: CREDIT }).addTo(map)
-  return map
+  return L.map(element, { zoomControl: true, attributionControl: true, ...options })
+}
+
+/**
+ * Adds the map tiles, unless data saver is on and the user has not asked for them.
+ * Returns a "Show map tiles" button to put after the map, or null.
+ */
+function useTiles(map, key = '') {
+  const { t } = useLang()
+  const [dataSaver] = useDataSaver()
+  const [asked, setAsked] = useState(false)
+  const show = !dataSaver || asked
+  useEffect(() => {
+    if (!show || !map.current) return
+    const tiles = L.tileLayer(TILES, { maxZoom: 18, attribution: CREDIT }).addTo(map.current)
+    return () => tiles.remove()
+  }, [show, map, key])
+  if (show) return null
+  return <button type="button" className="show-tiles" onClick={() => setAsked(true)}>{t.showMapTiles}</button>
 }
 
 const CITY_ZOOM = 9  // below this, places are grouped into one bubble per city
@@ -89,17 +107,33 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
     })
   }, [activeId])
 
-  return <div ref={element} className="price-map" dir="ltr" role="region" aria-label={label} />
+  const tilesButton = useTiles(map)
+  return (
+    <div className="map-frame">
+      <div ref={element} className="price-map" dir="ltr" role="region" aria-label={label} />
+      {tilesButton}
+    </div>
+  )
 }
 
 /** A circle around the area, not a pin on the home. */
 export function AreaMap({ lat, lng, label }) {
   const element = useRef(null)
+  const map = useRef(null)
   useEffect(() => {
-    const map = newMap(element.current, { scrollWheelZoom: false }).setView([lat, lng], 13)
+    map.current = newMap(element.current, { scrollWheelZoom: false }).setView([lat, lng], 13)
     const colour = getComputedStyle(element.current).getPropertyValue('--main').trim() || '#2f5d46'
-    L.circle([lat, lng], { radius: 700, color: colour, fillColor: colour, fillOpacity: 0.2, weight: 2 }).addTo(map)
-    return () => map.remove()
+    L.circle([lat, lng], { radius: 700, color: colour, fillColor: colour, fillOpacity: 0.2, weight: 2 }).addTo(map.current)
+    return () => {
+      map.current.remove()
+      map.current = null
+    }
   }, [lat, lng])
-  return <div ref={element} className="area-map" dir="ltr" role="region" aria-label={label} />
+  const tilesButton = useTiles(map, `${lat},${lng}`)
+  return (
+    <div className="map-frame">
+      <div ref={element} className="area-map" dir="ltr" role="region" aria-label={label} />
+      {tilesButton}
+    </div>
+  )
 }

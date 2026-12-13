@@ -48,6 +48,9 @@ export const api = {
   coverPhoto: (id, name) => post(`/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}/cover`),
   deletePhoto: (id, name) => send('DELETE', `/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}`),
   deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
+  saved: () => request('/saved'),
+  save: (id) => send('PUT', `/saved/${encodeURIComponent(id)}`),
+  unsave: (id) => send('DELETE', `/saved/${encodeURIComponent(id)}`),
 }
 
 export { send }

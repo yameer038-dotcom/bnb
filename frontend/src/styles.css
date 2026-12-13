@@ -209,3 +209,30 @@ bdi { white-space: nowrap; }
 }
 .city-pin span { padding: 6px 12px; background: var(--deep); color: #fff; cursor: pointer; }
 .city-pin:hover span { background: #1d2420; }
+
+/* Power and water, families only, saved places, data saver */
+.power-list { grid-template-columns: minmax(0, 1fr); }
+.power-list svg { flex-shrink: 0; }
+.families-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 12px; border-radius: 20px; background: var(--sky); color: var(--deep); font-size: 14px; font-weight: 600; }
+.gallery-wrap { position: relative; }
+.save-button { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; cursor: pointer; transition: transform 0.12s; }
+.save-button svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+.save-button:hover { transform: scale(1.08); }
+.save-button:focus-visible { outline: 3px solid #e9a23b; outline-offset: 0; }
+.gallery-wrap > .save-button { top: 26px; inset-inline-end: 16px; width: 48px; height: 48px; border-radius: 24px; background: rgba(255, 255, 255, 0.9); }
+.gallery-wrap > .save-button svg path { stroke: #1d2420; stroke-width: 1.4; }
+.gallery-wrap > .save-button[aria-pressed='true'] svg path { stroke: #e0435b; }
+.saved-grid { margin: 24px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 32px 24px; }
+.saved-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.saved-photo { position: relative; width: 100%; margin-bottom: 8px; }
+.saved-photo > a { display: block; }
+.saved-photo .picture { aspect-ratio: 20 / 19; border-radius: 14px; }
+.saved-title { font-weight: 600; color: inherit; text-decoration: none; }
+.saved-title:hover { text-decoration: underline; }
+.saved-card .families-badge { margin: 4px 0; font-size: 12px; }
+.menu-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; cursor: pointer; }
+.menu-switch span { display: flex; flex-direction: column; }
+.menu-switch small { font-size: 12px; }
+.menu-switch input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--main); }
+.map-frame { position: relative; height: 100%; }
+.show-tiles { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #1d2420; color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(29, 36, 32, 0.3); cursor: pointer; }
