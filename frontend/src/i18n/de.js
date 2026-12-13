@@ -124,5 +124,6 @@ export default {
     incomplete: "Fügen Sie vor dem Veröffentlichen Name, Art, Stadt und Preis hinzu.",
     not_pending: "Diese Anfrage wurde schon beantwortet.",
     request_not_found: "Diese Anfrage wurde nicht gefunden.",
+    dates_taken: "Diese Daten sind schon gebucht. Versuchen Sie andere Daten.",
   },
 }

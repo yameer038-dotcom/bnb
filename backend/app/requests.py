@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import require_host, require_user
+from .availability import is_taken
 from .db import get_db
 from .models import BookingRecord, Place, User
 
@@ -74,6 +75,8 @@ def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
         raise HTTPException(403, "not_yours")
     if booking.status != "pending":
         raise HTTPException(409, "not_pending")
+    if status == "accepted" and is_taken(db, place.id, booking.check_in, booking.check_out, ignore=booking.reference):
+        raise HTTPException(409, "dates_taken")
     booking.status = status
     db.commit()
     return _out(booking, place, db.get(User, booking.guest_id) if booking.guest_id else None)

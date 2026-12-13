@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .availability import is_taken
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
@@ -53,6 +54,8 @@ def make_quote(db: Session, stay: Stay) -> Quote:
         raise HTTPException(400, "bad_dates")
     if stay.guests > place.max_guests:
         raise HTTPException(400, "too_many_guests")
+    if is_taken(db, place.id, stay.check_in, stay.check_out):
+        raise HTTPException(409, "dates_taken")
     total = nights * place.price
     pay_now = round(total * BOOKING_FEE_PERCENT / 100, 2)
     return Quote(

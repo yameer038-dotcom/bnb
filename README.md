@@ -15,6 +15,7 @@ Listings are examples and no money is taken.
 - Accounts for guests and hosts, with sign-in kept in a secure cookie
 - Hosts add, edit, publish and delete their own listings, in any of the four languages
 - Hosts accept or decline booking requests; guests follow theirs under "Your trips"
+- Dates of an accepted stay can no longer be booked or accepted again
 
 ## Backend
 ```

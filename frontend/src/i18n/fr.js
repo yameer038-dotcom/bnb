@@ -124,5 +124,6 @@ export default {
     incomplete: "Ajoutez un nom, un type, une ville et un prix avant de publier.",
     not_pending: "Cette demande a déjà reçu une réponse.",
     request_not_found: "Cette demande est introuvable.",
+    dates_taken: "Ces dates sont déjà réservées. Essayez d'autres dates.",
   },
 }

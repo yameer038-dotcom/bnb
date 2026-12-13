@@ -124,5 +124,6 @@ export default {
     incomplete: "Add a name, type, city and price before publishing.",
     not_pending: "This request was already answered.",
     request_not_found: "This request was not found.",
+    dates_taken: "Those dates are already booked. Try other dates.",
   },
 }
