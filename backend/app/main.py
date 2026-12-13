@@ -20,7 +20,8 @@ from .host import router as host_router
 from .photos import router as photos_router
 from .storage import uploads_dir
 from .requests import router as requests_router
-from .search import parse_query
+from .search import normalize, parse_query
+from .ai_search import understand
 from .static_site import mount_frontend
 
 @asynccontextmanager
@@ -101,6 +102,42 @@ def places(type: str | None = None, city: str | None = None, q: str = "", db: Se
     if city:
         query = query.where(Place.city == city)
     return db.scalars(query).all()
+
+
+@app.get("/api/search")
+def search(q: str, db: Session = Depends(get_db)):
+    """Search in plain language. Free rules for short searches, Claude Haiku for longer ones."""
+    result = understand(q)
+    if result.service != "stays":
+        return {"service": result.service, "source": result.source, "filters": result.filters.model_dump(), "places": []}
+    f = result.filters
+    query = select(Place).where(Place.status == "live")
+    if f.type:
+        query = query.where(Place.type == f.type)
+    if f.city:
+        query = query.where(Place.city == f.city)
+    if f.guests:
+        query = query.where(Place.max_guests >= f.guests)
+    if f.min_bedrooms:
+        query = query.where(Place.bedrooms >= f.min_bedrooms)
+    if f.max_price:
+        query = query.where(Place.price <= f.max_price)
+    found = [p for p in db.scalars(query.order_by(Place.position)) if set(f.amenities) <= set(p.amenities)]
+
+    # Places whose text mentions the other wishes come first.
+    words = [normalize(w) for w in f.keywords if w.strip()]
+    def matches(p: Place) -> int:
+        text = normalize(" ".join(str(v) for field in (p.name, p.where, p.about) for v in field.values()))
+        return sum(w in text for w in words)
+    # "Cheap" means lowest price first; otherwise the best text matches first.
+    cheap = "cheap" in words
+    found.sort(key=lambda p: (-matches(p), p.price if cheap else 0))
+    return {
+        "service": "stays",
+        "source": result.source,
+        "filters": f.model_dump(),
+        "places": [PlaceOut.model_validate(p).model_dump() for p in found],
+    }
 
 
 @app.get("/api/places/{place_id}", response_model=PlaceOut)

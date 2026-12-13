@@ -1,10 +1,12 @@
 import { money, useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
+import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
 
 export default function Place({ place }) {
   const { t, tr } = useLang()
-  const extra = place.photos.slice(1, 5)
+  const area = place.photos.length ? [] : areaPhotosFor(place, 5)
+  const extra = area.length ? area.slice(1).map((p) => p.url) : place.photos.slice(1, 5)
   const bookHref = `#/book/${place.id}`
 
   return (
@@ -17,6 +19,17 @@ export default function Place({ place }) {
         <Cover place={place} />
         {extra.map((url, i) => <img key={url} src={url} alt={`${t.photoOf} ${i + 2}`} loading="lazy" />)}
       </div>
+      {area.length > 0 && (
+        <p className="photo-credit muted">
+          {t.areaNote}{' '}
+          {area.map((p, i) => (
+            <span key={p.page}>
+              {i > 0 && ' · '}
+              <bdi><a href={p.page} target="_blank" rel="noopener noreferrer">{p.author}</a>, {p.licence}</bdi>
+            </span>
+          ))}
+        </p>
+      )}
 
       <div className="place-body">
         <div className="place-main">

@@ -4,8 +4,9 @@ import unicodedata
 from .data import CITIES, TYPES
 
 
-# Short words that also appear inside other words, such as "mer" in "summer".
-WHOLE_WORDS = {"sea", "mer"}
+# Short words that also appear inside other words, such as "mer" in "summer"
+# or "bet" in "between", so they only count as whole words.
+WHOLE_WORDS = {"sea", "mer", "bet", "beit", "bait", "bayt", "dar", "دار", "sham", "shaam", "شام", "شط", "bahr", "mazra", "net", "park", "نت", "cabin", "cabins"}
 
 
 def normalize(text: str) -> str:
@@ -13,12 +14,19 @@ def normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
     text = "".join(c for c in decomposed if not unicodedata.combining(c))
     text = text.replace("farmhouse", "farm").replace("bauernhaus", "bauernhof")
-    return text.replace("ة", "ه")
+    return text.replace("ة", "ه").replace("ى", "ي").replace("ـ", "")
+
+
+def mentions(query: str, alias: str) -> bool:
+    """Whether a normalized query contains this word or phrase."""
+    return _mentions(query, alias)
 
 
 def _mentions(query: str, alias: str) -> bool:
     if alias in WHOLE_WORDS:
-        return re.search(rf"\b{alias}\b", query) is not None
+        # Arabic joins "and", "in", "to", "the" onto words: ونت, بالشط, عالبحر.
+        prefix = r"(?:و|ب|ل|ف|ك|ع)?(?:ال)?" if re.match(r"[\u0600-\u06ff]", alias) else ""
+        return re.search(rf"(?<!\w){prefix}{re.escape(alias)}(?!\w)", query) is not None
     return normalize(alias) in query
 
 

@@ -13,6 +13,7 @@ import HostListings from './pages/HostListings.jsx'
 import HostForm from './pages/HostForm.jsx'
 import HostReview from './pages/HostReview.jsx'
 import Requests from './pages/Requests.jsx'
+import Credits from './pages/Credits.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
@@ -93,6 +94,7 @@ export default function App() {
 
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
+  else if (page === 'credits') content = <Credits />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'host') {
@@ -130,7 +132,7 @@ export default function App() {
         </header>
         <main>{content}</main>
         <footer>
-          <p className="muted">{t.disclaimer}</p>
+          <p className="muted">{t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
         </footer>
       </div>
       </UserContext.Provider>

@@ -1,0 +1,19 @@
+[
+  {"q": "بدي شاليه بالبحر رخيص", "expect": {"type": "chalet", "keywords": ["cheap"]}, "rules": true},
+  {"q": "bdi shale bl lazi2iye la 6 ashkhas", "expect": {"type": "chalet", "city": "latakia", "guests": 6}, "rules": true},
+  {"q": "مزرعة بحماة لستة أشخاص مع مسبح", "expect": {"type": "farm", "city": "hama", "guests": 6, "amenities": ["pool"]}, "rules": true},
+  {"q": "شي بيت بالشام فيه كهربا ونت", "expect": {"type": "house", "city": "damascus", "amenities": ["solar", "wifi"]}, "rules": true},
+  {"q": "mazra3a b 7ama fiya masba7 la 8 nafar", "expect": {"type": "farm", "city": "hama", "guests": 8, "amenities": ["pool"]}, "rules": true},
+  {"q": "نحنا 5 وبدنا شي ع الشط بطرطوس", "expect": {"type": "sea", "city": "tartus", "guests": 5}, "rules": true},
+  {"q": "ما بدي ادفع اكتر من 50 دولار بالليلة", "expect": {"max_price": 50}, "rules": true},
+  {"q": "cheap pad by the beach for the fam, we're 4", "expect": {"type": "sea", "guests": 4, "keywords": ["cheap"]}, "rules": true},
+  {"q": "looking for a chill cabin in slunfeh for 3 ppl", "expect": {"type": "chalet", "city": "latakia", "guests": 3}, "rules": true},
+  {"q": "chalet pas cher à Lattaquié pour six personnes", "expect": {"type": "chalet", "city": "latakia", "guests": 6, "keywords": ["cheap"]}, "rules": true},
+  {"q": "günstiger Bauernhof mit Pool für sechs Leute", "expect": {"type": "farm", "guests": 6, "amenities": ["pool"], "keywords": ["cheap"]}, "rules": true},
+  {"q": "بدي مكان هادي بالجبل لعيلة من سبعة", "expect": {"type": "chalet", "guests": 7, "keywords": ["quiet"]}, "rules": false},
+  {"q": "any spot near the citadel in 7alab under 40 bucks", "expect": {"city": "aleppo", "max_price": 40}, "rules": false},
+  {"q": "fi shi bet 2adim bl sham 2adim", "expect": {"type": "house", "city": "damascus"}, "rules": false},
+  {"q": "a crib w a pool 4 the squad, like 10 of us", "expect": {"guests": 10, "amenities": ["pool"]}, "rules": false},
+  {"q": "بدي سيارة توصلني عالمطار", "expect": {"service": "other"}, "rules": false},
+  {"q": "need a dentist in homs tmrw", "expect": {"service": "other"}, "rules": false}
+]

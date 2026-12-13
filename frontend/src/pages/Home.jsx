@@ -5,13 +5,20 @@ import { CityScene } from '../components/Art.jsx'
 import Cover from '../components/Cover.jsx'
 import { SearchIcon, SunIcon, categoryIcons } from '../components/Icons.jsx'
 
+// Short searches ("Damascus", "chalet latakia") update as you type, for free.
+// Longer ones wait for Enter and go to smart search, which may ask Claude Haiku.
+const isShort = (text) => text.trim().split(/\s+/).filter(Boolean).length < 3
+
 export default function Home({ meta, filters, setFilters }) {
   const { t, tr } = useLang()
-  const { q, type, city } = filters
+  const { q, type, city, smart } = filters
+  const [text, setText] = useState(smart?.query ?? q)
   const [places, setPlaces] = useState(null)
   const [error, setError] = useState(false)
+  const [searching, setSearching] = useState(false)
 
   useEffect(() => {
+    if (smart) return
     const controller = new AbortController()
     const params = Object.fromEntries(Object.entries({ q, type, city }).filter(([, v]) => v))
     api
@@ -22,33 +29,66 @@ export default function Home({ meta, filters, setFilters }) {
       })
       .catch((e) => e.name !== 'AbortError' && setError(true))
     return () => controller.abort()
-  }, [q, type, city])
+  }, [q, type, city, smart])
+
+  function type_(value) {
+    setText(value)
+    if (isShort(value)) setFilters({ q: value, type: '', city: '' })
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (isShort(text)) return setFilters({ q: text, type: '', city: '' })
+    setSearching(true)
+    try {
+      const result = await api.search(text)
+      setFilters({ q: '', type: '', city: '', smart: { query: text, ...result } })
+      setError(false)
+    } catch {
+      setError(true)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  function pick(next) {
+    setText('')
+    setFilters({ q: '', type, city, ...next, smart: null })
+  }
 
   const town = meta.cities[city]
   const types = [['', t.all], ...Object.entries(meta.types).map(([k, row]) => [k, tr(row.name)])]
   const cities = [['', t.anywhere], ...Object.entries(meta.cities).map(([k, row]) => [k, tr(row.name)])]
+  const shown = smart ? smart.places : places
+
+  // What smart search understood, as short labels.
+  const f = smart?.filters
+  const understood = f ? [
+    f.type && tr(meta.types[f.type].name),
+    f.city && tr(meta.cities[f.city].name),
+    f.guests && t.guestsMin.replace('{n}', f.guests),
+    f.min_bedrooms && t.bedroomsMin.replace('{n}', f.min_bedrooms),
+    f.max_price && t.upTo.replace('{n}', money(f.max_price)),
+    ...f.amenities.map((a) => t.amenityNames[a]),
+    ...f.keywords,
+  ].filter(Boolean) : []
 
   return (
     <>
-      <form className="searchbar" role="search" onSubmit={(e) => e.preventDefault()}>
+      <form className="searchbar" role="search" onSubmit={submit}>
         <label>
           <span className="searchbar-label">{t.where}</span>
-          <input
-            type="search"
-            value={q}
-            placeholder={t.search}
-            aria-label={t.searchLabel}
-            onChange={(e) => setFilters({ q: e.target.value, type: '', city: '' })}
-          />
+          <input type="search" value={text} placeholder={t.search} aria-label={t.searchLabel} onChange={(e) => type_(e.target.value)} />
         </label>
-        <button className="searchbar-go" aria-label={t.searchSubmit}><SearchIcon size={20} /></button>
+        <button className="searchbar-go" aria-label={t.searchSubmit} disabled={searching}><SearchIcon size={20} /></button>
       </form>
+      {!smart && !isShort(text) && <p className="search-hint muted">{searching ? t.searching : t.pressEnter}</p>}
 
       <nav className="categories" aria-label={t.typeOfPlace}>
         {types.map(([key, label]) => {
           const CategoryIcon = categoryIcons[key]
           return (
-            <button type="button" key={key} className="category" aria-pressed={type === key} onClick={() => setFilters({ ...filters, q: '', type: key })}>
+            <button type="button" key={key} className="category" aria-pressed={!smart && type === key} onClick={() => pick({ type: key })}>
               <CategoryIcon />
               <span>{label}</span>
             </button>
@@ -58,13 +98,23 @@ export default function Home({ meta, filters, setFilters }) {
 
       <div className="chips" role="group" aria-label={t.city}>
         {cities.map(([key, label]) => (
-          <button type="button" key={key} className="chip" aria-pressed={city === key} onClick={() => setFilters({ ...filters, q: '', city: key })}>
+          <button type="button" key={key} className="chip" aria-pressed={!smart && city === key} onClick={() => pick({ city: key })}>
             {label}
           </button>
         ))}
       </div>
 
-      {town && (
+      {smart && (
+        <div className="understood" role="status">
+          {smart.source === 'ai' && <span className="smart-label">{t.smartLabel}</span>}
+          <span>{t.understood}</span>
+          {understood.length ? understood.map((label) => <span key={label} className="pill">{label}</span>) : <span className="pill">{t.all}</span>}
+          <button type="button" className="link" onClick={() => pick({ type: '', city: '' })}>{t.clearSearch}</button>
+        </div>
+      )}
+      {smart?.service === 'other' && <p className="note">{t.otherService}</p>}
+
+      {!smart && town && (
         <section className="banner">
           <CityScene city={city} label={`${tr(town.name)} · ${tr(town.landmark)}`} />
           <p><strong>{tr(town.name)}</strong> <span>{tr(town.landmark)}</span></p>
@@ -72,13 +122,13 @@ export default function Home({ meta, filters, setFilters }) {
       )}
 
       {error && <p className="note error" role="alert">{t.errors.server}</p>}
-      {!error && places === null && <p>{t.loading}</p>}
-      {places?.length === 0 && <p className="note">{t.none}</p>}
+      {!error && shown === null && <p>{t.loading}</p>}
+      {shown?.length === 0 && smart?.service !== 'other' && <p className="note">{t.none}</p>}
       <div className="grid">
-        {places?.map((p) => (
+        {shown?.map((p) => (
           <a key={p.id} className="card" href={`#/place/${p.id}`}>
             <span className="card-photo">
-              <Cover place={p} />
+              <Cover place={p} tag />
               {p.amenities.includes('solar') && <span className="badge"><SunIcon size={16} />{t.amenityNames.solar}</span>}
             </span>
             <span className="card-title">{tr(p.name)}</span>

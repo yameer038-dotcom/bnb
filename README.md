@@ -64,3 +64,16 @@ The backend tests, frontend tests and frontend build run on GitHub on every pull
 1. Copy `frontend/src/i18n/en.js` and translate it.
 2. List it in `frontend/src/i18n/languages.js`, with its reading direction.
 3. Add its place, city and type text and search words in `backend/app/data.py`.
+
+## Smart search
+Searches of three or more words go to Claude Haiku (`claude-haiku-5-5`), which turns
+them into filters; the database does the actual search. It understands Arabic dialects,
+Arabic in Latin letters (Arabizi), English slang, French and German. Short searches and
+any failure use free built-in rules instead.
+
+- Turn it on: `ant auth login`, or set `ANTHROPIC_API_KEY` for the backend.
+- `AI_SEARCH=off` turns it off; `AI_SEARCH_DAILY_LIMIT` caps calls per day (default 1000).
+- Answers are kept in memory, so a repeated search costs nothing.
+- Only the search text is sent, never who is searching.
+- `python -m app.check_ai_search` (from `backend/`) scores the model on the dialect and
+  slang examples in `backend/tests/search_examples.json`. Each run costs a fraction of a cent.

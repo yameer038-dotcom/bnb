@@ -9,20 +9,20 @@ def _text(en, ar, fr, de):
 
 
 CITIES = {
-    "damascus": {"name": _text("Damascus", "دمشق", "Damas", "Damaskus"), "landmark": _text("Umayyad Mosque", "الجامع الأموي", "Mosquée des Omeyyades", "Umayyaden-Moschee"), "aliases": ["damas", "sham", "الشام", "دمشق"]},
-    "aleppo": {"name": _text("Aleppo", "حلب", "Alep", "Aleppo"), "landmark": _text("The Citadel", "قلعة حلب", "La citadelle", "Die Zitadelle"), "aliases": ["alep", "halab", "حلب"]},
-    "homs": {"name": _text("Homs", "حمص", "Homs", "Homs"), "landmark": _text("Khalid ibn al-Walid Mosque", "جامع خالد بن الوليد", "Mosquée Khalid ibn al-Walid", "Chalid-ibn-al-Walid-Moschee"), "aliases": ["homs", "حمص"]},
-    "hama": {"name": _text("Hama", "حماة", "Hama", "Hama"), "landmark": _text("The norias", "النواعير", "Les norias", "Die Wasserräder"), "aliases": ["hama", "حماة"]},
-    "latakia": {"name": _text("Latakia", "اللاذقية", "Lattaquié", "Latakia"), "landmark": _text("The coast", "الساحل", "La côte", "Die Küste"), "aliases": ["latak", "lattak", "lattaq", "لاذقية"]},
-    "tartus": {"name": _text("Tartus", "طرطوس", "Tartous", "Tartus"), "landmark": _text("Arwad Island", "جزيرة أرواد", "L'île d'Arwad", "Die Insel Arwad"), "aliases": ["tartus", "tartous", "طرطوس"]},
-    "palmyra": {"name": _text("Palmyra", "تدمر", "Palmyre", "Palmyra"), "landmark": _text("The ancient arch", "قوس تدمر الأثري", "L'arc antique", "Der antike Bogen"), "aliases": ["palmyr", "tadmor", "تدمر"]},
+    "damascus": {"name": _text("Damascus", "دمشق", "Damas", "Damaskus"), "landmark": _text("Umayyad Mosque", "الجامع الأموي", "Mosquée des Omeyyades", "Umayyaden-Moschee"), "aliases": ["damas", "sham", "shaam", "dimashq", "dimashk", "الشام", "شام", "دمشق", "bloudan", "بلودان", "zabadani", "زبداني", "bab touma", "باب توما", "mezzeh", "المزة"]},
+    "aleppo": {"name": _text("Aleppo", "حلب", "Alep", "Aleppo"), "landmark": _text("The Citadel", "قلعة حلب", "La citadelle", "Die Zitadelle"), "aliases": ["alep", "halab", "7alab", "حلب"]},
+    "homs": {"name": _text("Homs", "حمص", "Homs", "Homs"), "landmark": _text("Khalid ibn al-Walid Mosque", "جامع خالد بن الوليد", "Mosquée Khalid ibn al-Walid", "Chalid-ibn-al-Walid-Moschee"), "aliases": ["homs", "7oms", "7ems", "hums", "حمص", "wadi al nasara", "wadi nasara", "وادي النصارى"]},
+    "hama": {"name": _text("Hama", "حماة", "Hama", "Hama"), "landmark": _text("The norias", "النواعير", "Les norias", "Die Wasserräder"), "aliases": ["hama", "7ama", "7amah", "hamah", "حماة", "حماه"]},
+    "latakia": {"name": _text("Latakia", "اللاذقية", "Lattaquié", "Latakia"), "landmark": _text("The coast", "الساحل", "La côte", "Die Küste"), "aliases": ["latak", "lattak", "lattaq", "ladhiq", "lazkiye", "lazi2iye", "la2ziye", "la2zi2iye", "lad2iye", "لاذقية", "لاذقيه", "لادقية", "slunfeh", "slenfe", "صلنفة", "kasab", "kessab"]},
+    "tartus": {"name": _text("Tartus", "طرطوس", "Tartous", "Tartus"), "landmark": _text("Arwad Island", "جزيرة أرواد", "L'île d'Arwad", "Die Insel Arwad"), "aliases": ["tartus", "tartous", "tartoos", "طرطوس", "safita", "صافيتا", "arwad", "ارواد"]},
+    "palmyra": {"name": _text("Palmyra", "تدمر", "Palmyre", "Palmyra"), "landmark": _text("The ancient arch", "قوس تدمر الأثري", "L'arc antique", "Der antike Bogen"), "aliases": ["palmyr", "tadmor", "tadmur", "تدمر"]},
 }
 
 TYPES = {
-    "house": {"name": _text("Old house", "بيت قديم", "Maison ancienne", "Altes Haus"), "aliases": ["house", "maison", "haus", "بيت"]},
-    "chalet": {"name": _text("Chalet", "شاليه", "Chalet", "Chalet"), "aliases": ["chalet", "shaleh", "challeh", "شاليه"]},
-    "farm": {"name": _text("Farm", "مزرعة", "Ferme", "Bauernhof"), "aliases": ["farm", "ferme", "bauernhof", "bauernhöfe", "مزرعة"]},
-    "sea": {"name": _text("Sea", "بحر", "Mer", "Meer"), "aliases": ["sea", "beach", "mer", "plage", "meer", "strand", "بحر"]},
+    "house": {"name": _text("Old house", "بيت قديم", "Maison ancienne", "Altes Haus"), "aliases": ["house", "maison", "haus", "بيت", "bet", "beit", "bait", "bayt", "دار", "dar"]},
+    "chalet": {"name": _text("Chalet", "شاليه", "Chalet", "Chalet"), "aliases": ["chalet", "shaleh", "challeh", "shale", "shalee", "shalet", "شاليه", "شالية", "cabin", "cabins"]},
+    "farm": {"name": _text("Farm", "مزرعة", "Ferme", "Bauernhof"), "aliases": ["farm", "ferme", "bauernhof", "bauernhöfe", "مزرعة", "مزارع", "mazra3a", "mazra3", "mazraa", "mazra", "بستان", "bustan"]},
+    "sea": {"name": _text("Sea", "بحر", "Mer", "Meer"), "aliases": ["sea", "beach", "seaside", "mer", "plage", "meer", "strand", "بحر", "شط", "شاطئ", "ba7r", "ba7er", "ba7ar", "bahr"]},
 }
 
 

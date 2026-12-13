@@ -25,7 +25,7 @@ export default function HostListings() {
       {places?.map((p) => (
         <article key={p.id} className="listing">
           <div className="listing-main">
-            <Cover place={p} />
+            <Cover place={p} area={false} />
             <div className="stack-tight">
               <strong>{tr(p.name) || t.untitled}</strong>
               <span className="muted">{tr(p.where)}</span>

@@ -1,7 +1,20 @@
+import { areaPhotosFor } from '../areaPhotos.js'
+import { useLang } from '../i18n/index.js'
 import { PlacePicture } from './Art.jsx'
 
-/** The place's cover photo, or its drawn picture when it has no photos. */
-export default function Cover({ place }) {
+/**
+ * The place's cover photo. Without photos of its own, guest pages show a photo of
+ * its area, tagged as such; host pages (area={false}) show the drawn picture.
+ */
+export default function Cover({ place, area = true, tag = false }) {
+  const { t } = useLang()
   if (place.photos?.length) return <img className="picture" src={place.photos[0]} alt="" loading="lazy" />
-  return <PlacePicture type={place.type ?? 'house'} />
+  const photo = area && areaPhotosFor(place, 1)[0]
+  if (!photo) return <PlacePicture type={place.type ?? 'house'} />
+  return (
+    <>
+      <img className="picture" src={photo.url} alt="" loading="lazy" />
+      {tag && <span className="area-tag">{t.areaPhoto}</span>}
+    </>
+  )
 }
