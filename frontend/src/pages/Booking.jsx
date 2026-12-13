@@ -19,7 +19,15 @@ const stayBody = (placeId, { kind, check_in, check_out, guests }) =>
 export default function Booking({ place }) {
   const { t, tr } = useLang()
   const { user } = useUser()
-  const [stay, setStay] = useState(() => ({ kind: 'night', check_in: isoInDays(7), check_out: isoInDays(7 + Math.max(3, place.min_nights ?? 1)), guests: 2 }))
+  // Dates and guests may come in the address, for example from the assistant.
+  const [stay, setStay] = useState(() => {
+    const given = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
+    const guests = Math.min(Number(given.get('guests')) || 2, place.max_guests)
+    const kind = given.get('kind') === 'day' ? 'day' : 'night'
+    const check_in = given.get('check_in') || isoInDays(7)
+    const check_out = given.get('check_out') || isoInDays(7 + Math.max(3, place.min_nights ?? 1))
+    return { kind, check_in, check_out, guests }
+  })
   const [other, setOther] = useState({ on: false, name: '', phone: '' })
   const [method, setMethod] = useState('shamcash')
   const [tx, setTx] = useState('')

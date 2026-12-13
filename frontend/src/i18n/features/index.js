@@ -12,5 +12,6 @@ import calendar from './calendar.js'
 import talk from './talk.js'
 import syriaDetails from './syria-details.js'
 import searchRedesign from './search-redesign.js'
+import assistant from './assistant.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant]

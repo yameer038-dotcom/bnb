@@ -78,7 +78,7 @@ export function useSearch(active, meta) {
 
   const update = (changes) => setFilters((f) => ({ ...f, ...changes }))
   const goHome = () => {
-    if (!/^#?\/?$/.test(window.location.hash)) window.location.hash = '#/'
+    if (!/^#\/browse/.test(window.location.hash)) window.location.hash = '#/browse'
   }
 
   function onText(value) {

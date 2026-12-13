@@ -4,6 +4,7 @@ import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
+import Assistant from './pages/Assistant.jsx'
 import Place from './pages/Place.jsx'
 import Booking from './pages/Booking.jsx'
 import Feedback from './pages/Feedback.jsx'
@@ -35,7 +36,8 @@ import { Mark } from './components/Icons.jsx'
 //   #/messages  #/messages/:id
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/saved
 //   #/bookings  #/bookings/hosting
-const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
+// The part after "?" (for example booking dates) is read by the page itself.
+const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')
 
 function useRoute() {
   const [route, setRoute] = useState(readRoute)
@@ -69,7 +71,8 @@ export default function App() {
   // undefined while loading, then null or the signed-in user
   const [user, setUser] = useState(undefined)
   const { dir, strings: t } = LANGUAGES[lang]
-  const onHome = !['feedback', 'credits', 'signin', 'signup', 'bookings', 'trips', 'host', 'place', 'book'].includes(page)
+  // The landing page (#/) is the assistant; the map search is #/browse.
+  const onHome = page === 'browse'
   const search = useSearch(onHome, meta)
 
   useEffect(() => {
@@ -131,7 +134,8 @@ export default function App() {
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
   else if (onPlacePage) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} />
-  } else if (meta) content = <Home meta={meta} search={search} />
+  } else if (page === '') content = <Assistant meta={meta} />
+  else if (meta) content = <Home meta={meta} search={search} />
 
   return (
     <LangContext.Provider value={lang}>
@@ -141,7 +145,7 @@ export default function App() {
           <div className="topbar-inner">
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
-            <SearchBar meta={meta} search={search} />
+            {page !== '' && <SearchBar meta={meta} search={search} />}
             <nav className="topbar-end">
               <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
                 {user?.role === 'host' ? t.hosting : t.becomeHost}

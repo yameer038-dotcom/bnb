@@ -23,7 +23,7 @@ export default function Place({ place }) {
 
   return (
     <article className="place">
-      <a className="back" href="#/">{t.back}</a>
+      <a className="back" href="#/browse">{t.back}</a>
       <h1>{tr(place.name)}</h1>
       <p className="muted"><Rating place={place} /> {tr(place.where)}</p>
       <FamiliesBadge place={place} />
