@@ -77,3 +77,6 @@ bdi { white-space: nowrap; }
 .checklist .ok::before { content: '✓'; color: #2f5d46; }
 .checklist .todo::before { content: '!'; color: #9a5a00; }
 .danger { color: #9b2c1a; align-self: flex-start; }
+.status.pending { background: #f7dfb8; color: #4f3000; }
+.status.accepted { background: #e0efd2; color: #2f4d17; }
+.status.declined { background: #ece7df; color: #4a4e57; }

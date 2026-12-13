@@ -12,9 +12,10 @@ import HostGate from './pages/HostGate.jsx'
 import HostListings from './pages/HostListings.jsx'
 import HostForm from './pages/HostForm.jsx'
 import HostReview from './pages/HostReview.jsx'
+import Requests from './pages/Requests.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
-//   #/host  #/host/new  #/host/edit/:id  #/host/review/:id
+//   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -91,10 +92,12 @@ export default function App() {
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
+  else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'host') {
     let hostPage = <HostListings />
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>
     else if (id === 'review') hostPage = <HostReview key={extra} placeId={extra} />
+    else if (id === 'requests') hostPage = <Requests host />
     content = <HostGate>{hostPage}</HostGate>
   }
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
@@ -111,6 +114,7 @@ export default function App() {
           <nav>
             <span className="tag">{t.demo}</span>
             <a href="#/feedback">{t.feedback}</a>
+            {user && <a href="#/trips">{t.trips}</a>}
             {user?.role === 'host' && <a href="#/host">{t.hosting}</a>}
             {user ? (
               <span className="account">

@@ -25,7 +25,7 @@ export default {
   payNow: 'Pay now (10% booking fee)',
   payLater: 'Pay the host on arrival, cash',
   send: 'Request to book (demo)',
-  sent: 'Demo request saved. No host will see it yet, and no money was taken.',
+  sent: "Request sent to the host. This is a demo, so no money was taken.",
   howTitle: 'How booking works',
   how: [
     'You send a request and the host accepts it.',
@@ -98,6 +98,15 @@ export default {
   missingText: "No text yet in these languages, so those guests will see another language:",
   publish: "Publish",
   published: "Your listing is live.",
+  requests: "Booking requests",
+  noRequests: "No booking requests yet.",
+  trips: "Your trips",
+  noTrips: "You have no booking requests yet. Requests you send while signed in appear here.",
+  accept: "Accept",
+  decline: "Decline",
+  statusNames: {"pending": "Waiting for the host", "accepted": "Accepted", "declined": "Declined"},
+  guestNoAccount: "Guest without an account",
+  seeTrips: "See your trips",
   errors: {
     past_date: 'Check in cannot be in the past.',
     bad_dates: 'Check out must be after check in.',
@@ -113,5 +122,7 @@ export default {
     not_yours: "This listing belongs to another host.",
     has_bookings: "This listing has booking requests, so it cannot be deleted.",
     incomplete: "Add a name, type, city and price before publishing.",
+    not_pending: "This request was already answered.",
+    request_not_found: "This request was not found.",
   },
 }

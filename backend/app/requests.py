@@ -1,0 +1,89 @@
+"""Booking requests: hosts answer them, guests follow them."""
+
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .auth import require_host, require_user
+from .db import get_db
+from .models import BookingRecord, Place, User
+
+router = APIRouter(prefix="/api")
+
+
+class RequestOut(BaseModel):
+    reference: str
+    place_id: str
+    place_name: dict[str, str]
+    check_in: date
+    check_out: date
+    guests: int
+    total: float
+    pay_now: float
+    pay_method: str
+    status: str
+    guest_name: str | None
+
+
+def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:
+    return RequestOut(
+        reference=booking.reference,
+        place_id=place.id,
+        place_name=place.name,
+        check_in=booking.check_in,
+        check_out=booking.check_out,
+        guests=booking.guests,
+        total=booking.total,
+        pay_now=booking.pay_now,
+        pay_method=booking.pay_method,
+        status=booking.status,
+        guest_name=guest.name if guest else None,
+    )
+
+
+def _rows(db: Session, *conditions):
+    query = (
+        select(BookingRecord, Place, User)
+        .join(Place, BookingRecord.place_id == Place.id)
+        .outerjoin(User, BookingRecord.guest_id == User.id)
+        .where(*conditions)
+        .order_by(BookingRecord.created_at.desc())
+    )
+    return [_out(*row) for row in db.execute(query).all()]
+
+
+@router.get("/host/requests", response_model=list[RequestOut])
+def host_requests(db: Session = Depends(get_db), host: User = Depends(require_host)):
+    return _rows(db, Place.owner_id == host.id)
+
+
+@router.get("/trips", response_model=list[RequestOut])
+def trips(db: Session = Depends(get_db), user: User = Depends(require_user)):
+    return _rows(db, BookingRecord.guest_id == user.id)
+
+
+def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
+    booking = db.get(BookingRecord, reference)
+    if booking is None:
+        raise HTTPException(404, "request_not_found")
+    place = db.get(Place, booking.place_id)
+    if place.owner_id != host.id:
+        raise HTTPException(403, "not_yours")
+    if booking.status != "pending":
+        raise HTTPException(409, "not_pending")
+    booking.status = status
+    db.commit()
+    return _out(booking, place, db.get(User, booking.guest_id) if booking.guest_id else None)
+
+
+@router.post("/host/requests/{reference}/accept", response_model=RequestOut)
+def accept(reference: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    return decide(db, host, reference, "accepted")
+
+
+@router.post("/host/requests/{reference}/decline", response_model=RequestOut)
+def decline(reference: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    return decide(db, host, reference, "declined")

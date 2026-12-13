@@ -14,6 +14,7 @@ from .db import get_db, init_db
 from .models import BookingRecord, Place, User
 from .schemas import Booking, BookingRequest, Login, PlaceOut, Quote, Signup, Stay, UserOut
 from .host import router as host_router
+from .requests import router as requests_router
 from .search import parse_query
 
 @asynccontextmanager
@@ -31,6 +32,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(host_router)
+app.include_router(requests_router)
 
 
 def find_place(db: Session, place_id: str) -> Place:

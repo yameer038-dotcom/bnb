@@ -15,7 +15,10 @@ export default function HostListings() {
   return (
     <section className="narrow stack">
       <h1>{t.yourListings}</h1>
-      <a className="button" href="#/host/new">{t.addListing}</a>
+      <div className="two">
+        <a className="outline" href="#/host/requests">{t.requests}</a>
+        <a className="button" href="#/host/new">{t.addListing}</a>
+      </div>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {!error && places === null && <p>{t.loading}</p>}
       {places?.length === 0 && <p className="note">{t.noListings}</p>}

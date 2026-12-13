@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 
 const isoInDays = (days) => {
@@ -10,6 +11,7 @@ const isoInDays = (days) => {
 
 export default function Booking({ place }) {
   const { t, tr } = useLang()
+  const { user } = useUser()
   const [stay, setStay] = useState(() => ({ check_in: isoInDays(7), check_out: isoInDays(10), guests: 2 }))
   const [method, setMethod] = useState('shamcash')
   const [tx, setTx] = useState('')
@@ -99,7 +101,12 @@ export default function Booking({ place }) {
         </dl>
       )}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
-      {booking && <p className="note" role="status">{t.sent} <bdi>{booking.reference}</bdi></p>}
+      {booking && (
+        <p className="note" role="status">
+          {t.sent} <bdi>{booking.reference}</bdi>
+          {user && <> <a href="#/trips">{t.seeTrips}</a></>}
+        </p>
+      )}
       <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
     </form>
   )

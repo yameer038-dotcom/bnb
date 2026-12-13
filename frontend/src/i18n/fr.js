@@ -25,7 +25,7 @@ export default {
   payNow: 'À payer maintenant (10 % de frais)',
   payLater: "À payer à l'hôte à l'arrivée, en espèces",
   send: 'Demander à réserver (démo)',
-  sent: "Demande de démonstration enregistrée. Aucun hôte ne la verra pour l'instant et aucun argent n'a été prélevé.",
+  sent: "Demande envoyée à l'hôte. Ceci est une démo : aucun argent n'a été prélevé.",
   howTitle: 'Comment réserver',
   how: [
     "Vous envoyez une demande et l'hôte l'accepte.",
@@ -98,6 +98,15 @@ export default {
   missingText: "Pas encore de texte dans ces langues ; ces voyageurs verront une autre langue :",
   publish: "Publier",
   published: "Votre logement est en ligne.",
+  requests: "Demandes de réservation",
+  noRequests: "Aucune demande de réservation pour l'instant.",
+  trips: "Vos voyages",
+  noTrips: "Vous n'avez encore aucune demande. Celles envoyées en étant connecté apparaissent ici.",
+  accept: "Accepter",
+  decline: "Refuser",
+  statusNames: {"pending": "En attente de l'hôte", "accepted": "Acceptée", "declined": "Refusée"},
+  guestNoAccount: "Voyageur sans compte",
+  seeTrips: "Voir vos voyages",
   errors: {
     past_date: "La date d'arrivée ne peut pas être dans le passé.",
     bad_dates: "Le départ doit être après l'arrivée.",
@@ -113,5 +122,7 @@ export default {
     not_yours: "Ce logement appartient à un autre hôte.",
     has_bookings: "Ce logement a des demandes de réservation et ne peut pas être supprimé.",
     incomplete: "Ajoutez un nom, un type, une ville et un prix avant de publier.",
+    not_pending: "Cette demande a déjà reçu une réponse.",
+    request_not_found: "Cette demande est introuvable.",
   },
 }

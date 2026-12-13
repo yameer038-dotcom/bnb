@@ -25,7 +25,7 @@ export default {
   payNow: 'Jetzt zahlen (10 % Buchungsgebühr)',
   payLater: 'Bei Ankunft bar an den Gastgeber',
   send: 'Buchung anfragen (Demo)',
-  sent: 'Demo-Anfrage gespeichert. Noch sieht sie kein Gastgeber, und es wurde kein Geld eingezogen.',
+  sent: "Anfrage an den Gastgeber gesendet. Dies ist eine Demo, es wurde kein Geld eingezogen.",
   howTitle: 'So funktioniert die Buchung',
   how: [
     'Sie senden eine Anfrage und der Gastgeber nimmt sie an.',
@@ -98,6 +98,15 @@ export default {
   missingText: "Noch kein Text in diesen Sprachen, diese Gäste sehen daher eine andere Sprache:",
   publish: "Veröffentlichen",
   published: "Ihre Unterkunft ist online.",
+  requests: "Buchungsanfragen",
+  noRequests: "Noch keine Buchungsanfragen.",
+  trips: "Ihre Reisen",
+  noTrips: "Sie haben noch keine Anfragen. Anfragen, die Sie angemeldet senden, erscheinen hier.",
+  accept: "Annehmen",
+  decline: "Ablehnen",
+  statusNames: {"pending": "Wartet auf den Gastgeber", "accepted": "Angenommen", "declined": "Abgelehnt"},
+  guestNoAccount: "Gast ohne Konto",
+  seeTrips: "Ihre Reisen ansehen",
   errors: {
     past_date: 'Die Anreise darf nicht in der Vergangenheit liegen.',
     bad_dates: 'Die Abreise muss nach der Anreise liegen.',
@@ -113,5 +122,7 @@ export default {
     not_yours: "Diese Unterkunft gehört einem anderen Gastgeber.",
     has_bookings: "Für diese Unterkunft gibt es Buchungsanfragen, daher kann sie nicht gelöscht werden.",
     incomplete: "Fügen Sie vor dem Veröffentlichen Name, Art, Stadt und Preis hinzu.",
+    not_pending: "Diese Anfrage wurde schon beantwortet.",
+    request_not_found: "Diese Anfrage wurde nicht gefunden.",
   },
 }

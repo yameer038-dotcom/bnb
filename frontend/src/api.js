@@ -34,6 +34,10 @@ export const api = {
   createPlace: (data) => post('/host/places', data),
   updatePlace: (id, data) => send('PATCH', `/host/places/${encodeURIComponent(id)}`, data),
   publishPlace: (id) => post(`/host/places/${encodeURIComponent(id)}/publish`),
+  hostRequests: () => request('/host/requests'),
+  acceptRequest: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/accept`),
+  declineRequest: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/decline`),
+  trips: () => request('/trips'),
   deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
 }
 
