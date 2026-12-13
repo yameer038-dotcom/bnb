@@ -31,7 +31,7 @@ export default function HostListings() {
               <span className="muted">{tr(p.where)}</span>
               <span>{p.price ? <><strong>{money(p.price)}</strong> <span className="muted">{t.night}</span></> : <span className="muted">{t.noPrice}</span>}</span>
             </div>
-            <span className={`status ${p.status}`}>{p.status === 'live' ? t.live : t.draft}</span>
+            <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? t.draft}</span>
           </div>
           <a className="outline" href={`#/host/edit/${p.id}`}>{p.status === 'live' ? t.edit : t.continueEditing}</a>
         </article>

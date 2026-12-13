@@ -27,6 +27,9 @@ class RequestOut(BaseModel):
     pay_method: str
     status: str
     guest_name: str | None
+    payment_status: str = "unpaid"
+    cancelled_by: str | None = None
+    fee_refundable: bool | None = None
 
 
 def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:
@@ -42,7 +45,17 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         pay_method=booking.pay_method,
         status=booking.status,
         guest_name=guest.name if guest else None,
+        payment_status=payment_status(booking),
+        cancelled_by=booking.cancelled_by,
+        fee_refundable=booking.fee_refundable,
     )
+
+
+def payment_status(booking: BookingRecord) -> str:
+    """Card payments are simulated; wallet payments wait for an admin to check the transaction."""
+    if booking.pay_method == "card":
+        return "card"
+    return booking.payment_status or "unpaid"
 
 
 def _rows(db: Session, *conditions):
@@ -75,6 +88,10 @@ def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
         raise HTTPException(403, "not_yours")
     if booking.status != "pending":
         raise HTTPException(409, "not_pending")
+    if status == "accepted" and place.status == "suspended":
+        raise HTTPException(409, "place_suspended")
+    if status == "accepted" and payment_status(booking) not in ("card", "confirmed"):
+        raise HTTPException(400, "payment_not_confirmed")
     if status == "accepted" and is_taken(db, place.id, booking.check_in, booking.check_out, ignore=booking.reference):
         raise HTTPException(409, "dates_taken")
     booking.status = status

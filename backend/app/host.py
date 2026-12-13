@@ -62,6 +62,8 @@ def update_place(place_id: str, body: PlaceIn, db: Session = Depends(get_db), ho
 @router.post("/{place_id}/publish", response_model=PlaceOut)
 def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
     place = own_place(place_id, db, host)
+    if place.status == "suspended":
+        raise HTTPException(403, "suspended")
     if not is_complete(place):
         raise HTTPException(400, "incomplete")
     place.status = "live"

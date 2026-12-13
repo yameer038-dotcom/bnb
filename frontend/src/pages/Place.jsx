@@ -1,4 +1,6 @@
-import { money, useLang } from '../i18n/index.js'
+import { useLang } from '../i18n/index.js'
+import Price, { useRate } from '../components/Price.jsx'
+import ReportListing from '../components/ReportListing.jsx'
 import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
@@ -9,6 +11,7 @@ export default function Place({ place }) {
   const area = place.photos.length ? [] : areaPhotosFor(place, 5)
   const extra = area.length ? area.slice(1).map((p) => p.url) : place.photos.slice(1, 5)
   const bookHref = `#/book/${place.id}`
+  const rate = useRate()
 
   return (
     <article className="place">
@@ -67,15 +70,16 @@ export default function Place({ place }) {
         </div>
 
         <aside className="reserve-card">
-          <p><strong className="big">{money(place.price)}</strong> {t.night}</p>
+          <p><span className="big"><Price amount={place.price} rate={rate} strong /></span> {t.night}</p>
           <a className="button" href={bookHref}>{t.reserve}</a>
           <p className="muted">{t.feeNote}</p>
           <p className="muted">{t.payOptions}</p>
+          <ReportListing placeId={place.id} />
         </aside>
       </div>
 
       <div className="reserve-bar">
-        <span><strong>{money(place.price)}</strong> {t.night}</span>
+        <span><Price amount={place.price} rate={rate} strong /> {t.night}</span>
         <a className="button" href={bookHref}>{t.reserve}</a>
       </div>
     </article>

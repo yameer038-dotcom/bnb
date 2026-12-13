@@ -28,3 +28,21 @@ def book(client, place_id, start_in_days=7, nights=2):
     body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=nights)),
             "guests": 2, "pay_method": "card"}
     return client.post("/api/bookings", json=body)
+
+
+def admin(client, email="admin@example.com"):
+    """Sign up, become an admin and stay signed in."""
+    from app.db import SessionLocal
+    from app.models import User
+
+    account(client, email, role="guest")
+    with SessionLocal() as db:
+        db.query(User).filter(User.email == email).one().role = "admin"
+        db.commit()
+
+
+def wallet_book(client, place_id, start_in_days=7, nights=2, number="12345"):
+    start = date.today() + timedelta(days=start_in_days)
+    body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=nights)),
+            "guests": 2, "pay_method": "shamcash", "transaction_number": number}
+    return client.post("/api/bookings", json=body)

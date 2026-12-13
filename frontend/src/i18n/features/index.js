@@ -2,5 +2,10 @@
 // Each file exports { en: {...}, ar: {...}, fr: {...}, de: {...} } with the same keys
 // in every language. An `errors` object is merged into the shared errors.
 // To add one: create ./my-feature.js and list it below.
+import admin from './admin.js'
+import cancellations from './cancellations.js'
+import payments from './payments.js'
+import price from './price.js'
+import reports from './reports.js'
 
-export default []
+export default [admin, cancellations, payments, price, reports]

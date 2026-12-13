@@ -48,6 +48,14 @@ export const api = {
   coverPhoto: (id, name) => post(`/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}/cover`),
   deletePhoto: (id, name) => send('DELETE', `/host/places/${encodeURIComponent(id)}/photos/${encodeURIComponent(name)}`),
   deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
+
+  // Admin, payments, reports, cancellations and the exchange rate
+  admin: (path, params = {}) => request(`/admin/${path}?${new URLSearchParams(params)}`),
+  adminPost: (path, data) => post(`/admin/${path}`, data),
+  setRate: (rate) => send('PUT', '/admin/settings/rate', { rate }),
+  reportPlace: (id, data) => post(`/places/${encodeURIComponent(id)}/report`, data),
+  cancelTrip: (ref) => post(`/trips/${encodeURIComponent(ref)}/cancel`),
+  hostCancel: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/cancel`),
 }
 
 export { send }
