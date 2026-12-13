@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { LANGUAGES, useLang } from '../i18n/index.js'
+
+const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
+const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [] }
+
+function Stepper({ label, value, min, max, onChange }) {
+  const { t } = useLang()
+  return (
+    <div className="between">
+      <span>{label}</span>
+      <span className="stepper">
+        <button type="button" aria-label={`${t.fewer}: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+        <output aria-live="polite">{value}</output>
+        <button type="button" aria-label={`${t.more}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      </span>
+    </div>
+  )
+}
+
+/** Create a listing, or edit one when placeId is given. */
+export default function HostForm({ meta, placeId }) {
+  const { lang, t, tr } = useLang()
+  const [form, setForm] = useState(placeId ? null : EMPTY)
+  const [status, setStatus] = useState('draft')
+  const [tab, setTab] = useState(lang)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!placeId) return
+    api
+      .hostPlace(placeId)
+      .then((p) => {
+        setForm({ ...EMPTY, ...p, price: p.price ?? '' })
+        setStatus(p.status)
+      })
+      .catch((e) => setError(e.message))
+  }, [placeId])
+
+  if (!form) return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : <p>{t.loading}</p>
+
+  const set = (field, value) => setForm((f) => ({ ...f, [field]: value }))
+  const setText = (field, value) => setForm((f) => ({ ...f, [field]: { ...f[field], [tab]: value } }))
+  const toggle = (amenity) =>
+    set('amenities', form.amenities.includes(amenity) ? form.amenities.filter((a) => a !== amenity) : [...form.amenities, amenity])
+
+  async function save(next) {
+    setSaving(true)
+    setError('')
+    const { type, city, max_guests, bedrooms, name, where, about, amenities } = form
+    const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price) }
+    try {
+      const place = placeId ? await api.updatePlace(placeId, body) : await api.createPlace(body)
+      window.location.hash = next === 'review' ? `#/host/review/${place.id}` : '#/host'
+    } catch (e) {
+      setError(e.message)
+      setSaving(false)
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(t.confirmDelete)) return
+    try {
+      await api.deletePlace(placeId)
+      window.location.hash = '#/host'
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  const { dir } = LANGUAGES[tab]
+
+  return (
+    <form className="narrow stack" onSubmit={(e) => { e.preventDefault(); save(status === 'live' ? 'list' : 'review') }}>
+      <a className="back" href="#/host">{t.yourListings}</a>
+      {status === 'draft' && <span className="muted">{t.stepDetails}</span>}
+      <h1>{placeId ? t.editListing : t.addListing}</h1>
+
+      <fieldset>
+        <legend>{t.typeOfPlace}</legend>
+        <div className="chips wrap">
+          {Object.entries(meta.types).map(([key, row]) => (
+            <button type="button" key={key} className="chip" aria-pressed={form.type === key} onClick={() => set('type', key)}>{tr(row.name)}</button>
+          ))}
+        </div>
+      </fieldset>
+
+      <h2>{t.location}</h2>
+      <label>{t.city}
+        <select className="field" value={form.city ?? ''} onChange={(e) => set('city', e.target.value || null)}>
+          <option value="">{t.chooseCity}</option>
+          {Object.entries(meta.cities).map(([key, row]) => <option key={key} value={key}>{tr(row.name)}</option>)}
+        </select>
+      </label>
+
+      <h2>{t.nameAndDescription}</h2>
+      <div className="tabs" role="group" aria-label={t.textLanguage}>
+        {Object.entries(LANGUAGES).map(([code, { label }]) => (
+          <button type="button" key={code} className="tab" lang={code} aria-pressed={tab === code} onClick={() => setTab(code)}>
+            {label}{form.name[code] ? ' ✓' : ''}
+          </button>
+        ))}
+      </div>
+      <label>{t.placeName}
+        <input className="field" lang={tab} dir={dir} maxLength={80} value={form.name[tab] ?? ''} onChange={(e) => setText('name', e.target.value)} />
+      </label>
+      <label>{t.area}
+        <input className="field" lang={tab} dir={dir} maxLength={80} value={form.where[tab] ?? ''} onChange={(e) => setText('where', e.target.value)} />
+      </label>
+      <label>{t.description}
+        <textarea className="field" lang={tab} dir={dir} rows={4} maxLength={2000} value={form.about[tab] ?? ''} onChange={(e) => setText('about', e.target.value)} />
+      </label>
+      <p className="muted">{t.textHint}</p>
+
+      <h2>{t.priceAndSize}</h2>
+      <label>{t.pricePerNight}
+        <input className="field" type="number" min={1} max={100000} step={1} inputMode="numeric" dir="ltr" value={form.price} onChange={(e) => set('price', e.target.value)} aria-describedby="price-hint" />
+        <span id="price-hint" className="muted">{t.priceHint}</span>
+      </label>
+      <Stepper label={t.guests} value={form.max_guests} min={1} max={50} onChange={(v) => set('max_guests', v)} />
+      <Stepper label={t.bedrooms} value={form.bedrooms} min={0} max={30} onChange={(v) => set('bedrooms', v)} />
+
+      <fieldset>
+        <legend>{t.amenitiesTitle}</legend>
+        <div className="two">
+          {AMENITIES.map((a) => (
+            <label key={a} className="check">
+              <input type="checkbox" checked={form.amenities.includes(a)} onChange={() => toggle(a)} />
+              {t.amenityNames[a]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+      {status === 'live' ? (
+        <button className="button" disabled={saving}>{t.saveChanges}</button>
+      ) : (
+        <div className="two">
+          <button type="button" className="outline" disabled={saving} onClick={() => save('list')}>{t.saveDraft}</button>
+          <button className="button" disabled={saving}>{t.review}</button>
+        </div>
+      )}
+      {placeId && <button type="button" className="link danger" onClick={remove}>{t.deleteListing}</button>}
+    </form>
+  )
+}

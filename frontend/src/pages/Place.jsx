@@ -11,7 +11,7 @@ export default function Place({ place }) {
       <p className="muted">{tr(place.where)}</p>
       <p>{t.guests}: {place.max_guests} · {t.bedrooms}: {place.bedrooms}</p>
       <p>{tr(place.about)}</p>
-      <p className="muted">{t.amenities}</p>
+      {place.amenities.length > 0 && <p className="muted">{place.amenities.map((a) => t.amenityNames[a]).join(' · ')}</p>}
       <div className="between">
         <span><strong className="big">{money(place.price)}</strong> {t.night}</span>
         <a className="button" href={`#/book/${place.id}`}>{t.bookNow}</a>

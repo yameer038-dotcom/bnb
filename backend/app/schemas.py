@@ -1,7 +1,9 @@
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from .data import AMENITIES, CITIES, TYPES
 
 PayMethod = Literal["shamcash", "syriatel", "mtn", "card"]
 Email = Field(min_length=3, max_length=254)
@@ -43,12 +45,14 @@ class PlaceOut(BaseModel):
     id: str
     type: str
     city: str
-    price: int
+    price: int | None
     max_guests: int
     bedrooms: int
     name: dict[str, str]
     where: dict[str, str]
     about: dict[str, str]
+    amenities: list[str]
+    status: str
 
 
 class Stay(BaseModel):
@@ -75,3 +79,37 @@ class Booking(Quote):
     reference: str
     status: str
     demo: bool = True
+
+
+Lang = Literal["en", "ar", "fr", "de"]
+PlaceType = Literal[tuple(TYPES)]
+City = Literal[tuple(CITIES)]
+Amenity = Literal[AMENITIES]
+
+
+def _texts(max_length: int):
+    text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=max_length)]
+    return dict[Lang, text]
+
+
+def _drop_empty(value: dict) -> dict:
+    return {lang: text for lang, text in value.items() if text}
+
+
+class PlaceIn(BaseModel):
+    """What a host may set. Everything is optional while the place is a draft."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: PlaceType | None = None
+    city: City | None = None
+    price: int | None = Field(None, ge=1, le=100_000)
+    max_guests: int = Field(2, ge=1, le=50)
+    bedrooms: int = Field(1, ge=0, le=30)
+    name: _texts(80) = {}
+    where: _texts(80) = {}
+    about: _texts(2000) = {}
+    amenities: list[Amenity] = []
+
+    _clean = field_validator("name", "where", "about")(_drop_empty)
+    _unique = field_validator("amenities")(lambda value: list(dict.fromkeys(value)))

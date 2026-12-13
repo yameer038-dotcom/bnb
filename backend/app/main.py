@@ -13,6 +13,7 @@ from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
 from .models import BookingRecord, Place, User
 from .schemas import Booking, BookingRequest, Login, PlaceOut, Quote, Signup, Stay, UserOut
+from .host import router as host_router
 from .search import parse_query
 
 @asynccontextmanager
@@ -29,11 +30,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(host_router)
 
 
 def find_place(db: Session, place_id: str) -> Place:
+    """A place guests may see and book."""
     place = db.get(Place, place_id)
-    if place is None:
+    if place is None or place.status != "live":
         raise HTTPException(404, "place_not_found")
     return place
 
@@ -80,7 +83,7 @@ def places(type: str | None = None, city: str | None = None, q: str = "", db: Se
         if not (q_type or q_city):
             return []
         type, city = type or q_type, city or q_city
-    query = select(Place).order_by(Place.position)
+    query = select(Place).where(Place.status == "live").order_by(Place.position)
     if type:
         query = query.where(Place.type == type)
     if city:

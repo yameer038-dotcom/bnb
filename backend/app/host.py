@@ -1,0 +1,78 @@
+"""Hosts manage their own places."""
+
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .auth import require_host
+from .db import get_db
+from .models import BookingRecord, Place, User
+from .schemas import PlaceIn, PlaceOut
+
+router = APIRouter(prefix="/api/host/places")
+
+
+def own_place(place_id: str, db: Session, host: User) -> Place:
+    place = db.get(Place, place_id)
+    if place is None:
+        raise HTTPException(404, "place_not_found")
+    if place.owner_id != host.id:
+        raise HTTPException(403, "not_yours")
+    return place
+
+
+def is_complete(place: Place) -> bool:
+    return bool(place.price and place.type and place.city and any(place.name.values()))
+
+
+@router.get("", response_model=list[PlaceOut])
+def my_places(db: Session = Depends(get_db), host: User = Depends(require_host)):
+    return db.scalars(select(Place).where(Place.owner_id == host.id).order_by(Place.position)).all()
+
+
+@router.post("", response_model=PlaceOut, status_code=201)
+def create_place(body: PlaceIn, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    position = (db.scalar(select(func.max(Place.position))) or 0) + 1
+    place = Place(id=f"p-{secrets.token_hex(6)}", position=position, owner_id=host.id, status="draft", **body.model_dump())
+    db.add(place)
+    db.commit()
+    return place
+
+
+@router.get("/{place_id}", response_model=PlaceOut)
+def get_place(place_id: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    return own_place(place_id, db, host)
+
+
+@router.patch("/{place_id}", response_model=PlaceOut)
+def update_place(place_id: str, body: PlaceIn, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    place = own_place(place_id, db, host)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(place, field, value)
+    if place.status == "live" and not is_complete(place):
+        db.rollback()
+        raise HTTPException(400, "incomplete")
+    db.commit()
+    return place
+
+
+@router.post("/{place_id}/publish", response_model=PlaceOut)
+def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    place = own_place(place_id, db, host)
+    if not is_complete(place):
+        raise HTTPException(400, "incomplete")
+    place.status = "live"
+    db.commit()
+    return place
+
+
+@router.delete("/{place_id}", status_code=204)
+def delete_place(place_id: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    place = own_place(place_id, db, host)
+    if db.scalar(select(func.count()).where(BookingRecord.place_id == place.id)):
+        raise HTTPException(409, "has_bookings")
+    db.delete(place)
+    db.commit()
+    return Response(status_code=204)

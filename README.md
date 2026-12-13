@@ -13,6 +13,7 @@ Listings are examples and no money is taken.
 - Feedback shared by WhatsApp or copied
 - Places and booking requests kept in a database
 - Accounts for guests and hosts, with sign-in kept in a secure cookie
+- Hosts add, edit, publish and delete their own listings, in any of the four languages
 
 ## Backend
 ```
@@ -27,7 +28,8 @@ API docs at http://localhost:8000/docs.
 
 Data is kept in `backend/bnb.db` (SQLite), created and filled with the examples on
 first start. Delete the file to start over, or set `DATABASE_URL` to use another database.
-There are no migrations yet, so delete the file after a change to the tables.
+There are no migrations yet, so delete the file after a change to the tables. The tables
+changed with accounts and host listings, so delete an older `bnb.db` before starting.
 
 Set `SECURE_COOKIES=1` when the site is served over HTTPS, so the sign-in cookie is only sent securely.
 

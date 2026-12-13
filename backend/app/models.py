@@ -13,13 +13,16 @@ class Place(Base):
     position: Mapped[int]
     type: Mapped[str] = mapped_column(String(32), index=True)
     city: Mapped[str] = mapped_column(String(32), index=True)
-    price: Mapped[int]
+    price: Mapped[int | None]  # None only while a draft
     max_guests: Mapped[int]
     bedrooms: Mapped[int]
-    # Text in both languages: {"en": ..., "ar": ...}
+    # Text per language: {"en": ..., "ar": ..., "fr": ..., "de": ...}
     name: Mapped[dict] = mapped_column(JSON)
     where: Mapped[dict] = mapped_column(JSON)
     about: Mapped[dict] = mapped_column(JSON)
+    amenities: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
 
 
 class BookingRecord(Base):

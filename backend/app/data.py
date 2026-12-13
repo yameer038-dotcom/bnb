@@ -61,5 +61,6 @@ PLACES = [
             "Une maison d'hôtes simple à deux pas des ruines.", "Ein einfaches Gästehaus, nur ein kurzer Weg zu den Ruinen.")),
 ]
 
+AMENITIES = ("solar", "wifi", "hot_water", "ac", "parking", "pool")
 WALLETS = ("shamcash", "syriatel", "mtn")
 BOOKING_FEE_PERCENT = 10

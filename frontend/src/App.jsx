@@ -8,8 +8,13 @@ import Place from './pages/Place.jsx'
 import Booking from './pages/Booking.jsx'
 import Feedback from './pages/Feedback.jsx'
 import Account from './pages/Account.jsx'
+import HostGate from './pages/HostGate.jsx'
+import HostListings from './pages/HostListings.jsx'
+import HostForm from './pages/HostForm.jsx'
+import HostReview from './pages/HostReview.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
+//   #/host  #/host/new  #/host/edit/:id  #/host/review/:id
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -36,13 +41,14 @@ const savedLang = () => {
 }
 
 export default function App() {
-  const [page, id] = useRoute()
+  const [page, id, extra] = useRoute()
   const [lang, setLang] = useState(savedLang)
   const [filters, setFilters] = useState({ q: '', type: '', city: '' })
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
   const [error, setError] = useState('')
-  const [user, setUser] = useState(null)
+  // undefined while loading, then null or the signed-in user
+  const [user, setUser] = useState(undefined)
   const { dir, strings: t } = LANGUAGES[lang]
 
   useEffect(() => {
@@ -69,14 +75,14 @@ export default function App() {
   useEffect(() => {
     let stale = false
     setError('')
-    if (id) {
+    if ((page === 'place' || page === 'book') && id) {
       api
         .place(id)
         .then((p) => !stale && setPlace(p))
         .catch((e) => !stale && setError(e.message))
     }
     return () => { stale = true }
-  }, [id])
+  }, [page, id])
 
   const onPlacePage = page === 'place' || page === 'book'
   const current = onPlacePage && place?.id === id ? place : null
@@ -85,6 +91,12 @@ export default function App() {
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
+  else if (page === 'host') {
+    let hostPage = <HostListings />
+    if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>
+    else if (id === 'review') hostPage = <HostReview key={extra} placeId={extra} />
+    content = <HostGate>{hostPage}</HostGate>
+  }
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
   else if (onPlacePage) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} />

@@ -28,6 +28,13 @@ export const api = {
   signup: (data) => post('/auth/signup', data),
   login: (data) => post('/auth/login', data),
   logout: () => post('/auth/logout'),
+
+  hostPlaces: () => request('/host/places'),
+  hostPlace: (id) => request(`/host/places/${encodeURIComponent(id)}`),
+  createPlace: (data) => post('/host/places', data),
+  updatePlace: (id, data) => send('PATCH', `/host/places/${encodeURIComponent(id)}`, data),
+  publishPlace: (id) => post(`/host/places/${encodeURIComponent(id)}/publish`),
+  deletePlace: (id) => send('DELETE', `/host/places/${encodeURIComponent(id)}`),
 }
 
 export { send }

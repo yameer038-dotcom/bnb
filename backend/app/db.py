@@ -30,5 +30,8 @@ def init_db() -> None:
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         if db.query(Place).first() is None:
-            db.add_all(Place(position=i, **place) for i, place in enumerate(PLACES))
+            db.add_all(
+                Place(position=i, status="live", amenities=["solar", "wifi", "hot_water", "ac"], **place)
+                for i, place in enumerate(PLACES)
+            )
             db.commit()
