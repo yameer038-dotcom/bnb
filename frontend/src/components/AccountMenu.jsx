@@ -1,6 +1,7 @@
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
 import { MenuIcon, UserIcon } from './Icons.jsx'
+import MessagesLink from './MessagesLink.jsx'
 
 /** The round account button and its dropdown. Its key resets it on every page change. */
 export default function AccountMenu({ onSignOut }) {
@@ -20,6 +21,7 @@ export default function AccountMenu({ onSignOut }) {
             <p className="menu-name"><bdi>{user.name}</bdi></p>
             <a href="#/account">{t.accountLink}</a>
             <a href="#/trips">{t.trips}</a>
+            <MessagesLink />
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
             {user.role === 'host' && <a href="#/host/requests">{t.requests}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}

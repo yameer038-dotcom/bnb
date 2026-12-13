@@ -61,6 +61,13 @@ class PlaceOut(BaseModel):
     day_use_price: int | None = None
     day_start: str | None = None
     day_end: str | None = None
+    rating: float | None = None
+    review_count: int = 0
+
+    @field_validator("review_count", mode="before")
+    @classmethod
+    def _count(cls, value: int | None) -> int:
+        return value or 0
 
     @field_validator("photos")
     @classmethod

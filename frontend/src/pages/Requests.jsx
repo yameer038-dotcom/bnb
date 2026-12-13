@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
+import TripExtras, { useTripExtras } from '../components/TripExtras.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
@@ -66,6 +67,7 @@ export default function Requests({ host }) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+  const extras = useTripExtras(host, items)
 
   useEffect(() => {
     const load = host ? api.hostRequests : api.trips
@@ -111,6 +113,7 @@ export default function Requests({ host }) {
           {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
             <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? api.hostCancel : api.cancelTrip)} />
           )}
+          <TripExtras item={item} host={host} extras={extras} />
         </RequestCard>
       ))}
     </section>

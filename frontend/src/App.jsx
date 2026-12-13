@@ -18,6 +18,8 @@ import AccountSettings from './pages/AccountSettings.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import Admin from './pages/Admin.jsx'
 import HostCalendar from './pages/HostCalendar.jsx'
+import Messages from './pages/Messages.jsx'
+import Thread from './pages/Thread.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
@@ -26,6 +28,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/admin  #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
 //   #/host/calendar/:id
+//   #/messages  #/messages/:id
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -107,6 +110,7 @@ export default function App() {
   else if (page === 'forgot') content = <ForgotPassword />
   else if (page === 'account') content = user === undefined ? <p>{t.loading}</p> : user ? <AccountSettings key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'host') {
     let hostPage = <HostListings />
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>

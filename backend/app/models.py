@@ -31,6 +31,9 @@ class Place(Base):
     day_use_price: Mapped[int | None]  # set when the place offers day use
     day_start: Mapped[str | None] = mapped_column(String(5))  # "10:00"
     day_end: Mapped[str | None] = mapped_column(String(5))  # "20:00"
+    # Kept up to date when a review is added (app/features/reviews.py); None before any review.
+    rating: Mapped[float | None]
+    review_count: Mapped[int | None]
 
     @property
     def location(self) -> tuple[float, float]:

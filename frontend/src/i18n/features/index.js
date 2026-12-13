@@ -10,5 +10,6 @@ import reports from './reports.js'
 
 import trust from './trust.js'
 import calendar from './calendar.js'
+import talk from './talk.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk]
