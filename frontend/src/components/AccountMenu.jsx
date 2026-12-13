@@ -1,4 +1,5 @@
 import { useUser } from '../auth.js'
+import { useDataSaver } from '../dataSaver.js'
 import { useLang } from '../i18n/index.js'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
@@ -7,6 +8,7 @@ import MessagesLink from './MessagesLink.jsx'
 export default function AccountMenu({ onSignOut }) {
   const { t } = useLang()
   const { user } = useUser()
+  const [dataSaver, setDataSaver] = useDataSaver()
   return (
     <details className="menu">
       <summary aria-label={t.accountMenu}>
@@ -22,6 +24,7 @@ export default function AccountMenu({ onSignOut }) {
             <a href="#/account">{t.accountLink}</a>
             <a href="#/trips">{t.trips}</a>
             <MessagesLink />
+            <a href="#/saved">{t.saved}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
             {user.role === 'host' && <a href="#/host/requests">{t.requests}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
@@ -33,6 +36,10 @@ export default function AccountMenu({ onSignOut }) {
           </>
         )}
         <hr />
+        <label className="menu-switch">
+          <span>{t.dataSaver}<small className="muted">{t.dataSaverHint}</small></span>
+          <input type="checkbox" role="switch" checked={dataSaver} onChange={(e) => setDataSaver(e.target.checked)} />
+        </label>
         <a href="#/feedback">{t.feedback}</a>
         {user && <button type="button" onClick={onSignOut}>{t.signOut}</button>}
       </div>

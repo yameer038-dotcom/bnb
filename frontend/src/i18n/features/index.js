@@ -7,9 +7,11 @@ import cancellations from './cancellations.js'
 import payments from './payments.js'
 import price from './price.js'
 import reports from './reports.js'
-
 import trust from './trust.js'
 import calendar from './calendar.js'
 import talk from './talk.js'
+import syriaDetails from './syria-details.js'
+  syriaDetails,
+]
 
 export default [trust, admin, cancellations, payments, price, reports, calendar, talk]

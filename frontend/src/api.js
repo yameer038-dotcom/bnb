@@ -72,6 +72,9 @@ export const api = {
   cancelTrip: (ref) => post(`/trips/${encodeURIComponent(ref)}/cancel`),
   hostCancel: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/cancel`),
   ...calendarApi,
+  saved: () => request('/saved'),
+  save: (id) => send('PUT', `/saved/${encodeURIComponent(id)}`),
+  unsave: (id) => send('DELETE', `/saved/${encodeURIComponent(id)}`),
 }
 
 export { send }

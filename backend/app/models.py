@@ -34,6 +34,12 @@ class Place(Base):
     # Kept up to date when a review is added (app/features/reviews.py); None before any review.
     rating: Mapped[float | None]
     review_count: Mapped[int | None]
+    # Power and water (None when the host has not said).
+    power_hours: Mapped[int | None]  # hours of grid electricity a day, 0 to 24
+    generator: Mapped[bool | None]
+    water_tank: Mapped[bool | None]
+    heating: Mapped[str | None] = mapped_column(String(8))  # none, electric, diesel, wood or gas
+    families_only: Mapped[bool | None]
 
     @property
     def location(self) -> tuple[float, float]:

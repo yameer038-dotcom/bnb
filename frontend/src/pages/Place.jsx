@@ -8,9 +8,13 @@ import { AreaMap } from '../components/MapView.jsx'
 import Rating from '../components/Rating.jsx'
 import ContactHost from '../components/ContactHost.jsx'
 import PlaceReviews from '../components/PlaceReviews.jsx'
+import SaveButton from '../components/SaveButton.jsx'
+import PowerWater, { FamiliesBadge } from '../components/PowerWater.jsx'
+import { useDataSaver } from '../dataSaver.js'
 
 export default function Place({ place }) {
   const { t, tr } = useLang()
+  useDataSaver() // redraw with the right photo size when data saver changes
   const area = place.photos.length ? [] : areaPhotosFor(place, 5)
   const extra = area.length ? area.slice(1).map((p) => p.url) : place.photos.slice(1, 5)
   const bookHref = `#/book/${place.id}`
@@ -21,10 +25,15 @@ export default function Place({ place }) {
       <a className="back" href="#/">{t.back}</a>
       <h1>{tr(place.name)}</h1>
       <p className="muted"><Rating place={place} /> {tr(place.where)}</p>
+      <p className="muted">{tr(place.where)}</p>
+      <FamiliesBadge place={place} />
 
-      <div className={`gallery-grid count-${extra.length}`}>
-        <Cover place={place} />
-        {extra.map((url, i) => <img key={url} src={url} alt={`${t.photoOf} ${i + 2}`} loading="lazy" />)}
+      <div className="gallery-wrap">
+        <div className={`gallery-grid count-${extra.length}`}>
+          <Cover place={place} />
+          {extra.map((url, i) => <img key={url} src={url} alt={`${t.photoOf} ${i + 2}`} loading="lazy" />)}
+        </div>
+        <SaveButton placeId={place.id} name={tr(place.name)} />
       </div>
       {area.length > 0 && (
         <p className="photo-credit muted">
@@ -58,6 +67,7 @@ export default function Place({ place }) {
               </ul>
             </section>
           )}
+          <PowerWater place={place} />
           {place.lat != null && (
             <section>
               <h2>{t.whereYoullBe}</h2>

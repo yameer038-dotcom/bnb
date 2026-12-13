@@ -6,6 +6,9 @@ import DayUseFields, { dayUseBody, dayUseForm } from '../components/DayUseFields
 
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
 const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
+const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [] }
+const HEATING = ['none', 'electric', 'diesel', 'wood', 'gas']
+const POWER = { power_hours: '', generator: null, water_tank: null, heating: null, families_only: null }
 
 function Stepper({ label, value, min, max, onChange }) {
   const { t } = useLang()
@@ -24,7 +27,7 @@ function Stepper({ label, value, min, max, onChange }) {
 /** Create a listing, or edit one when placeId is given. */
 export default function HostForm({ meta, placeId }) {
   const { lang, t, tr } = useLang()
-  const [form, setForm] = useState(placeId ? null : EMPTY)
+  const [form, setForm] = useState(placeId ? null : { ...EMPTY, ...POWER })
   const [status, setStatus] = useState('draft')
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
@@ -36,6 +39,7 @@ export default function HostForm({ meta, placeId }) {
       .hostPlace(placeId)
       .then((p) => {
         setForm({ ...EMPTY, ...p, price: p.price ?? '', ...dayUseForm(p) })
+        setForm({ ...EMPTY, ...POWER, ...p, price: p.price ?? '', power_hours: p.power_hours ?? '' })
         setStatus(p.status)
       })
       .catch((e) => setError(e.message))
@@ -53,6 +57,9 @@ export default function HostForm({ meta, placeId }) {
     setError('')
     const { type, city, max_guests, bedrooms, name, where, about, amenities } = form
     const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price), ...dayUseBody(form) }
+    const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price) }
+    const { generator, water_tank, heating, families_only } = form
+    Object.assign(body, { generator, water_tank, heating, families_only, power_hours: form.power_hours === '' ? null : Number(form.power_hours) })
     try {
       const place = placeId ? await api.updatePlace(placeId, body) : await api.createPlace(body)
       window.location.hash = next === 'review' ? `#/host/review/${place.id}` : '#/host'
@@ -143,6 +150,35 @@ export default function HostForm({ meta, placeId }) {
       </fieldset>
 
       <DayUseFields form={form} set={set} />
+      <fieldset>
+        <legend>{t.powerTitle}</legend>
+        <div className="stack">
+          <label>{t.powerHoursLabel}
+            <input className="field" type="number" min={0} max={24} step={1} inputMode="numeric" dir="ltr" value={form.power_hours} onChange={(e) => set('power_hours', e.target.value)} aria-describedby="power-hint" />
+            <span id="power-hint" className="muted">{t.powerHoursHint}</span>
+          </label>
+          <div className="two">
+            <label className="check">
+              <input type="checkbox" checked={!!form.generator} onChange={(e) => set('generator', e.target.checked)} />
+              {t.generatorLabel}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={!!form.water_tank} onChange={(e) => set('water_tank', e.target.checked)} />
+              {t.waterTankLabel}
+            </label>
+          </div>
+          <label>{t.heatingLabel}
+            <select className="field" value={form.heating ?? ''} onChange={(e) => set('heating', e.target.value || null)}>
+              <option value="">{t.heatingNotSet}</option>
+              {HEATING.map((kind) => <option key={kind} value={kind}>{t.heatingSentences[kind]}</option>)}
+            </select>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!form.families_only} onChange={(e) => set('families_only', e.target.checked)} />
+            <span>{t.familiesOnly} <span className="muted">· {t.familiesOnlyHint}</span></span>
+          </label>
+        </div>
+      </fieldset>
 
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {status === 'live' ? (
