@@ -226,7 +226,10 @@ def has_credentials() -> bool:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
         return True
     from pathlib import Path
-    return (Path.home() / ".config" / "anthropic").exists()
+    folders = [os.environ.get("ANTHROPIC_CONFIG_DIR"), Path.home() / ".config" / "anthropic"]
+    if os.environ.get("APPDATA"):
+        folders.append(Path(os.environ["APPDATA"]) / "Anthropic")  # where Windows keeps it
+    return any(folder and (Path(folder) / "credentials").exists() for folder in folders)
 
 
 def wants_model(text: str) -> bool:
