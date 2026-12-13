@@ -26,7 +26,6 @@ export default function Place({ place }) {
       <a className="back" href="#/">{t.back}</a>
       <h1>{tr(place.name)}</h1>
       <p className="muted"><Rating place={place} /> {tr(place.where)}</p>
-      <p className="muted">{tr(place.where)}</p>
       <FamiliesBadge place={place} />
 
       <div className="gallery-wrap">
