@@ -3,6 +3,9 @@ import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
 import { AreaMap } from '../components/MapView.jsx'
+import Rating from '../components/Rating.jsx'
+import ContactHost from '../components/ContactHost.jsx'
+import PlaceReviews from '../components/PlaceReviews.jsx'
 
 export default function Place({ place }) {
   const { t, tr } = useLang()
@@ -14,7 +17,7 @@ export default function Place({ place }) {
     <article className="place">
       <a className="back" href="#/">{t.back}</a>
       <h1>{tr(place.name)}</h1>
-      <p className="muted">{tr(place.where)}</p>
+      <p className="muted"><Rating place={place} /> {tr(place.where)}</p>
 
       <div className={`gallery-grid count-${extra.length}`}>
         <Cover place={place} />
@@ -60,6 +63,7 @@ export default function Place({ place }) {
               <p className="muted">{t.approxLocation}</p>
             </section>
           )}
+          <PlaceReviews place={place} />
           <section>
             <h2>{t.howTitle}</h2>
             <ol className="steps">{t.how.map((step) => <li key={step}>{step}</li>)}</ol>
@@ -71,6 +75,7 @@ export default function Place({ place }) {
           <a className="button" href={bookHref}>{t.reserve}</a>
           <p className="muted">{t.feeNote}</p>
           <p className="muted">{t.payOptions}</p>
+          <ContactHost placeId={place.id} />
         </aside>
       </div>
 

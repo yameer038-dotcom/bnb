@@ -25,6 +25,9 @@ class Place(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # Kept up to date when a review is added (app/features/reviews.py); None before any review.
+    rating: Mapped[float | None]
+    review_count: Mapped[int | None]
 
     @property
     def location(self) -> tuple[float, float]:

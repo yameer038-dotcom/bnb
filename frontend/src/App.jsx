@@ -14,11 +14,14 @@ import HostForm from './pages/HostForm.jsx'
 import HostReview from './pages/HostReview.jsx'
 import Requests from './pages/Requests.jsx'
 import Credits from './pages/Credits.jsx'
+import Messages from './pages/Messages.jsx'
+import Thread from './pages/Thread.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
+//   #/messages  #/messages/:id
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -97,6 +100,7 @@ export default function App() {
   else if (page === 'credits') content = <Credits />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'host') {
     let hostPage = <HostListings />
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>

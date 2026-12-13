@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLang } from '../i18n/index.js'
+import { talkApi } from '../talkApi.js'
+
+const POLL_MS = 15000
+
+function Time({ iso }) {
+  const { lang } = useLang()
+  const format = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return <time dateTime={iso}>{format.format(new Date(iso))}</time>
+}
+
+/** One conversation, oldest message first, checked for new ones every 15 seconds. */
+export default function Thread({ id }) {
+  const { t, tr } = useLang()
+  const [thread, setThread] = useState(null)
+  const [error, setError] = useState('')
+  const [text, setText] = useState('')
+  const [sendError, setSendError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const end = useRef(null)
+  const count = thread?.messages.length ?? 0
+
+  useEffect(() => {
+    let stale = false
+    const load = () =>
+      talkApi.thread(id).then((r) => !stale && setThread(r)).catch((e) => !stale && setError(e.message))
+    load()
+    const timer = setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS)
+    return () => {
+      stale = true
+      clearInterval(timer)
+    }
+  }, [id])
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [count])
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setSendError('')
+    try {
+      const message = await talkApi.sendMessage(id, text)
+      setThread((th) => ({ ...th, messages: [...th.messages, message] }))
+      setText('')
+    } catch (err) {
+      setSendError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (error) {
+    return (
+      <section className="narrow stack">
+        <a className="back" href="#/messages">{t.msgAll}</a>
+        <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
+      </section>
+    )
+  }
+  if (!thread) return <p>{t.loading}</p>
+
+  return (
+    <section className="narrow stack">
+      <a className="back" href="#/messages">{t.msgAll}</a>
+      <h1><bdi>{thread.other_name}</bdi></h1>
+      <p className="muted">
+        {thread.role === 'host' ? t.msgAsHost : t.msgAsGuest} ·{' '}
+        <a href={`#/place/${encodeURIComponent(thread.place_id)}`}>{tr(thread.place_name) || t.untitled}</a>
+      </p>
+      {count === 0 && <p className="note">{t.msgStart}</p>}
+      <ol className="thread">
+        {thread.messages.map((m) => (
+          <li key={m.id} className={m.mine ? 'mine' : 'theirs'}>
+            <p className="plain" dir="auto">{m.text}</p>
+            <span className="muted">{m.mine ? `${t.msgYou} · ` : ''}<Time iso={m.created_at} /></span>
+          </li>
+        ))}
+      </ol>
+      <div ref={end} />
+      <form className="stack" onSubmit={submit}>
+        <label>
+          {t.msgWrite}
+          <textarea className="field" dir="auto" value={text} maxLength={2000} required onChange={(e) => setText(e.target.value)} />
+          <span className="muted">{t.msgLimit}</span>
+        </label>
+        {sendError && <p className="note error" role="alert">{t.errors[sendError] ?? t.errors.server}</p>}
+        <button type="submit" className="button" disabled={busy || !text.trim()}>{t.msgSend}</button>
+      </form>
+    </section>
+  )
+}

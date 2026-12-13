@@ -56,6 +56,13 @@ class PlaceOut(BaseModel):
     lng: float
     status: str
     photos: list[str]
+    rating: float | None = None
+    review_count: int = 0
+
+    @field_validator("review_count", mode="before")
+    @classmethod
+    def _count(cls, value: int | None) -> int:
+        return value or 0
 
     @field_validator("photos")
     @classmethod
