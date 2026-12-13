@@ -22,12 +22,35 @@ def get_db():
         yield session
 
 
+def add_missing_columns() -> None:
+    """Add columns that models have but an existing database lacks.
+
+    There are no migrations yet: this keeps an existing database working when a
+    feature adds a column. Added columns start empty (NULL) on existing rows.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        for table in Base.metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table.name)}
+            for column in table.columns:
+                if column.name not in existing:
+                    kind = column.type.compile(dialect=engine.dialect)
+                    connection.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {kind}'))
+
+
 def init_db() -> None:
     """Create missing tables, and add the example places to an empty database."""
+    from . import features
     from .data import PLACES
     from .models import Place
 
+    features.import_all()
     Base.metadata.create_all(engine)
+    add_missing_columns()
     with SessionLocal() as db:
         if db.query(Place).first() is None:
             db.add_all(

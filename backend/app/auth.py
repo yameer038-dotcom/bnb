@@ -89,3 +89,9 @@ def require_host(user: User = Depends(require_user)) -> User:
     if user.role != "host":
         raise HTTPException(403, "hosts_only")
     return user
+
+
+def require_admin(user: User = Depends(require_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "admins_only")
+    return user

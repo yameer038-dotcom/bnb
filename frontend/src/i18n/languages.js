@@ -4,12 +4,24 @@ import ar from './ar.js'
 import de from './de.js'
 import en from './en.js'
 import fr from './fr.js'
+import features from './features/index.js'
+
+/** A language's text plus every feature's text for it; `errors` objects are merged. */
+function withFeatures(code, base) {
+  const strings = { ...base, errors: { ...base.errors } }
+  for (const feature of features) {
+    const { errors, ...rest } = feature[code] ?? {}
+    Object.assign(strings, rest)
+    Object.assign(strings.errors, errors)
+  }
+  return strings
+}
 
 export const LANGUAGES = {
-  ar: { label: 'العربية', dir: 'rtl', strings: ar },
-  en: { label: 'English', dir: 'ltr', strings: en },
-  fr: { label: 'Français', dir: 'ltr', strings: fr },
-  de: { label: 'Deutsch', dir: 'ltr', strings: de },
+  ar: { label: 'العربية', dir: 'rtl', strings: withFeatures('ar', ar) },
+  en: { label: 'English', dir: 'ltr', strings: withFeatures('en', en) },
+  fr: { label: 'Français', dir: 'ltr', strings: withFeatures('fr', fr) },
+  de: { label: 'Deutsch', dir: 'ltr', strings: withFeatures('de', de) },
 }
 
 export const DEFAULT_LANG = 'ar'

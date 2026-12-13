@@ -63,7 +63,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(80))
-    role: Mapped[str] = mapped_column(String(8))  # guest or host
+    role: Mapped[str] = mapped_column(String(8))  # guest, host or admin
+    phone: Mapped[str | None] = mapped_column(String(32))
+    phone_verified: Mapped[bool | None] = mapped_column(default=False)
     password_hash: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 

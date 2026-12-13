@@ -23,6 +23,8 @@ from .requests import router as requests_router
 from .search import normalize, parse_query
 from .ai_search import understand
 from .static_site import mount_frontend
+from .features import load_features
+from .filters import apply_list, apply_query
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -90,7 +92,7 @@ def meta():
 
 
 @app.get("/api/places", response_model=list[PlaceOut])
-def places(type: str | None = None, city: str | None = None, q: str = "", db: Session = Depends(get_db)):
+def places(request: Request, type: str | None = None, city: str | None = None, q: str = "", db: Session = Depends(get_db)):
     if q.strip():
         q_type, q_city = parse_query(q)
         if not (q_type or q_city):
@@ -101,11 +103,12 @@ def places(type: str | None = None, city: str | None = None, q: str = "", db: Se
         query = query.where(Place.type == type)
     if city:
         query = query.where(Place.city == city)
-    return db.scalars(query).all()
+    params = dict(request.query_params)
+    return apply_list(list(db.scalars(apply_query(query, params))), params)
 
 
 @app.get("/api/search")
-def search(q: str, db: Session = Depends(get_db)):
+def search(request: Request, q: str, db: Session = Depends(get_db)):
     """Search in plain language. Free rules for short searches, Claude Haiku for longer ones."""
     result = understand(q)
     if result.service != "stays":
@@ -122,7 +125,9 @@ def search(q: str, db: Session = Depends(get_db)):
         query = query.where(Place.bedrooms >= f.min_bedrooms)
     if f.max_price:
         query = query.where(Place.price <= f.max_price)
-    found = [p for p in db.scalars(query.order_by(Place.position)) if set(f.amenities) <= set(p.amenities)]
+    params = dict(request.query_params)
+    query = apply_query(query.order_by(Place.position), params)
+    found = apply_list([p for p in db.scalars(query) if set(f.amenities) <= set(p.amenities)], params)
 
     # Places whose text mentions the other wishes come first.
     words = [normalize(w) for w in f.keywords if w.strip()]
@@ -207,6 +212,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 def me(user: User = Depends(require_user)):
     return user
 
+
+load_features(app)
 
 # Last, so every API route above wins over the frontend's catch-all page route.
 mount_frontend(app)
