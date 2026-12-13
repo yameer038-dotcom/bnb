@@ -1,0 +1,42 @@
+import { money, useLang } from '../i18n/index.js'
+import { guestsText } from './SearchBar.jsx'
+import CardExtras from './CardExtras.jsx'
+import Cover from './Cover.jsx'
+import { SunIcon } from './Icons.jsx'
+
+const bedroomsText = (t, n) => (n === 1 ? t.searchUi.bedroomOne : t.searchUi.bedroomCount.replace('{n}', n))
+
+/**
+ * A place in the results. Extras from other features go in CardExtras slots: "title"
+ * and "price" inside the link (text only), "photo" outside it, over the photo
+ * (so it may hold a button such as a heart).
+ */
+export default function PlaceCard({ place: p, meta, active, onActive }) {
+  const { t, tr } = useLang()
+  const photos = p.photos?.length ?? 0
+  const hover = { onMouseEnter: () => onActive(p.id), onMouseLeave: () => onActive(null) }
+  return (
+    <article className={`card${active ? ' active' : ''}`} {...hover}>
+      <a className="card-link" href={`#/place/${p.id}`} onFocus={() => onActive(p.id)} onBlur={() => onActive(null)}>
+        <span className="card-photo">
+          <Cover place={p} tag />
+          {p.amenities.includes('solar') && <span className="badge"><SunIcon size={16} />{t.amenityNames.solar}</span>}
+          {photos > 1 && (
+            <span className="dots" role="img" aria-label={t.searchUi.photoCount.replace('{n}', photos)}>
+              {Array.from({ length: Math.min(photos, 5) }, (_, i) => <span key={i} className={i === 0 ? 'on' : ''} />)}
+            </span>
+          )}
+        </span>
+        <span className="card-head">
+          <span className="card-title">{tr(p.name)}</span>
+          <span className="card-area">{tr(p.where)}</span>
+        </span>
+        <CardExtras place={p} slot="title" />
+        <span className="muted">{tr(meta.types[p.type]?.name ?? {})} · {guestsText(t, p.max_guests)} · {bedroomsText(t, p.bedrooms)}</span>
+        <span className="card-price"><strong>{money(p.price)}</strong> {t.night}</span>
+        <CardExtras place={p} slot="price" />
+      </a>
+      <div className="card-extras-photo"><CardExtras place={p} slot="photo" /></div>
+    </article>
+  )
+}

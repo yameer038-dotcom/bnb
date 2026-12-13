@@ -18,17 +18,17 @@ const CITY_ZOOM = 9  // below this, places are grouped into one bubble per city
  * Places as price pins, grouped by city when zoomed out. Fits to the places
  * whenever the list changes, and reports the visible area as the map moves.
  */
-export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover, cityLabel }) {
+export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover, onPinSelect, cityLabel }) {
   const element = useRef(null)
   const map = useRef(null)
   const layer = useRef(null)
   const markers = useRef(new Map())
   const latest = useRef({})
-  latest.current = { onBounds, popup, onPinHover, cityLabel, places, activeId }
+  latest.current = { onBounds, popup, onPinHover, onPinSelect, cityLabel, places, activeId }
 
   function draw() {
     const m = map.current
-    const { places, popup, onPinHover, cityLabel, activeId } = latest.current
+    const { places, popup, onPinHover, onPinSelect, cityLabel, activeId } = latest.current
     layer.current.clearLayers()
     markers.current = new Map()
     const located = places.filter((p) => p.lat != null && p.price != null)
@@ -57,7 +57,9 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
       html.textContent = `$${Math.round(Number(p.price))}`
       const icon = L.divIcon({ className: `price-pin${p.id === activeId ? ' active' : ''}`, html, iconSize: null })
       const marker = L.marker([p.lat, p.lng], { icon, keyboard: true }).addTo(layer.current)
-      marker.bindPopup(() => popup(p), { closeButton: false, offset: [0, -8] })
+      marker.bindPopup(() => popup(p), { closeButton: false, offset: [0, -8], className: 'preview-popup', minWidth: 220, maxWidth: 240 })
+      marker.on('popupopen', () => onPinSelect?.(p.id))
+      marker.on('popupclose', () => onPinSelect?.(null))
       marker.on('mouseover', () => onPinHover?.(p.id))
       marker.on('mouseout', () => onPinHover?.(null))
       markers.current.set(p.id, marker)

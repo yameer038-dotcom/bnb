@@ -19,7 +19,7 @@ const post = (path, data) => send('POST', path, data)
 
 export const api = {
   meta: () => request('/meta'),
-  search: (q) => request(`/search?${new URLSearchParams({ q })}`),
+  search: (q, params = {}, signal) => request(`/search?${new URLSearchParams({ ...params, q })}`, { signal }),
   places: (params, signal) => request(`/places?${new URLSearchParams(params)}`, { signal }),
   place: (id) => request(`/places/${encodeURIComponent(id)}`),
   quote: (stay) => post('/quotes', stay),
