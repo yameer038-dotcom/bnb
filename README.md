@@ -37,6 +37,10 @@ npm test       # translation checks
 ```
 App at http://localhost:5173. Requests to `/api` are proxied to the backend.
 
+## Checks
+The backend tests, frontend tests and frontend build run on GitHub on every pull request
+(and on pushes to `main` and `staging`), from `.github/workflows/ci.yml`.
+
 ## Adding a language
 1. Copy `frontend/src/i18n/en.js` and translate it.
 2. List it in `frontend/src/i18n/languages.js`, with its reading direction.
