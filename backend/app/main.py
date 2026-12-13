@@ -1,3 +1,4 @@
+import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import date
@@ -12,6 +13,7 @@ from .db import get_db, init_db
 from .models import BookingRecord, Place
 from .schemas import Booking, BookingRequest, PlaceOut, Quote, Stay
 from .search import parse_query
+from .static_site import mount_frontend
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,7 +25,7 @@ app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -119,3 +121,7 @@ def book(request: BookingRequest, db: Session = Depends(get_db)):
     db.add(record)
     db.commit()
     return Booking(**result.model_dump(), reference=record.reference, status=record.status)
+
+
+# Last, so every API route above wins over the frontend's catch-all page route.
+mount_frontend(app)
