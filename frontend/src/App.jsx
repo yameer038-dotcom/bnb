@@ -13,6 +13,8 @@ import HostListings from './pages/HostListings.jsx'
 import HostForm from './pages/HostForm.jsx'
 import HostReview from './pages/HostReview.jsx'
 import Requests from './pages/Requests.jsx'
+import AccountMenu from './components/AccountMenu.jsx'
+import { Mark } from './components/Icons.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
@@ -109,30 +111,27 @@ export default function App() {
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
       <div className="app" style={theme}>
-        <header className="between">
-          <a className="logo" href="#/" dir="ltr">SYRIA<b>bnb</b></a>
-          <nav>
+        <header className="topbar">
+          <div className="topbar-inner">
+            <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
-            <a href="#/feedback">{t.feedback}</a>
-            {user && <a href="#/trips">{t.trips}</a>}
-            {user?.role === 'host' && <a href="#/host">{t.hosting}</a>}
-            {user ? (
-              <span className="account">
-                <bdi>{user.name}</bdi>
-                <button type="button" className="link" onClick={signOut}>{t.signOut}</button>
-              </span>
-            ) : (
-              <a href="#/signin">{t.signIn}</a>
-            )}
-            <select className="chip" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
-              {Object.entries(LANGUAGES).map(([code, { label }]) => (
-                <option key={code} value={code} lang={code}>{label}</option>
-              ))}
-            </select>
-          </nav>
+            <nav className="topbar-end">
+              <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
+                {user?.role === 'host' ? t.hosting : t.becomeHost}
+              </a>
+              <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
+                {Object.entries(LANGUAGES).map(([code, { label }]) => (
+                  <option key={code} value={code} lang={code}>{label}</option>
+                ))}
+              </select>
+              <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} />
+            </nav>
+          </div>
         </header>
         <main>{content}</main>
-        <footer className="muted">{t.disclaimer}</footer>
+        <footer>
+          <p className="muted">{t.disclaimer}</p>
+        </footer>
       </div>
       </UserContext.Provider>
     </LangContext.Provider>
