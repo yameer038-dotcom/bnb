@@ -21,6 +21,9 @@ import HostCalendar from './pages/HostCalendar.jsx'
 import Messages from './pages/Messages.jsx'
 import Thread from './pages/Thread.jsx'
 import Saved from './pages/Saved.jsx'
+import Bookings from './pages/Bookings.jsx'
+import SearchBar from './components/SearchBar.jsx'
+import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
@@ -31,6 +34,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/host/calendar/:id
 //   #/messages  #/messages/:id
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/saved
+//   #/bookings  #/bookings/hosting
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -59,13 +63,14 @@ const savedLang = () => {
 export default function App() {
   const [page, id, extra] = useRoute()
   const [lang, setLang] = useState(savedLang)
-  const [filters, setFilters] = useState({ q: '', type: '', city: '' })
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
   const [error, setError] = useState('')
   // undefined while loading, then null or the signed-in user
   const [user, setUser] = useState(undefined)
   const { dir, strings: t } = LANGUAGES[lang]
+  const onHome = !['feedback', 'credits', 'signin', 'signup', 'bookings', 'trips', 'host', 'place', 'book'].includes(page)
+  const search = useSearch(onHome, meta)
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -102,7 +107,7 @@ export default function App() {
 
   const onPlacePage = page === 'place' || page === 'book'
   const current = onPlacePage && place?.id === id ? place : null
-  const theme = current ? themeFor(current.type) : themeFor(filters.type, filters.city)
+  const theme = current ? themeFor(current.type) : themeFor(search.filters.type, search.city)
 
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
@@ -111,6 +116,7 @@ export default function App() {
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'forgot') content = <ForgotPassword />
   else if (page === 'account') content = user === undefined ? <p>{t.loading}</p> : user ? <AccountSettings key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'bookings') content = <Bookings key={id ?? 'trips'} tab={id === 'hosting' ? 'hosting' : 'trips'} />
   else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'saved') content = user === undefined ? <p>{t.loading}</p> : user ? <Saved key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
@@ -125,16 +131,17 @@ export default function App() {
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
   else if (onPlacePage) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} />
-  } else if (meta) content = <Home meta={meta} filters={filters} setFilters={setFilters} />
+  } else if (meta) content = <Home meta={meta} search={search} />
 
   return (
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
-      <div className="app" style={theme}>
+      <div className={`app${onHome ? ' on-home' : ''}`} style={theme}>
         <header className="topbar">
           <div className="topbar-inner">
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
+            <SearchBar meta={meta} search={search} />
             <nav className="topbar-end">
               <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
                 {user?.role === 'host' ? t.hosting : t.becomeHost}

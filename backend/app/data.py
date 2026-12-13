@@ -78,5 +78,8 @@ _DETAILS = {
     "farm-with-pool": {"power_hours": 6, "generator": True, "water_tank": True, "heating": "diesel", "families_only": True},
     "desert-guesthouse": {"power_hours": 4, "generator": True, "water_tank": True, "heating": "gas", "families_only": False},
 }
+# Places guests can also book for a day (for example a family day by the pool).
+_DETAILS["farm-with-pool"].update(day_use_price=35, day_start="10:00", day_end="20:00")
+_DETAILS["riverside-farmhouse"].update(day_use_price=30, day_start="10:00", day_end="19:00")
 for _p in PLACES:
     _p.update(_DETAILS[_p["id"]])

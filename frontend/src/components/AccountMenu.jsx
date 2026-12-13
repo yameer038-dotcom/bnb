@@ -21,13 +21,12 @@ export default function AccountMenu({ onSignOut }) {
         {user ? (
           <>
             <p className="menu-name"><bdi>{user.name}</bdi></p>
-            <a href="#/account">{t.accountLink}</a>
-            <a href="#/trips">{t.trips}</a>
+            <a href="#/bookings">{t.bookingsHub.title}</a>
             <MessagesLink />
             <a href="#/saved">{t.saved}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
-            {user.role === 'host' && <a href="#/host/requests">{t.requests}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
+            <a href="#/account">{t.accountLink}</a>
           </>
         ) : (
           <>

@@ -1,4 +1,5 @@
 import { useLang } from '../i18n/index.js'
+import DayUseTag from '../components/DayUseTag.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import ReportListing from '../components/ReportListing.jsx'
 import Cover from '../components/Cover.jsx'
@@ -85,6 +86,7 @@ export default function Place({ place }) {
 
         <aside className="reserve-card">
           <p><span className="big"><Price amount={place.price} rate={rate} strong /></span> {t.night}</p>
+          <DayUseTag place={place} />
           <a className="button" href={bookHref}>{t.reserve}</a>
           <p className="muted">{t.feeNote}</p>
           <p className="muted">{t.payOptions}</p>

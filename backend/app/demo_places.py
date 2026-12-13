@@ -334,4 +334,10 @@ def make_demo_places(count: int = 100, seed: int = 7) -> list[dict]:
     details = random.Random(f"{seed}-power-and-water")
     for place in places:
         place.update(_power_and_water(details, place))
+    # Day use: farms with a pool, and some chalets, can be booked for a family day.
+    day = random.Random(f"{seed}-day-use")
+    for place in places:
+        offers = ("pool" in place["amenities"] and place["type"] == "farm") or (place["type"] == "chalet" and day.random() < 0.3)
+        if offers:
+            place.update(day_use_price=max(15, round(place["price"] * 0.6 / 5) * 5), day_start="10:00", day_end="20:00")
     return places

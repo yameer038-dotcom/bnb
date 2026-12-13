@@ -14,6 +14,7 @@ function RequestCard({ item, children }) {
   const { t, tr } = useLang()
   return (
     <article className="listing">
+      <span className="service-tag">{t.bookingsHub.services[item.service ?? 'stay'] ?? t.bookingsHub.services.stay}</span>
       <div className="between">
         <strong>{tr(item.place_name) || t.untitled}</strong>
         <span className={`status ${item.status}`}>{item.status === 'cancelled' ? t.statusCancelled : t.statusNames[item.status]}</span>
@@ -61,8 +62,11 @@ function CancelButton({ item, host, busy, onCancel }) {
   )
 }
 
-/** Requests for the host's places (host) or the user's own requests (trips). */
-export default function Requests({ host }) {
+/**
+ * Requests for the host's places (host) or the user's own requests (trips).
+ * `embedded` leaves out the page heading, for the bookings hub.
+ */
+export default function Requests({ host, embedded }) {
   const { t } = useLang()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
@@ -92,9 +96,9 @@ export default function Requests({ host }) {
   }
 
   return (
-    <section className="narrow stack">
-      {host && <a className="back" href="#/host">{t.yourListings}</a>}
-      <h1>{host ? t.requests : t.trips}</h1>
+    <section className={embedded ? 'stack' : 'narrow stack'}>
+      {host && !embedded && <a className="back" href="#/host">{t.yourListings}</a>}
+      {!embedded && <h1>{host ? t.requests : t.trips}</h1>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {!error && items === null && <p>{t.loading}</p>}
       {items?.length === 0 && <p className="note">{host ? t.noRequests : t.noTrips}</p>}

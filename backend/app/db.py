@@ -51,6 +51,7 @@ def init_db() -> None:
     features.import_all()
     Base.metadata.create_all(engine)
     add_missing_columns()
+    from .demo_backfill import fill_details
     with SessionLocal() as db:
         if db.query(Place).first() is None:
             db.add_all(
@@ -58,3 +59,4 @@ def init_db() -> None:
                 for i, place in enumerate(PLACES)
             )
             db.commit()
+        fill_details(db)

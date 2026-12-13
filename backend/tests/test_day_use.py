@@ -113,8 +113,9 @@ def test_host_sees_day_use_requests(client):
 def test_day_use_filter(client):
     place_id = day_place(client)
     found = client.get("/api/places", params={"day_use": "1"}).json()
-    assert [p["id"] for p in found] == [place_id]
-    assert len(client.get("/api/places").json()) > 1
+    assert place_id in [p["id"] for p in found]
+    assert all(p["day_use_price"] for p in found)
+    assert len(client.get("/api/places").json()) > len(found)
     assert client.get("/api/places", params={"day_use": "0"}).json() == client.get("/api/places").json()
 
 
