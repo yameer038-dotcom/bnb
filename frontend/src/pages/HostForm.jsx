@@ -6,7 +6,6 @@ import DayUseFields, { dayUseBody, dayUseForm } from '../components/DayUseFields
 
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
 const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
-const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [] }
 const HEATING = ['none', 'electric', 'diesel', 'wood', 'gas']
 const POWER = { power_hours: '', generator: null, water_tank: null, heating: null, families_only: null }
 
@@ -38,8 +37,7 @@ export default function HostForm({ meta, placeId }) {
     api
       .hostPlace(placeId)
       .then((p) => {
-        setForm({ ...EMPTY, ...p, price: p.price ?? '', ...dayUseForm(p) })
-        setForm({ ...EMPTY, ...POWER, ...p, price: p.price ?? '', power_hours: p.power_hours ?? '' })
+        setForm({ ...EMPTY, ...POWER, ...p, price: p.price ?? '', power_hours: p.power_hours ?? '', ...dayUseForm(p) })
         setStatus(p.status)
       })
       .catch((e) => setError(e.message))
@@ -57,7 +55,6 @@ export default function HostForm({ meta, placeId }) {
     setError('')
     const { type, city, max_guests, bedrooms, name, where, about, amenities } = form
     const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price), ...dayUseBody(form) }
-    const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price) }
     const { generator, water_tank, heating, families_only } = form
     Object.assign(body, { generator, water_tank, heating, families_only, power_hours: form.power_hours === '' ? null : Number(form.power_hours) })
     try {
