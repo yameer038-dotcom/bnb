@@ -16,11 +16,13 @@ import Requests from './pages/Requests.jsx'
 import Credits from './pages/Credits.jsx'
 import AccountSettings from './pages/AccountSettings.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
+import Admin from './pages/Admin.jsx'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/account  #/forgot
+//   #/admin  #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function useRoute() {
@@ -97,6 +99,7 @@ export default function App() {
   let content = <p>{t.loading}</p>
   if (page === 'feedback') content = <Feedback />
   else if (page === 'credits') content = <Credits />
+  else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'forgot') content = <ForgotPassword />
   else if (page === 'account') content = user === undefined ? <p>{t.loading}</p> : user ? <AccountSettings key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>

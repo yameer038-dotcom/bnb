@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
+import Price, { useRate } from '../components/Price.jsx'
 
 const isoInDays = (days) => {
   const d = new Date()
@@ -21,6 +22,7 @@ export default function Booking({ place }) {
   const [sendError, setSendError] = useState('')
   const [booking, setBooking] = useState(null)
   const [sending, setSending] = useState(false)
+  const rate = useRate()
 
   const reset = () => {
     setBooking(null)
@@ -96,6 +98,10 @@ export default function Booking({ place }) {
               <input className="field" inputMode="numeric" autoComplete="off" value={tx} onChange={(e) => { setTx(e.target.value); reset() }} />
             </label>
           )}
+          <div className="cancel-rule">
+            <h2>{t.cancelRuleTitle}</h2>
+            <p className="muted">{t.cancelRule}</p>
+          </div>
           {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
           {booking && (
             <p className="note" role="status">
@@ -117,9 +123,9 @@ export default function Booking({ place }) {
           <h2>{t.priceDetails}</h2>
           {quote ? (
             <dl>
-              <div className="between"><dt>{t.nights}: {quote.nights} × {money(quote.price)}</dt><dd>{money(quote.total)}</dd></div>
-              <div className="between"><dt>{t.payLater}</dt><dd>{money(quote.pay_on_arrival)}</dd></div>
-              <div className="between total"><dt>{t.payNow}</dt><dd>{money(quote.pay_now)}</dd></div>
+              <div className="between"><dt>{t.nights}: {quote.nights} × {money(quote.price)}</dt><dd><Price amount={quote.total} rate={rate} /></dd></div>
+              <div className="between"><dt>{t.payLater}</dt><dd><Price amount={quote.pay_on_arrival} rate={rate} /></dd></div>
+              <div className="between total"><dt>{t.payNow}</dt><dd><Price amount={quote.pay_now} rate={rate} /></dd></div>
             </dl>
           ) : (
             !quoteError && <p className="muted">{t.loading}</p>

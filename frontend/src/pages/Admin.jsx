@@ -1,0 +1,297 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { useUser } from '../auth.js'
+import { money, useLang } from '../i18n/index.js'
+import { loadRate, resetRate } from '../price.js'
+
+const TABS = ['overview', 'places', 'bookings', 'reports', 'rate']
+const WALLETS = ['shamcash', 'syriatel', 'mtn']
+
+function ErrorNote({ error }) {
+  const { t } = useLang()
+  return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : null
+}
+
+/** Loads `path` with `params`; returns [data, setData, error, setError]. */
+function useAdmin(path, params) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const key = JSON.stringify(params ?? {})
+  useEffect(() => {
+    let stale = false
+    setError('')
+    api.admin(path, JSON.parse(key)).then((d) => !stale && setData(d)).catch((e) => !stale && setError(e.message))
+    return () => { stale = true }
+  }, [path, key])
+  return [data, setData, error, setError]
+}
+
+function Counts({ title, counts, names }) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  return (
+    <div className="admin-stat">
+      <strong className="big">{total}</strong>
+      <span>{title}</span>
+      <span className="muted">
+        {Object.entries(counts).map(([key, n]) => `${names?.[key] ?? key}: ${n}`).join(' · ')}
+      </span>
+    </div>
+  )
+}
+
+function Overview({ go }) {
+  const { t } = useLang()
+  const [data, , error] = useAdmin('overview')
+  if (error) return <ErrorNote error={error} />
+  if (!data) return <p>{t.loading}</p>
+  const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
+  return (
+    <div className="admin-stats">
+      <Counts title={t.adminUsers} counts={data.users} />
+      <Counts title={t.adminPlaces} counts={data.places} names={t.placeStatusNames} />
+      <Counts title={t.adminBookings} counts={data.bookings} names={statusNames} />
+      <button type="button" className="admin-stat" onClick={() => go('bookings')}>
+        <strong className="big">{data.payments_to_check}</strong>
+        <span>{t.adminPaymentsToCheck}</span>
+      </button>
+      <button type="button" className="admin-stat" onClick={() => go('reports')}>
+        <strong className="big">{data.open_reports}</strong>
+        <span>{t.adminOpenReports}</span>
+      </button>
+    </div>
+  )
+}
+
+function Places() {
+  const { t, tr } = useLang()
+  const [q, setQ] = useState('')
+  const [search, setSearch] = useState('')
+  const [places, setPlaces, error, setError] = useAdmin('places', { q: search })
+  const [busy, setBusy] = useState('')
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(q), 300)
+    return () => clearTimeout(timer)
+  }, [q])
+
+  async function toggle(place) {
+    setBusy(place.id)
+    setError('')
+    try {
+      const action = place.status === 'suspended' ? 'restore' : 'suspend'
+      const updated = await api.adminPost(`places/${encodeURIComponent(place.id)}/${action}`)
+      setPlaces((list) => list.map((p) => (p.id === updated.id ? updated : p)))
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <div className="stack">
+      <input className="field" type="search" aria-label={t.adminSearchPlaces} placeholder={t.adminSearchPlaces} value={q} onChange={(e) => setQ(e.target.value)} />
+      <ErrorNote error={error} />
+      {places === null && !error && <p>{t.loading}</p>}
+      {places?.length === 0 && <p className="note">{t.adminNothing}</p>}
+      {places?.map((p) => (
+        <article key={p.id} className="listing">
+          <div className="between">
+            <div className="stack-tight">
+              <strong><a href={`#/place/${p.id}`}>{tr(p.name) || t.untitled}</a></strong>
+              <span className="muted"><bdi>{p.id}</bdi> · {p.price ? money(p.price) : t.noPrice}{p.owner_email && <> · <bdi>{p.owner_email}</bdi></>}</span>
+            </div>
+            <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
+          </div>
+          <button type="button" className={p.status === 'suspended' ? 'outline' : 'outline danger-outline'} disabled={busy === p.id} onClick={() => toggle(p)}>
+            {p.status === 'suspended' ? t.adminRestore : t.adminSuspend}
+          </button>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function Bookings() {
+  const { t, tr } = useLang()
+  const [filters, setFilters] = useState({ status: '', payment: '', pay_method: '', q: '' })
+  const [bookings, setBookings, error, setError] = useAdmin('bookings', filters)
+  const [busy, setBusy] = useState('')
+  const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
+  const set = (field) => (e) => setFilters((f) => ({ ...f, [field]: e.target.value }))
+
+  async function decide(reference, status) {
+    setBusy(reference)
+    setError('')
+    try {
+      const updated = await api.adminPost(`bookings/${encodeURIComponent(reference)}/payment`, { status })
+      setBookings((list) => list.map((b) => (b.reference === reference ? updated : b)))
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <div className="stack">
+      <div className="admin-filters">
+        <select className="field" aria-label={t.adminAllStatuses} value={filters.status} onChange={set('status')}>
+          <option value="">{t.adminAllStatuses}</option>
+          {Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select className="field" aria-label={t.adminAllPayments} value={filters.payment} onChange={set('payment')}>
+          <option value="">{t.adminAllPayments}</option>
+          {Object.entries(t.paymentNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select className="field" aria-label={t.adminAllMethods} value={filters.pay_method} onChange={set('pay_method')}>
+          <option value="">{t.adminAllMethods}</option>
+          <option value="wallet">{t.adminWallets}</option>
+          {Object.entries(t.pays).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <input className="field" type="search" aria-label={t.adminSearchBookings} placeholder={t.adminSearchBookings} value={filters.q} onChange={set('q')} />
+      </div>
+      <ErrorNote error={error} />
+      {bookings === null && !error && <p>{t.loading}</p>}
+      {bookings?.length === 0 && <p className="note">{t.adminNothing}</p>}
+      {bookings?.map((b) => {
+        const wallet = WALLETS.includes(b.pay_method)
+        return (
+          <article key={b.reference} className="listing">
+            <div className="between">
+              <strong>{tr(b.place_name) || t.untitled}</strong>
+              <span className={`status ${b.status}`}>{statusNames[b.status] ?? b.status}</span>
+            </div>
+            <span className="muted">
+              <bdi>{b.reference}</bdi> · <bdi>{b.check_in}</bdi> – <bdi>{b.check_out}</bdi> · {money(b.total)} ({t.payNow}: {money(b.pay_now)})
+            </span>
+            <span>{b.guest_email ? <bdi>{b.guest_email}</bdi> : t.guestNoAccount}</span>
+            <span>
+              {t.pays[b.pay_method] ?? b.pay_method}
+              {wallet && <> · {t.adminTx}: <bdi className="mono">{b.transaction_number}</bdi></>}
+              {' · '}<span className={`pay-status ${b.payment_status}`}>{t.paymentNames[b.payment_status]}</span>
+            </span>
+            {b.status === 'cancelled' && (
+              <span className="muted">{b.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest} · {b.fee_refundable ? t.feeRefundable : t.feeNotRefundable}</span>
+            )}
+            {wallet && b.status === 'pending' && (
+              <div className="two">
+                <button type="button" className="outline" disabled={busy === b.reference || b.payment_status === 'rejected'} onClick={() => decide(b.reference, 'rejected')}>{t.adminReject}</button>
+                <button type="button" className="button" disabled={busy === b.reference || b.payment_status === 'confirmed'} onClick={() => decide(b.reference, 'confirmed')}>{t.adminConfirm}</button>
+              </div>
+            )}
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+function Reports() {
+  const { t, tr } = useLang()
+  const [reports, setReports, error, setError] = useAdmin('reports', { status: 'open' })
+  const [busy, setBusy] = useState(0)
+
+  async function close(id, suspend) {
+    setBusy(id)
+    setError('')
+    try {
+      await api.adminPost(`reports/${id}/close`, { suspend })
+      setReports((list) => list.filter((r) => r.id !== id))
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(0)
+    }
+  }
+
+  return (
+    <div className="stack">
+      <ErrorNote error={error} />
+      {reports === null && !error && <p>{t.loading}</p>}
+      {reports?.length === 0 && <p className="note">{t.adminNothing}</p>}
+      {reports?.map((r) => (
+        <article key={r.id} className="listing">
+          <div className="between">
+            <strong><a href={`#/place/${r.place_id}`}>{tr(r.place_name) || t.untitled}</a></strong>
+            <span className={`status ${r.place_status}`}>{t.placeStatusNames[r.place_status] ?? r.place_status}</span>
+          </div>
+          <span><strong>{t.reportReasons[r.reason] ?? r.reason}</strong>{r.text && <> · <bdi>{r.text}</bdi></>}</span>
+          <span className="muted">{t.adminReportedBy}: <bdi>{r.reporter_email}</bdi></span>
+          <div className="two">
+            <button type="button" className="outline" disabled={busy === r.id} onClick={() => close(r.id, false)}>{t.adminClose}</button>
+            <button type="button" className="outline danger-outline" disabled={busy === r.id || r.place_status === 'suspended'} onClick={() => close(r.id, true)}>{t.adminCloseSuspend}</button>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function Rate() {
+  const { t } = useLang()
+  const [value, setValue] = useState('')
+  const [current, setCurrent] = useState(undefined)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    loadRate().then((r) => { setCurrent(r); setValue(r ? String(r) : '') })
+  }, [])
+
+  async function save(rate) {
+    setError('')
+    setSaved(false)
+    try {
+      const body = await api.setRate(rate)
+      resetRate()
+      setCurrent(body.rate)
+      setValue(body.rate ? String(body.rate) : '')
+      setSaved(true)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  return (
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); save(Number(value)) }}>
+      <label>{t.adminRateLabel}
+        <input className="field" type="number" min="1" step="any" inputMode="decimal" required dir="ltr" value={value} onChange={(e) => { setValue(e.target.value); setSaved(false) }} />
+      </label>
+      {current === null && <p className="muted">{t.adminRateNone}</p>}
+      <ErrorNote error={error} />
+      {saved && <p className="note" role="status">{t.adminRateSaved}</p>}
+      <div className="two">
+        <button type="button" className="outline" disabled={!current} onClick={() => save(null)}>{t.adminRateClear}</button>
+        <button className="button">{t.adminRateSave}</button>
+      </div>
+    </form>
+  )
+}
+
+export default function Admin() {
+  const { t } = useLang()
+  const { user } = useUser()
+  const [tab, setTab] = useState('overview')
+
+  if (!user) return <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  if (user.role !== 'admin') return <p className="narrow note error" role="alert">{t.errors.admins_only}</p>
+
+  return (
+    <section className="admin stack">
+      <h1>{t.admin}</h1>
+      <div className="admin-tabs" role="tablist">
+        {TABS.map((name) => (
+          <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} aria-pressed={tab === name} onClick={() => setTab(name)}>
+            {t.adminTabs[name]}
+          </button>
+        ))}
+      </div>
+      {tab === 'overview' && <Overview go={setTab} />}
+      {tab === 'places' && <Places />}
+      {tab === 'bookings' && <Bookings />}
+      {tab === 'reports' && <Reports />}
+      {tab === 'rate' && <Rate />}
+    </section>
+  )
+}

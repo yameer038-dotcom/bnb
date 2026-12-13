@@ -15,14 +15,47 @@ function RequestCard({ item, children }) {
     <article className="listing">
       <div className="between">
         <strong>{tr(item.place_name) || t.untitled}</strong>
-        <span className={`status ${item.status}`}>{t.statusNames[item.status]}</span>
+        <span className={`status ${item.status}`}>{item.status === 'cancelled' ? t.statusCancelled : t.statusNames[item.status]}</span>
       </div>
       <Dates from={item.check_in} to={item.check_out} />
       <span className="muted">
         {t.guests}: {item.guests} · {money(item.total)} · <bdi>{item.reference}</bdi>
       </span>
+      <PaymentLine item={item} />
       {children}
     </article>
+  )
+}
+
+function PaymentLine({ item }) {
+  const { t } = useLang()
+  if (item.status === 'cancelled') {
+    return (
+      <span className="muted">
+        {item.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest} · {item.fee_refundable ? t.feeRefundable : t.feeNotRefundable} ({money(item.pay_now)})
+      </span>
+    )
+  }
+  const status = item.payment_status ?? 'unpaid'
+  return <span>{t.paymentLabel}: <span className={`pay-status ${status}`}>{t.paymentNames[status]}</span></span>
+}
+
+const daysUntil = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(new Date().toDateString())) / 86400000)
+
+/** A cancel button that asks once more, saying whether the fee comes back. */
+function CancelButton({ item, host, busy, onCancel }) {
+  const { t } = useLang()
+  const [asking, setAsking] = useState(false)
+  if (!asking) return <button type="button" className="link danger" onClick={() => setAsking(true)}>{t.cancelBooking}</button>
+  const refundable = host || daysUntil(item.check_in) > 7
+  return (
+    <div className="stack-tight cancel-ask">
+      <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>
+      <div className="two">
+        <button type="button" className="outline" onClick={() => setAsking(false)}>{t.cancelKeep}</button>
+        <button type="button" className="button" disabled={busy} onClick={onCancel}>{t.cancelConfirm}</button>
+      </div>
+    </div>
   )
 }
 
@@ -39,10 +72,14 @@ export default function Requests({ host }) {
   }, [host])
 
   async function answer(reference, accept) {
+    await act(reference, accept ? api.acceptRequest : api.declineRequest)
+  }
+
+  async function act(reference, call) {
     setBusy(reference)
     setError('')
     try {
-      const updated = await (accept ? api.acceptRequest : api.declineRequest)(reference)
+      const updated = await call(reference)
       setItems((list) => list.map((item) => (item.reference === reference ? updated : item)))
     } catch (e) {
       setError(e.message)
@@ -61,11 +98,17 @@ export default function Requests({ host }) {
       {items?.map((item) => (
         <RequestCard key={item.reference} item={item}>
           {host && <span>{item.guest_name ? <bdi>{item.guest_name}</bdi> : t.guestNoAccount}</span>}
+          {host && item.status === 'pending' && !['card', 'confirmed'].includes(item.payment_status) && (
+            <p className="muted">{t.paymentWaitHost}</p>
+          )}
           {host && item.status === 'pending' && (
             <div className="two">
               <button type="button" className="outline" disabled={busy === item.reference} onClick={() => answer(item.reference, false)}>{t.decline}</button>
-              <button type="button" className="button" disabled={busy === item.reference} onClick={() => answer(item.reference, true)}>{t.accept}</button>
+              <button type="button" className="button" disabled={busy === item.reference || !['card', 'confirmed'].includes(item.payment_status)} onClick={() => answer(item.reference, true)}>{t.accept}</button>
             </div>
+          )}
+          {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
+            <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? api.hostCancel : api.cancelTrip)} />
           )}
         </RequestCard>
       ))}

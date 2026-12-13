@@ -23,7 +23,7 @@ class Place(Base):
     about: Mapped[dict] = mapped_column(JSON)
     amenities: Mapped[list] = mapped_column(JSON, default=list)
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
-    status: Mapped[str] = mapped_column(String(8), default="live", index=True)  # draft or live
+    status: Mapped[str] = mapped_column(String(16), default="live", index=True)  # draft, live or suspended (by an admin)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
 
     @property
@@ -52,7 +52,12 @@ class BookingRecord(Base):
     transaction_number: Mapped[str] = mapped_column(String(40))
     total: Mapped[float]
     pay_now: Mapped[float]
-    status: Mapped[str] = mapped_column(String(16), default="pending")
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending, accepted, declined or cancelled
+    # unpaid, confirmed or rejected by an admin; None (older rows) means unpaid. Card stays simulated.
+    payment_status: Mapped[str | None] = mapped_column(String(16))
+    cancelled_by: Mapped[str | None] = mapped_column(String(8))  # guest or host
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fee_refundable: Mapped[bool | None]  # set when cancelled; the demo only records it
     guest_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 

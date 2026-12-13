@@ -216,3 +216,29 @@ bdi { white-space: nowrap; }
 .account-page h2 { margin: 12px 0 0; }
 .code-field { font-size: 22px; letter-spacing: 0.3em; text-align: center; }
 .link-button { min-height: 44px; border: 0; background: none; color: var(--deep); text-decoration: underline; font: inherit; }
+/* Admin, payments, reports, cancellations and exchange rate */
+.admin { max-width: 860px; margin: 0 auto; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: #efe9dd; }
+.admin-tabs .tab { flex: 1 1 auto; padding: 0 12px; }
+.admin-tabs .tab[aria-selected='true'] { background: #fff; font-weight: 600; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.admin-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 1px solid #e6dfd0; border-radius: 16px; background: #fff; font: inherit; color: inherit; text-align: start; }
+button.admin-stat { cursor: pointer; }
+button.admin-stat:hover { border-color: var(--main); }
+.admin-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.admin .listing .outline { align-self: stretch; }
+.danger-outline { border-color: #9b2c1a; color: #9b2c1a; }
+.mono { font-family: ui-monospace, Consolas, monospace; }
+.status.suspended { background: #f6d5cf; color: #7a1f10; }
+.status.cancelled { background: #ece7df; color: #4a4e57; }
+.pay-status { font-weight: 600; }
+.pay-status.unpaid { color: #7a4a00; }
+.pay-status.confirmed { color: #2f4d17; }
+.pay-status.rejected { color: #9b2c1a; }
+.cancel-ask { gap: 8px; }
+.cancel-rule h2 { font-size: 16px; }
+.report { margin-top: 8px; font-size: 14px; }
+.report summary { cursor: pointer; color: #5c645e; text-decoration: underline; min-height: 44px; display: flex; align-items: center; }
+.report form { margin-top: 8px; }
+.price .syp { color: #5c645e; font-size: 0.85em; font-weight: 400; white-space: nowrap; }
+.reserve-bar .price .syp { display: block; }

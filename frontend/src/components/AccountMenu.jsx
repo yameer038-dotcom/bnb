@@ -22,6 +22,7 @@ export default function AccountMenu({ onSignOut }) {
             <a href="#/trips">{t.trips}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
             {user.role === 'host' && <a href="#/host/requests">{t.requests}</a>}
+            {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
           </>
         ) : (
           <>
