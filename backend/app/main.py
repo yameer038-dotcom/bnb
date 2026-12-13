@@ -1,3 +1,4 @@
+import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import date
@@ -20,6 +21,7 @@ from .photos import router as photos_router
 from .storage import uploads_dir
 from .requests import router as requests_router
 from .search import parse_query
+from .static_site import mount_frontend
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -31,7 +33,7 @@ app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -167,3 +169,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @app.get("/api/auth/me", response_model=UserOut)
 def me(user: User = Depends(require_user)):
     return user
+
+
+# Last, so every API route above wins over the frontend's catch-all page route.
+mount_frontend(app)
