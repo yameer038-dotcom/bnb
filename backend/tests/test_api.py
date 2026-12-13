@@ -1,10 +1,9 @@
 from datetime import date, timedelta
 
-from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
-from app.main import app
-
-client = TestClient(app)
+from app.db import SessionLocal, init_db
+from app.models import BookingRecord, Place
 
 
 def stay(**overrides):
@@ -18,11 +17,15 @@ def stay(**overrides):
     return body | overrides
 
 
-def ids(**params):
-    return [p["id"] for p in client.get("/api/places", params=params).json()]
+def count(model):
+    with SessionLocal() as db:
+        return db.scalar(select(func.count()).select_from(model))
 
 
-def test_search_in_both_languages():
+def test_search_in_both_languages(client):
+    def ids(**params):
+        return [p["id"] for p in client.get("/api/places", params=params).json()]
+
     assert ids(q="chalet in latakia") == ["mountain-chalet"]
     assert ids(q="مزرعه حماة") == ["riverside-farmhouse"]
     assert ids(q="farmhouse tartous") == ["farm-with-pool"]
@@ -30,12 +33,53 @@ def test_search_in_both_languages():
     assert len(ids()) == 8
 
 
-def test_quote():
+def test_places_come_from_the_database(client):
+    with SessionLocal() as db:
+        db.get(Place, "courtyard-house").price = 99
+        db.commit()
+
+    assert client.get("/api/places/courtyard-house").json()["price"] == 99
+    assert client.post("/api/quotes", json=stay()).json()["total"] == 297
+    assert client.get("/api/places/nowhere").status_code == 404
+
+
+def test_seeding_again_changes_nothing(client):
+    with SessionLocal() as db:
+        db.get(Place, "stone-house").price = 77
+        db.commit()
+
+    init_db()
+
+    assert count(Place) == 8
+    assert client.get("/api/places/stone-house").json()["price"] == 77
+
+
+def test_quote(client):
     body = client.post("/api/quotes", json=stay()).json()
     assert (body["nights"], body["total"], body["pay_now"], body["pay_on_arrival"]) == (3, 135, 13.5, 121.5)
+    assert count(BookingRecord) == 0
 
 
-def test_booking_rules():
+def test_valid_booking_is_saved_as_pending(client):
+    response = client.post("/api/bookings", json=stay(pay_method="shamcash", transaction_number=" 123 "))
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "pending"
+
+    with SessionLocal() as db:
+        saved = db.get(BookingRecord, body["reference"])
+        assert (saved.place_id, saved.guests, saved.pay_method) == ("courtyard-house", 2, "shamcash")
+        assert (saved.transaction_number, saved.total, saved.pay_now, saved.status) == ("123", 135, 13.5, "pending")
+
+
+def test_card_booking_keeps_no_transaction_number(client):
+    body = client.post("/api/bookings", json=stay(pay_method="card", transaction_number="999")).json()
+
+    with SessionLocal() as db:
+        assert db.get(BookingRecord, body["reference"]).transaction_number == ""
+
+
+def test_invalid_bookings_are_rejected_and_not_saved(client):
     def error(**overrides):
         body = stay(pay_method="shamcash") | overrides
         return client.post("/api/bookings", json=body).json()["detail"]
@@ -44,8 +88,7 @@ def test_booking_rules():
     assert error(guests=9) == "too_many_guests"
     assert error(check_out=stay()["check_in"]) == "bad_dates"
     assert error(check_in="2020-01-01") == "past_date"
-
-    ok = client.post("/api/bookings", json=stay(pay_method="card"))
-    assert ok.status_code == 201 and ok.json()["reference"].startswith("DEMO-")
-    paypal = client.post("/api/bookings", json=stay(pay_method="paypal"))
-    assert paypal.status_code == 422
+    assert client.post("/api/bookings", json=stay(pay_method="paypal")).status_code == 422
+    too_long = stay(pay_method="mtn", transaction_number="1" * 41)
+    assert client.post("/api/bookings", json=too_long).status_code == 422
+    assert count(BookingRecord) == 0

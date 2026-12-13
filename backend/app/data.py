@@ -1,4 +1,7 @@
-"""Example listings. All places and prices are made up for the demo."""
+"""Cities, types and the example places a new database starts with.
+
+All places and prices are made up for the demo.
+"""
 
 
 def _pair(en, ar):

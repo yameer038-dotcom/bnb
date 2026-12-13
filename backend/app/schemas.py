@@ -1,9 +1,23 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 PayMethod = Literal["shamcash", "syriatel", "mtn", "card"]
+
+
+class PlaceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    type: str
+    city: str
+    price: int
+    max_guests: int
+    bedrooms: int
+    name: dict[str, str]
+    where: dict[str, str]
+    about: dict[str, str]
 
 
 class Stay(BaseModel):
@@ -15,7 +29,7 @@ class Stay(BaseModel):
 
 class BookingRequest(Stay):
     pay_method: PayMethod
-    transaction_number: str = ""
+    transaction_number: str = Field("", max_length=40)
 
 
 class Quote(BaseModel):
@@ -28,4 +42,5 @@ class Quote(BaseModel):
 
 class Booking(Quote):
     reference: str
+    status: str
     demo: bool = True

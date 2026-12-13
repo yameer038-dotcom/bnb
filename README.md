@@ -3,7 +3,7 @@
 A demo of booking houses, chalets and farms in Syria, in Arabic and English.
 FastAPI backend and React (Vite) frontend.
 
-Listings are examples, bookings are not stored and no money is taken.
+Listings are examples and no money is taken.
 
 ## Features
 - Search by city or type, in Arabic or English
@@ -11,6 +11,7 @@ Listings are examples, bookings are not stored and no money is taken.
 - Place details and booking with a 10% fee, the rest paid in cash on arrival
 - ShamCash, Syriatel Cash, MTN Cash and Visa / Mastercard options (simulated)
 - Feedback shared by WhatsApp or copied
+- Places and booking requests kept in a database
 
 ## Backend
 ```
@@ -22,6 +23,10 @@ uvicorn app.main:app --reload
 pytest                      # tests
 ```
 API docs at http://localhost:8000/docs.
+
+Data is kept in `backend/bnb.db` (SQLite), created and filled with the examples on
+first start. Delete the file to start over, or set `DATABASE_URL` to use another database.
+There are no migrations yet, so delete the file after a change to the tables.
 
 ## Frontend
 ```
