@@ -171,3 +171,18 @@ def test_a_host_adds_a_guide_and_others_cannot_touch_it(client):
 def test_guests_cannot_add_services(client):
     account(client, "guest@example.com", role="guest")
     assert client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).status_code == 403
+
+
+def test_a_guest_turns_on_hosting_and_can_still_book(client):
+    account(client, "both@example.com", role="guest")
+    assert client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).status_code == 403
+    assert client.post("/api/auth/become-host").json()["role"] == "host"
+    assert client.get("/api/auth/me").json()["role"] == "host"
+    assert client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).status_code == 201
+    stay = {"place_id": "courtyard-house", "check_in": day(30), "check_out": day(32), "guests": 2, "pay_method": "card"}
+    assert client.post("/api/bookings", json=stay).status_code == 201
+
+
+def test_becoming_a_host_needs_an_account(client):
+    client.cookies.clear()
+    assert client.post("/api/auth/become-host").status_code == 401

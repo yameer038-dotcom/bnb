@@ -283,6 +283,15 @@ def me(user: User = Depends(require_user)):
     return user
 
 
+@app.post("/api/auth/become-host", response_model=UserOut)
+def become_host(user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """A guest turns on hosting: they can then list places and offer services, and still book."""
+    if user.role == "guest":
+        user.role = "host"
+        db.commit()
+    return user
+
+
 load_features(app)
 
 # Last, so every API route above wins over the frontend's catch-all page route.

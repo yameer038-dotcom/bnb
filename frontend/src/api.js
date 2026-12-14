@@ -39,6 +39,7 @@ export const api = {
 
   me: () => request('/auth/me').catch(() => null),
   signup: (data) => post('/auth/signup', data),
+  becomeHost: () => post('/auth/become-host'),
   login: (data) => post('/auth/login', data),
   logout: () => post('/auth/logout'),
   forgotPassword: (email) => post('/auth/forgot', { email }),

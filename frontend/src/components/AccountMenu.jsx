@@ -4,8 +4,11 @@ import { useLang } from '../i18n/index.js'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
 
-/** The round account button and its dropdown. Its key resets it on every page change. */
-export default function AccountMenu({ onSignOut }) {
+/**
+ * The round account button and its dropdown. Its key resets it on every page change.
+ * `hosting`: on the hosting side, it offers the way back to travelling instead.
+ */
+export default function AccountMenu({ onSignOut, hosting = false }) {
   const { t } = useLang()
   const { user } = useUser()
   const [dataSaver, setDataSaver] = useDataSaver()
@@ -21,11 +24,21 @@ export default function AccountMenu({ onSignOut }) {
         {user ? (
           <>
             <p className="menu-name"><bdi>{user.name}</bdi></p>
-            <a href="#/bookings">{t.bookingsHub.title}</a>
-            <MessagesLink />
-            <a href="#/saved">{t.saved}</a>
-            {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
-            {user.role === 'host' && <a href="#/provider">{t.prov.menu}</a>}
+            {hosting ? (
+              <>
+                <a href="#/hosting">{t.hm.nav.today}</a>
+                <MessagesLink />
+                <a className="menu-switch-side" href="#/">{t.hm.switchToTravelling}</a>
+              </>
+            ) : (
+              <>
+                <a href="#/bookings">{t.bookingsHub.title}</a>
+                <MessagesLink />
+                <a href="#/saved">{t.saved}</a>
+                {user.role === 'host' && <a className="menu-switch-side" href="#/hosting">{t.hm.switchToHosting}</a>}
+                {user.role === 'guest' && <a href="#/become-host">{t.hm.becomeHost}</a>}
+              </>
+            )}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
             <a href="#/account">{t.accountLink}</a>
           </>

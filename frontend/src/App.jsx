@@ -32,6 +32,8 @@ import Guides from './pages/Guides.jsx'
 import Guide from './pages/Guide.jsx'
 import TripPlanner from './pages/TripPlanner.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
+import HostingHome, { BecomeHost } from './pages/HostingHome.jsx'
+import HostingBar, { hostingTab } from './components/HostingBar.jsx'
 import Car from './pages/Car.jsx'
 import CarBooking from './pages/CarBooking.jsx'
 import ProviderCars, { CarForm } from './pages/ProviderCars.jsx'
@@ -50,10 +52,31 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
+//   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/provider (Add your service)  #/provider/rides|guides  #/provider/rides|guides/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
 const SERVICE_PAGES = ['services', 'cars', 'car', 'provider']
+// Two sides of the app. Hosting pages show the hosting bar; pages both sides use
+// (messages, account) stay on the side the person came from.
+const HOSTING_PAGES = ['hosting', 'host', 'provider']
+const SHARED_PAGES = ['messages', 'account', 'feedback', 'credits']
+function sideFor(page) {
+  let last = 'travelling'
+  try {
+    last = sessionStorage.getItem('side') ?? 'travelling'
+  } catch {
+    // Storage can be blocked: travelling.
+  }
+  const side = HOSTING_PAGES.includes(page) ? 'hosting' : SHARED_PAGES.includes(page) ? last : 'travelling'
+  try {
+    sessionStorage.setItem('side', side)
+  } catch {
+    // Not saved: fine.
+  }
+  return side
+}
+
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')
 
 function useRoute() {
@@ -130,7 +153,10 @@ export default function App() {
   const theme = current ? themeFor(current.type) : themeFor(search.filters.type, search.city)
 
   let content = <p>{t.loading}</p>
+  const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
   if (page === 'feedback') content = <Feedback />
+  else if (page === 'hosting') content = <HostGate><HostingHome /></HostGate>
+  else if (page === 'become-host') content = <BecomeHost />
   else if (page === 'credits') content = <Credits />
   else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
@@ -175,7 +201,17 @@ export default function App() {
   return (
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
-      <div className={`app${onHome ? ' on-home' : ''}`} style={theme}>
+      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}`} style={theme}>
+        {hosting ? (
+          <HostingBar tab={hostingTab(page, id)}>
+            <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
+              {Object.entries(LANGUAGES).map(([code, { label }]) => (
+                <option key={code} value={code} lang={code}>{label}</option>
+              ))}
+            </select>
+            <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} hosting />
+          </HostingBar>
+        ) : (
         <header className="topbar">
           <div className="topbar-inner">
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
@@ -183,12 +219,9 @@ export default function App() {
             {page !== '' && !SERVICE_PAGES.includes(page) && <SearchBar meta={meta} search={search} />}
             <nav className="topbar-end">
               <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>
-              <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
-                {user?.role === 'host' ? t.hosting : t.becomeHost}
-              </a>
-              <a className="host-link" href={user?.role === 'host' ? '#/provider' : '#/signup'} aria-current={page === 'provider' ? 'page' : undefined}>
-                {t.prov.menu}
-              </a>
+              {user?.role === 'host'
+                ? <a className="host-link side-link" href="#/hosting">{t.hm.switchToHosting}</a>
+                : user?.role !== 'admin' && <a className="host-link side-link" href={user ? '#/become-host' : '#/signup?as=host'}>{t.hm.becomeHost}</a>}
               <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
                 {Object.entries(LANGUAGES).map(([code, { label }]) => (
                   <option key={code} value={code} lang={code}>{label}</option>
@@ -198,6 +231,7 @@ export default function App() {
             </nav>
           </div>
         </header>
+        )}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main>{content}</main>
         <footer>

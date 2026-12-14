@@ -2,13 +2,38 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
+import { hashParams } from '../stayDates.js'
+import { ServiceIcon } from '../components/ServiceIcons.jsx'
 
-/** Sign in, or create an account when mode is "signup". */
+/** Sign up starts here: book, or host and offer services. Each leads to its own side of the app. */
+function ChooseSide() {
+  const { t } = useLang()
+  return (
+    <section className="narrow stack choose-side">
+      <h1>{t.hm.chooseTitle}</h1>
+      <p className="muted">{t.hm.chooseIntro}</p>
+      {[['guest', 'search'], ['host', 'home']].map(([role, icon]) => (
+        <a key={role} className={`side-card ${role}`} href={`#/signup?as=${role}`}>
+          <span className="service-icon"><ServiceIcon name={icon} size={34} /></span>
+          <span className="stack-tight">
+            <strong>{t.hm[role].title}</strong>
+            <span className="muted">{t.hm[role].about}</span>
+          </span>
+        </a>
+      ))}
+      <p className="muted">{t.haveAccount} <a href="#/signin">{t.signIn}</a></p>
+    </section>
+  )
+}
+
+/** Sign in, or create an account when mode is "signup" (after choosing a side: #/signup?as=guest|host). */
 export default function Account({ mode }) {
   const { t } = useLang()
   const { setUser } = useUser()
   const signup = mode === 'signup'
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'guest' })
+  const as = hashParams().as
+  const role = as === 'host' ? 'host' : 'guest'
+  const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value })
@@ -18,9 +43,9 @@ export default function Account({ mode }) {
     setSending(true)
     setError('')
     try {
-      const user = signup ? await api.signup(form) : await api.login({ email: form.email, password: form.password })
+      const user = signup ? await api.signup({ ...form, role }) : await api.login({ email: form.email, password: form.password })
       setUser(user)
-      window.location.hash = user.role === 'host' ? '#/host' : '#/'
+      window.location.hash = user.role === 'host' ? '#/hosting' : '#/'
     } catch (e) {
       setError(e.message)
     } finally {
@@ -28,9 +53,16 @@ export default function Account({ mode }) {
     }
   }
 
+  if (signup && as !== 'guest' && as !== 'host') return <ChooseSide />
+
   return (
     <form className="narrow stack" onSubmit={submit}>
       <h1>{signup ? t.signUp : t.signIn}</h1>
+      {signup && (
+        <p className="side-chosen">
+          <span className="muted">{t.hm.creatingAs}</span> <strong>{t.hm[role].title}</strong> <a href="#/signup">{t.hm.change}</a>
+        </p>
+      )}
       {signup && (
         <label>{t.yourName}
           <input className="field" required maxLength={80} autoComplete="name" value={form.name} onChange={update('name')} />
@@ -52,18 +84,6 @@ export default function Account({ mode }) {
         />
         {signup && <span id="password-hint" className="muted">{t.passwordHint}</span>}
       </label>
-      {signup && (
-        <fieldset>
-          <legend>{t.roleQuestion}</legend>
-          <div className="two">
-            {['guest', 'host'].map((role) => (
-              <button type="button" key={role} className="pay" aria-pressed={form.role === role} onClick={() => setForm({ ...form, role })}>
-                {role === 'guest' ? t.roleGuest : t.roleHost}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
       {!signup && <a href="#/forgot">{t.forgotLink}</a>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       <button className="button" disabled={sending}>{signup ? t.signUp : t.signIn}</button>
