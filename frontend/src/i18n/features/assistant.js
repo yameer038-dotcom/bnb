@@ -1,8 +1,8 @@
 export default {
   en: {
     assistant: {
-      title: 'Where would you like to stay?',
-      subtitle: 'Write it the way you would say it, in any language. The assistant finds places, checks dates and prices, and prepares the booking for you to confirm.',
+      title: 'Where are you going in Syria?',
+      subtitle: 'Write it the way you would say it, in any language. The assistant finds places to stay and rental cars, checks dates and prices, and prepares the booking for you to confirm.',
       placeholder: 'For example: a chalet in Latakia for 6 people next weekend, under $60',
       followUp: 'Ask a follow-up, or pick a place…',
       label: 'Tell the assistant what you are looking for',
@@ -10,10 +10,10 @@ export default {
       examples: [
         'A chalet in Latakia for 6 people next weekend, under $60',
         'A farm with a pool near Hama for a family day',
-        'An old house in Damascus with power all day',
+        'Three days in Damascus next week: an old house, and a car with a driver from the airport',
       ],
       servicesLabel: 'Services',
-      services: { stays: 'Stays', cars: 'Car rental', buses: 'Buses', clinics: 'Clinics' },
+      services: { stays: 'Stays' },
       soon: 'soon',
       browse: 'Browse on the map instead',
       thinking: 'Looking…',
@@ -29,8 +29,8 @@ export default {
   },
   ar: {
     assistant: {
-      title: 'وين حابب تقعد؟',
-      subtitle: 'اكتب طلبك متل ما بتحكيه، بأي لغة. المساعد بيلاقيلك أماكن، بيتأكد من التواريخ والأسعار، وبيجهّز الحجز لتأكده أنت.',
+      title: 'لوين رايح بسوريا؟',
+      subtitle: 'اكتب طلبك متل ما بتحكيه، بأي لغة. المساعد بيلاقيلك أماكن إقامة وسيارات للإيجار، بيتأكد من التواريخ والأسعار، وبيجهّز الحجز لتأكده أنت.',
       placeholder: 'مثلاً: بدي شاليه باللاذقية لستة أشخاص الويكند الجاي بأقل من 60$',
       followUp: 'اسأل سؤال تاني، أو اختار مكان…',
       label: 'احكِ للمساعد شو عم تدوّر',
@@ -38,10 +38,10 @@ export default {
       examples: [
         'بدي شاليه باللاذقية لستة أشخاص الويكند الجاي بأقل من 60$',
         'مزرعة فيها مسبح قرب حماة ليوم عائلي',
-        'بيت قديم بالشام فيه كهربا طول اليوم',
+        'تلات أيام بالشام الأسبوع الجاي: بيت عربي، وسيارة مع سائق من المطار',
       ],
       servicesLabel: 'الخدمات',
-      services: { stays: 'إقامة', cars: 'تأجير سيارات', buses: 'باصات', clinics: 'عيادات' },
+      services: { stays: 'إقامة' },
       soon: 'قريبًا',
       browse: 'تصفّح على الخريطة بدلاً من ذلك',
       thinking: 'عم دوّر…',
@@ -57,8 +57,8 @@ export default {
   },
   fr: {
     assistant: {
-      title: 'Où aimeriez-vous séjourner ?',
-      subtitle: "Écrivez comme vous le diriez, dans n'importe quelle langue. L'assistant trouve des logements, vérifie les dates et les prix, et prépare la réservation que vous confirmez.",
+      title: 'Où allez-vous en Syrie ?',
+      subtitle: "Écrivez comme vous le diriez, dans n'importe quelle langue. L'assistant trouve des logements et des voitures de location, vérifie les dates et les prix, et prépare la réservation que vous confirmez.",
       placeholder: 'Par exemple : un chalet à Lattaquié pour 6 personnes le week-end prochain, moins de 60 $',
       followUp: 'Posez une autre question ou choisissez un logement…',
       label: "Dites à l'assistant ce que vous cherchez",
@@ -66,10 +66,10 @@ export default {
       examples: [
         'Un chalet à Lattaquié pour 6 personnes le week-end prochain, moins de 60 $',
         'Une ferme avec piscine près de Hama pour une journée en famille',
-        "Une maison ancienne à Damas avec de l'électricité toute la journée",
+        "Trois jours à Damas la semaine prochaine : une maison ancienne et une voiture avec chauffeur depuis l'aéroport",
       ],
       servicesLabel: 'Services',
-      services: { stays: 'Logements', cars: 'Location de voitures', buses: 'Bus', clinics: 'Cliniques' },
+      services: { stays: 'Logements' },
       soon: 'bientôt',
       browse: 'Parcourir la carte à la place',
       thinking: 'Recherche…',
@@ -85,8 +85,8 @@ export default {
   },
   de: {
     assistant: {
-      title: 'Wo möchten Sie übernachten?',
-      subtitle: 'Schreiben Sie es so, wie Sie es sagen würden, in jeder Sprache. Der Assistent findet Unterkünfte, prüft Daten und Preise und bereitet die Buchung vor, die Sie bestätigen.',
+      title: 'Wohin reisen Sie in Syrien?',
+      subtitle: 'Schreiben Sie es so, wie Sie es sagen würden, in jeder Sprache. Der Assistent findet Unterkünfte und Mietwagen, prüft Daten und Preise und bereitet die Buchung vor, die Sie bestätigen.',
       placeholder: 'Zum Beispiel: ein Chalet in Latakia für 6 Personen nächstes Wochenende, unter 60 $',
       followUp: 'Stellen Sie eine weitere Frage oder wählen Sie eine Unterkunft…',
       label: 'Sagen Sie dem Assistenten, was Sie suchen',
@@ -94,10 +94,10 @@ export default {
       examples: [
         'Ein Chalet in Latakia für 6 Personen nächstes Wochenende, unter 60 $',
         'Ein Bauernhof mit Pool bei Hama für einen Familientag',
-        'Ein altes Haus in Damaskus mit Strom den ganzen Tag',
+        'Drei Tage in Damaskus nächste Woche: ein altes Haus und ein Auto mit Fahrer vom Flughafen',
       ],
       servicesLabel: 'Dienste',
-      services: { stays: 'Unterkünfte', cars: 'Autovermietung', buses: 'Busse', clinics: 'Kliniken' },
+      services: { stays: 'Unterkünfte' },
       soon: 'bald',
       browse: 'Stattdessen auf der Karte suchen',
       thinking: 'Wird gesucht…',

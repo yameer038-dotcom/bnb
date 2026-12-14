@@ -229,6 +229,41 @@ def test_gemini_failure_falls_back(client, gemini_scripted, monkeypatch):
     assert ask(client, "chalet latakia")["fallback"] is True
 
 
-def test_car_rental_is_pointed_to_services():
-    assert assistant.other_service({"service": "car rental"})["available"] is True
-    assert assistant.other_service({"service": "tour guide"})["available"] is False
+def test_other_services_come_from_the_registry():
+    out = assistant.other_service({"service": "tour guide"})
+    assert {"service": "Tourist guides", "open": False, "where": "#/services"} in out["services"]
+    assert "Car rental: open" in assistant.system_prompt() and "Tourist guides: coming soon" in assistant.system_prompt()
+
+
+# ---- car rental ----
+
+def test_search_show_and_propose_a_car(client, scripted):
+    from tests.test_services import day, provider_with_car
+
+    car_id = provider_with_car(client)
+    search = tool("search_cars", city="hama", start=day(7), end=day(10), category=None, seats=4, gearbox=None,
+                  with_driver=True, delivery="airport_damascus")
+    propose = tool("propose_car_rental", car_id=car_id, start=day(7), end=day(10), with_driver=True, delivery="airport_damascus")
+    sent = scripted(
+        reply(search, stop="tool_use"),
+        reply(tool("show_cars", car_ids=[car_id, "not-a-car"]), propose, stop="tool_use"),
+        reply(text("A Kia Rio with a driver. Press Review and book.")),
+    )
+    body = ask(client, "need a car with driver in hama from the damascus airport")
+    found = json.loads(sent[1][-1]["content"][0]["content"])["cars"]
+    ours = next(c for c in found if c["id"] == car_id)
+    assert ours["total_usd"] == 3 * 30 + 3 * 20 + 15  # car, driver and airport delivery, priced by the server
+    assert [c["id"] for c in body["cars"]] == [car_id]
+    assert body["car_booking"]["total_usd"] == 165 and body["car_booking"]["with_driver"] is True
+    assert body["car_booking"]["delivery"] == "airport_damascus"
+
+
+def test_impossible_car_rental_is_not_proposed(client, scripted):
+    from tests.test_services import day, provider_with_car
+
+    car_id = provider_with_car(client, driver_price=None)
+    propose = tool("propose_car_rental", car_id=car_id, start=day(7), end=day(10), with_driver=True, delivery="pickup")
+    sent = scripted(reply(propose, stop="tool_use"), reply(text("No driver for that one.")))
+    body = ask(client, "that car with a driver")
+    assert body["car_booking"] is None
+    assert json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "no_driver"}

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { send } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import PlaceCard from '../components/PlaceCard.jsx'
+import CarCard from '../components/CarCard.jsx'
+import { daysText, rentalQuery } from '../components/CarParts.jsx'
+import { servicesApi } from '../servicesApi.js'
+import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
 
 // The conversation survives page changes (for example a look at a place and back).
@@ -24,6 +28,41 @@ function BookingCard({ booking, places }) {
       <span>{t.assistant.total} <strong>{money(booking.total_usd)}</strong> · {t.assistant.payNow} {money(booking.pay_now_usd)}</span>
       <a className="button" href={bookHref(booking)}>{t.assistant.reviewAndBook}</a>
       <span className="muted">{t.assistant.youConfirm}</span>
+    </div>
+  )
+}
+
+const carQuery = (b) => rentalQuery({ start: b.start, end: b.end, driver: b.with_driver, delivery: b.delivery })
+
+function CarBookingCard({ booking, cars }) {
+  const { t, tr } = useLang()
+  const car = cars.find((c) => c.id === booking.car_id)
+  const extras = [daysText(t, booking.days)]
+  if (booking.with_driver) extras.push(t.svc.withDriverShort)
+  if (booking.delivery !== 'pickup') extras.push(t.svc.deliveries[booking.delivery])
+  return (
+    <div className="assistant-booking">
+      <strong>{car ? tr(car.title) : booking.car_id}</strong>
+      <span className="muted"><bdi dir="ltr">{booking.start} → {booking.end}</bdi> · {extras.join(' · ')}</span>
+      <span>{t.assistant.total} <strong>{money(booking.total_usd)}</strong> · {t.assistant.payNow} {money(booking.pay_now_usd)}</span>
+      <a className="button" href={`#/car/${booking.car_id}/book${carQuery(booking)}`}>{t.assistant.reviewAndBook}</a>
+      <span className="muted">{t.assistant.youConfirm}</span>
+    </div>
+  )
+}
+
+/** Stays, then every service from the registry: open ones link to their page. */
+function ServiceChips() {
+  const { t, tr } = useLang()
+  const a = t.assistant
+  const [services, setServices] = useState([])
+  useEffect(() => { servicesApi.services().then(setServices).catch(() => setServices([])) }, [])
+  return (
+    <div className="assistant-services" aria-label={a.servicesLabel}>
+      <span className="service on">{a.services.stays}</span>
+      {services.map((s) => (s.status === 'live' && PAGES[s.key]
+        ? <a key={s.key} className="service on" href={PAGES[s.key]}>{tr(s.name)}</a>
+        : <span key={s.key} className="service">{tr(s.name)} <small>{a.soon}</small></span>))}
     </div>
   )
 }
@@ -98,12 +137,7 @@ export default function Assistant({ meta }) {
             <button type="button" key={example} className="chip" dir="auto" onClick={() => ask(example)}>{example}</button>
           ))}
         </div>
-        <div className="assistant-services" aria-label={a.servicesLabel}>
-          <span className="service on">{a.services.stays}</span>
-          <span className="service">{a.services.cars} <small>{a.soon}</small></span>
-          <span className="service">{a.services.buses} <small>{a.soon}</small></span>
-          <span className="service">{a.services.clinics} <small>{a.soon}</small></span>
-        </div>
+        <ServiceChips />
         <a className="assistant-browse" href="#/browse">{a.browse}</a>
       </section>
     )
@@ -129,6 +163,12 @@ export default function Assistant({ meta }) {
                 )}
                 {m.fallback && !m.places?.length && m.service !== 'other' && <p className="note">{t.none}</p>}
                 {m.booking && <BookingCard booking={m.booking} places={m.places ?? []} />}
+                {m.cars?.length > 0 && (
+                  <div className="grid assistant-places">
+                    {m.cars.map((c) => <CarCard key={c.id} car={c} query={m.car_booking?.car_id === c.id ? carQuery(m.car_booking) : ''} />)}
+                  </div>
+                )}
+                {m.car_booking && <CarBookingCard booking={m.car_booking} cars={m.cars ?? []} />}
               </div>
             </div>
           )
