@@ -3,9 +3,9 @@
 Each service has a key, a name in the four languages, an icon key for the frontend,
 a status ("live" or "soon") and a booking pattern:
 - "days": a listing is booked from one date to another (car rental)
-- "ride": one trip from A to B at a time (transport, later)
-- "slot": a few hours on one date (tourist guides, later)
-- "trip": a plan made of other bookings (trip planner, later)
+- "ride": one trip from A to B at a time (transport)
+- "slot": half or a whole day on one date (tourist guides)
+- "trip": a plan made of other bookings (trip planner)
 
 A live service registers a pydantic model that checks the `attributes` of its
 listings (see cars.py), so the generic tables in models.py work for every service.
@@ -43,13 +43,13 @@ SERVICES: dict[str, Service] = {
                    "مع سائق أو بدونه، توصيل إلى المطار أو إلى مكان إقامتك.",
                    "Avec ou sans chauffeur, livrée à l'aéroport ou à votre logement.",
                    "Mit oder ohne Fahrer, geliefert zum Flughafen oder zu Ihrer Unterkunft.")),
-        Service("transport", _t("Transport", "نقل وتوصيل", "Transport", "Transfer"), "transport", "soon", "ride",
+        Service("transport", _t("Transport", "نقل وتوصيل", "Transport", "Transfer"), "transport", "live", "ride",
                 _t("Airport pick-ups and rides anywhere in Syria.", "استقبال من المطار وتوصيل إلى أي مكان في سوريا.",
                    "Accueil à l'aéroport et trajets partout en Syrie.", "Flughafenabholung und Fahrten überall in Syrien.")),
-        Service("guides", _t("Tourist guides", "مرشدون سياحيون", "Guides touristiques", "Reiseführer"), "guide", "soon", "slot",
+        Service("guides", _t("Tourist guides", "مرشدون سياحيون", "Guides touristiques", "Reiseführer"), "guide", "live", "slot",
                 _t("Local guides for old cities, castles and ruins.", "مرشدون محليون للمدن القديمة والقلاع والآثار.",
                    "Des guides locaux pour les vieilles villes, châteaux et ruines.", "Örtliche Guides für Altstädte, Burgen und Ruinen.")),
-        Service("trip_planner", _t("Book a trip", "خطّط رحلتك", "Réserver un voyage", "Reise buchen"), "trip", "soon", "trip",
+        Service("trip_planner", _t("Book a trip", "خطّط رحلتك", "Réserver un voyage", "Reise buchen"), "trip", "live", "trip",
                 _t("A stay, a car or driver and a guide, planned together.", "إقامة وسيارة أو سائق ومرشد، في خطة واحدة.",
                    "Un logement, une voiture ou un chauffeur et un guide, organisés ensemble.",
                    "Unterkunft, Auto oder Fahrer und Guide, zusammen geplant.")),

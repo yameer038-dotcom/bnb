@@ -230,9 +230,9 @@ def test_gemini_failure_falls_back(client, gemini_scripted, monkeypatch):
 
 
 def test_other_services_come_from_the_registry():
-    out = assistant.other_service({"service": "tour guide"})
-    assert {"service": "Tourist guides", "open": False, "where": "#/services"} in out["services"]
-    assert "Car rental: open" in assistant.system_prompt() and "Tourist guides: coming soon" in assistant.system_prompt()
+    out = assistant.other_service({"service": "a clinic"})
+    assert {"service": "Tourist guides", "open": True, "where": "#/services"} in out["services"]
+    assert "Car rental: open" in assistant.system_prompt() and "Tourist guides: open" in assistant.system_prompt()
 
 
 # ---- car rental ----
@@ -267,3 +267,40 @@ def test_impossible_car_rental_is_not_proposed(client, scripted):
     body = ask(client, "that car with a driver")
     assert body["car_booking"] is None
     assert json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "no_driver"}
+
+
+# ---- transport and guides ----
+
+def test_ride_and_tour_drafts(client, scripted):
+    from tests.test_more_services import DRIVER, GUIDE, day, listing
+
+    driver = listing("transport", DRIVER)
+    guide = listing("guides", GUIDE, price=70)
+    ride = tool("propose_ride", driver_id=driver, date=day(5), time="23:40", start="airport_damascus", end="damascus",
+                passengers=2, flight="RB 442")
+    tour = tool("propose_tour", guide_id=guide, date=day(6), length="half", people=2, city="palmyra")
+    sent = scripted(
+        reply(tool("search_rides", start="airport_damascus", end="damascus", passengers=2, vehicle=None),
+              tool("search_guides", city="palmyra", date=day(6), language="en", specialty=None, people=2), stop="tool_use"),
+        reply(tool("show_services", ids=[driver, guide, "nope"]), ride, tour, stop="tool_use"),
+        reply(text("Ready.")),
+    )
+    body = ask(client, "pick us up at the airport tonight and a guide in palmyra")
+    rides = json.loads(sent[1][-1]["content"][0]["content"])["drivers"]
+    assert next(d for d in rides if d["id"] == driver)["ride_price_usd"] == 25
+    assert guide in [g["id"] for g in json.loads(sent[1][-1]["content"][1]["content"])["guides"]]
+    assert [s["id"] for s in body["services"]] == [driver, guide]
+    ride_draft, tour_draft = body["drafts"]
+    assert ride_draft["total_usd"] == 25 and ride_draft["href"].startswith(f"#/ride/{driver}/book?date=")
+    assert "flight=RB+442" in ride_draft["href"]
+    assert tour_draft["total_usd"] == 40 and tour_draft["city"] == "palmyra"
+
+
+def test_impossible_ride_is_not_drafted(client, scripted):
+    from tests.test_more_services import DRIVER, day, listing
+
+    driver = listing("transport", DRIVER)
+    ride = tool("propose_ride", driver_id=driver, date=day(5), time="10:00", start="aleppo", end="homs", passengers=2, flight=None)
+    sent = scripted(reply(ride, stop="tool_use"), reply(text("No.")))
+    body = ask(client, "aleppo to homs")
+    assert body["drafts"] == [] and json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "no_route"}

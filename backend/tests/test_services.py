@@ -46,7 +46,7 @@ def test_registry_lists_services(client):
     by_key = {s["key"]: s for s in services}
     assert by_key["car_rental"]["status"] == "live"
     assert by_key["car_rental"]["pattern"] == "days"
-    assert {by_key[k]["status"] for k in ("transport", "guides", "trip_planner")} == {"soon"}
+    assert {by_key[k]["status"] for k in ("transport", "guides", "trip_planner")} == {"live"}
     for service in services:
         assert set(service["name"]) == {"en", "ar", "fr", "de"}
         assert all(service["name"].values()) and service["icon"]

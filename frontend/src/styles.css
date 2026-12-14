@@ -573,3 +573,21 @@ main:has(.home) { max-width: 1440px; }
   .service-card .muted { font-size: 13px; }
 }
 bdi.wrap { white-space: normal; }
+
+/* Book a trip (#/plan): the parts on the left, the trip total on the right. */
+.plan-form { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.plan-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; margin-top: 24px; }
+.plan-parts { display: flex; flex-direction: column; gap: 28px; }
+.plan-part h2 { margin: 0 0 12px; font-size: 20px; }
+.plan-choices { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.plan-choice { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px solid transparent; border-radius: 18px; }
+.plan-choice.on { border-color: var(--main); background: var(--sky); }
+.plan-summary { position: sticky; top: 90px; }
+.plan-links { display: flex; flex-direction: column; gap: 8px; padding: 0; list-style: none; }
+.plan-links .button { width: 100%; text-align: start; }
+@media (max-width: 900px) {
+  .plan-body { grid-template-columns: 1fr; }
+  .plan-summary { position: static; }
+}
+.plan-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; text-decoration: none; color: inherit; }
+.plan-link span { font-weight: 700; color: var(--deep); }

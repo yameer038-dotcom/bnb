@@ -4,6 +4,23 @@ import { money, useLang } from '../i18n/index.js'
 export function ServiceDetails({ item }) {
   const { t, tr } = useLang()
   const d = item.details ?? {}
+  if (item.service === 'transport') {
+    const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
+    return (
+      <span className="service-details">
+        <bdi dir="ltr">{d.time}</bdi> · {point(d.start)} → {point(d.end)} · {t.more.passengersN.replace('{n}', d.passengers)}
+        {d.flight && <> · <bdi dir="ltr">{d.flight}</bdi></>}
+      </span>
+    )
+  }
+  if (item.service === 'guides') {
+    return (
+      <span className="service-details">
+        {d.length === 'half' ? t.more.halfDay : t.more.fullDay} · {d.city} · {t.assistant.guestsN.replace('{n}', d.people)}
+        {d.meeting && <> · <bdi>{d.meeting}</bdi></>}
+      </span>
+    )
+  }
   if (item.service !== 'car_rental') return null
   const address = d.delivery_address
   return (

@@ -17,6 +17,18 @@ export const servicesApi = {
   quote: (rental) => post('/cars/quote', rental),
   book: (booking) => post('/cars/bookings', booking),
 
+  drivers: (params = {}) => get(`/transport?${query(params)}`),
+  driver: (driverId) => get(`/transport/${id(driverId)}`),
+  rideQuote: (ride) => post('/transport/quote', ride),
+  bookRide: (booking) => post('/transport/bookings', booking),
+
+  guides: (params = {}) => get(`/guides?${query(params)}`),
+  guide: (guideId) => get(`/guides/${id(guideId)}`),
+  tourQuote: (tour) => post('/guides/quote', tour),
+  bookTour: (booking) => post('/guides/bookings', booking),
+
+  plan: (params) => get(`/trip-plan?${query(params)}`),
+
   trips: () => get('/services/trips'),
   requests: () => get('/services/requests'),
   accept: (ref) => post(`/services/requests/${id(ref)}/accept`),

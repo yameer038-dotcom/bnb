@@ -21,7 +21,8 @@ function RequestCard({ item, children }) {
         <strong>{tr(item.place_name) || t.untitled}</strong>
         <span className={`status ${item.status}`}>{item.status === 'cancelled' ? t.statusCancelled : t.statusNames[item.status]}</span>
       </div>
-      {item.kind === 'day' ? <span>{t.cal.dayUse}: <Dates from={item.check_in} /></span> : <Dates from={item.check_in} to={item.check_out} />}
+      {item.kind === 'day' ? <span>{t.cal.dayUse}: <Dates from={item.check_in} /></span>
+        : item.kind === 'ride' || item.kind === 'slot' ? <Dates from={item.check_in} /> : <Dates from={item.check_in} to={item.check_out} />}
       {item.for_name && <span>{t.cal.bookedFor}: <bdi>{item.for_name}</bdi> · <bdi dir="ltr">{item.for_phone}</bdi></span>}
       {item.service && <ServiceDetails item={item} />}
       <span className="muted">

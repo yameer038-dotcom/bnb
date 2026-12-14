@@ -26,6 +26,11 @@ import Saved from './pages/Saved.jsx'
 import Bookings from './pages/Bookings.jsx'
 import Services from './pages/Services.jsx'
 import Cars from './pages/Cars.jsx'
+import Transport from './pages/Transport.jsx'
+import Ride from './pages/Ride.jsx'
+import Guides from './pages/Guides.jsx'
+import Guide from './pages/Guide.jsx'
+import TripPlanner from './pages/TripPlanner.jsx'
 import Car from './pages/Car.jsx'
 import CarBooking from './pages/CarBooking.jsx'
 import ProviderCars, { CarForm } from './pages/ProviderCars.jsx'
@@ -43,6 +48,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/saved
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
+//   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
 const SERVICE_PAGES = ['services', 'cars', 'car', 'provider']
@@ -134,6 +140,11 @@ export default function App() {
   else if (page === 'saved') content = user === undefined ? <p>{t.loading}</p> : user ? <Saved key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'services') content = <Services />
   else if (page === 'cars') content = <Cars meta={meta} />
+  else if (page === 'transport') content = <Transport meta={meta} />
+  else if (page === 'ride' && id) content = <Ride key={id} id={id} meta={meta} />
+  else if (page === 'guides') content = <Guides meta={meta} />
+  else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
+  else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
   else if (page === 'provider') content = <HostGate>{extra === 'new' || extra === 'edit' ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />}</HostGate>
   else if (page === 'host') {

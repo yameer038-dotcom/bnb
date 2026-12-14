@@ -5,6 +5,7 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import CarCard from '../components/CarCard.jsx'
 import { daysText, rentalQuery } from '../components/CarParts.jsx'
 import { servicesApi } from '../servicesApi.js'
+import { ServiceListingCard } from '../components/ServiceParts.jsx'
 import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
 
@@ -47,6 +48,23 @@ function CarBookingCard({ booking, cars }) {
       <span>{t.assistant.total} <strong>{money(booking.total_usd)}</strong> · {t.assistant.payNow} {money(booking.pay_now_usd)}</span>
       <a className="button" href={`#/car/${booking.car_id}/book${carQuery(booking)}`}>{t.assistant.reviewAndBook}</a>
       <span className="muted">{t.assistant.youConfirm}</span>
+    </div>
+  )
+}
+
+/** A ride or a day with a guide, prepared by the assistant. */
+function DraftCard({ draft }) {
+  const { t, tr } = useLang()
+  const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
+  const line = draft.service === 'transport'
+    ? `${draft.date} ${draft.time} · ${point(draft.start)} → ${point(draft.end)}`
+    : `${draft.date} · ${draft.length === 'half' ? t.more.halfDay : t.more.fullDay}`
+  return (
+    <div className="assistant-booking">
+      <strong><bdi>{tr(draft.title)}</bdi></strong>
+      <span className="muted"><bdi dir="ltr">{line}</bdi> · {t.assistant.guestsN.replace('{n}', draft.people)}</span>
+      <span>{t.assistant.total} <strong>{money(draft.total_usd)}</strong> · {t.assistant.payNow} {money(draft.pay_now_usd)}</span>
+      <a className="button" href={draft.href}>{t.assistant.reviewAndBook}</a>
     </div>
   )
 }
@@ -169,6 +187,12 @@ export default function Assistant({ meta }) {
                   </div>
                 )}
                 {m.car_booking && <CarBookingCard booking={m.car_booking} cars={m.cars ?? []} />}
+                {m.services?.length > 0 && (
+                  <div className="grid assistant-places">
+                    {m.services.map((s) => <ServiceListingCard key={s.id} item={s} query={(m.drafts ?? []).find((d) => d.listing_id === s.id)?.href.replace(/^[^?]*/, '') ?? ''} />)}
+                  </div>
+                )}
+                {m.drafts?.map((d) => <DraftCard key={d.listing_id} draft={d} />)}
               </div>
             </div>
           )

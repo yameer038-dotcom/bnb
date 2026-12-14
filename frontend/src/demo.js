@@ -8,8 +8,8 @@ let data
 const load = () => {
   const base = import.meta.env.BASE_URL
   const read = (name, fallback) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json()).catch(() => fallback)
-  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', [])])
-    .then(([meta, places, cars, services]) => ({ meta, places, cars, services }))
+  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', [])])
+    .then(([meta, places, cars, services, drivers, guides]) => ({ meta, places, cars, services, drivers, guides }))
   return data
 }
 
@@ -108,6 +108,67 @@ function searchCars(cars, p) {
   return p.limit ? results.slice(0, Number(p.limit)) : results
 }
 
+// Transport and guides, priced like the server (transport.py, guides.py).
+function routePrice(d, start, end) {
+  if (start === end) return start === d.city ? d.in_city_price : null
+  for (const [here, there] of [[start, end], [end, start]]) {
+    if (here !== d.city) continue
+    return (there.startsWith('airport_') ? d.airport_prices[there.slice(8)] : d.city_prices[there]) ?? null
+  }
+  return null
+}
+
+function searchDrivers(drivers, p) {
+  const routed = p.start && p.end
+  const found = drivers
+    .filter((d) => (!p.passengers || d.seats >= Number(p.passengers)) && (!p.vehicle || d.vehicle === p.vehicle) && (!p.city || d.city === p.city))
+    .map((d) => ({ ...d, ride_price: routed ? routePrice(d, p.start, p.end) : null }))
+    .filter((d) => !routed || d.ride_price != null)
+  if (routed) found.sort((a, b) => a.ride_price - b.ride_price)
+  return p.limit ? found.slice(0, Number(p.limit)) : found
+}
+
+const guideCities = (g) => [g.city, ...g.cities.filter((c) => c !== g.city)]
+function searchGuides(guides, p) {
+  const found = guides.filter((g) => (!p.city || guideCities(g).includes(p.city)) && (!p.language || g.languages.includes(p.language)) &&
+    (!p.specialty || g.specialties.includes(p.specialty)) && (!p.people || g.max_group >= Number(p.people)))
+  if (p.city) found.sort((a, b) => (a.city !== p.city) - (b.city !== p.city))
+  return p.limit ? found.slice(0, Number(p.limit)) : found
+}
+
+const split = (total) => {
+  const now = Math.round(total * 10) / 100
+  return [now, Math.round((total - now) * 100) / 100]
+}
+const notPast = (iso) => (new Date(`${iso}T00:00:00`) < isoToday() ? fail('past_date') : iso)
+
+function planTrip({ places, cars, drivers, guides }, p) {
+  const guests = Math.max(1, Number(p.guests) || 2)
+  const nights = rentalDays(p.start, p.end)
+  const stays = withTotals(filter(places, { city: p.city, guests }), { check_in: p.start, check_out: p.end, guests })
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.stay_total - b.stay_total).slice(0, 3)
+  const plan = { city: p.city, start: p.start, end: p.end, guests, nights, car: p.car ?? '', airport: p.airport ?? '', guide: p.guide ?? '',
+    stays, cars: [], arrival_rides: [], departure_rides: [], guides: [] }
+  if (p.car) {
+    const delivery = p.airport ? `airport_${p.airport}` : ''
+    plan.cars = searchCars(cars, { city: p.city, start: p.start, end: p.end, seats: guests, with_driver: p.car === 'driver' ? '1' : '', delivery, sort: 'total', limit: 3 })
+    plan.car_delivery = delivery || 'pickup'
+  }
+  if (p.airport && !p.car) {
+    const point = `airport_${p.airport}`
+    plan.arrival_rides = searchDrivers(drivers, { start: point, end: p.city, passengers: guests, limit: 3 })
+    plan.departure_rides = searchDrivers(drivers, { start: p.city, end: point, passengers: guests, limit: 3 })
+  }
+  if (p.guide) {
+    const day = new Date(`${p.start}T00:00:00`)
+    if (nights > 1) day.setDate(day.getDate() + 1)
+    plan.guide_day = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((x) => String(x).padStart(2, '0')).join('-')
+    plan.guides = searchGuides(guides, { city: p.city, language: p.language, people: guests, limit: 3 })
+      .map((g) => ({ ...g, tour_price: p.guide === 'full' ? g.price : g.half_day_price }))
+  }
+  return plan
+}
+
 const fail = (code) => {
   throw new Error(code)
 }
@@ -116,7 +177,29 @@ export async function demoRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const [route, query = ''] = path.split('?')
   const params = Object.fromEntries(new URLSearchParams(query))
-  const { meta, places, cars, services } = await load()
+  const all = await load()
+  const { meta, places, cars, services, drivers, guides } = all
+
+  if (method === 'POST' && route === '/transport/quote') {
+    const r = JSON.parse(options.body)
+    const d = drivers.find((x) => x.id === r.driver_id) ?? fail('driver_not_found')
+    notPast(r.date)
+    if (r.passengers > d.seats) fail('too_many_passengers')
+    const price = routePrice(d, r.start, r.end) ?? fail('no_route')
+    const [payNow, later] = split(price)
+    return { price, total: price, pay_now: payNow, pay_on_ride: later }
+  }
+  if (method === 'POST' && route === '/guides/quote') {
+    const r = JSON.parse(options.body)
+    const g = guides.find((x) => x.id === r.guide_id) ?? fail('guide_not_found')
+    notPast(r.date)
+    const city = r.city || g.city
+    if (!guideCities(g).includes(city)) fail('not_in_city')
+    if (r.people > g.max_group) fail('group_too_big')
+    const total = r.length === 'half' ? g.half_day_price : g.price
+    const [payNow, later] = split(total)
+    return { length: r.length, city, total, pay_now: payNow, pay_on_tour: later }
+  }
 
   if (method === 'POST' && route === '/cars/quote') {
     const r = JSON.parse(options.body)
@@ -149,6 +232,13 @@ export async function demoRequest(path, options = {}) {
   if (route === '/meta') return meta
   if (route === '/services') return services
   if (route === '/cars') return searchCars(cars, params)
+  if (route === '/transport') return searchDrivers(drivers, params)
+  if (route === '/guides') return searchGuides(guides, params)
+  if (route === '/trip-plan') return planTrip(all, params)
+  const driver = route.match(/^\/transport\/([^/]+)$/)
+  if (driver) return drivers.find((d) => d.id === decodeURIComponent(driver[1])) ?? fail('driver_not_found')
+  const guide = route.match(/^\/guides\/([^/]+)$/)
+  if (guide) return guides.find((g) => g.id === decodeURIComponent(guide[1])) ?? fail('guide_not_found')
   const car = route.match(/^\/cars\/([^/]+)$/)
   if (car && car[1] !== 'my-stays') return cars.find((c) => c.id === decodeURIComponent(car[1])) ?? fail('car_not_found')
   if (route === '/places') return withTotals(filter(places, params), params)
