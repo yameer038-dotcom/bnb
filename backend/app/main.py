@@ -1,3 +1,4 @@
+from . import settings  # noqa: F401  (loads backend/.env first)
 import os
 import secrets
 from contextlib import asynccontextmanager

@@ -191,8 +191,33 @@ def _get_client():
     return _client
 
 
+def ask_gemini(text: str) -> dict:
+    """One call to Gemini with the same JSON schema. Raises on any failure."""
+    from google.genai import types
+
+    from . import gemini
+
+    response = gemini.client().models.generate_content(
+        model=gemini.model(),
+        contents=text,
+        config=types.GenerateContentConfig(
+            system_instruction=_system_prompt(),
+            response_mime_type="application/json",
+            response_json_schema=SCHEMA,
+            thinking_config=gemini.thinking(),
+        ),
+    )
+    return json.loads(response.text)
+
+
 def ask_model(text: str) -> tuple[str, StayFilters]:
-    """One call to Claude Haiku. Raises on any failure."""
+    """One call to Gemini or Claude Haiku. Raises on any failure."""
+    from . import gemini
+
+    if gemini.provider() == "gemini":
+        data = ask_gemini(text)
+        service = data.pop("service")
+        return service, StayFilters(**data)
     response = _get_client().messages.create(
         model=MODEL,
         max_tokens=2048,
@@ -222,6 +247,13 @@ def _allowed_today() -> bool:
 
 
 def has_credentials() -> bool:
+    """Gemini or Claude is set up."""
+    from . import gemini
+
+    return gemini.provider() is not None
+
+
+def has_anthropic_credentials() -> bool:
     """An API key, or a sign-in made with `ant auth login`."""
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
         return True

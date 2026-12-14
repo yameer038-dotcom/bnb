@@ -30,6 +30,7 @@ def scripted(monkeypatch):
     """Replace Claude with a list of scripted responses; records what it was sent."""
     monkeypatch.setattr(assistant, "available", lambda: True)
     monkeypatch.setattr(assistant, "_allowed_today", lambda: True)
+    monkeypatch.setattr(assistant.gemini, "provider", lambda: "anthropic")
     sent = []
 
     def use(*responses):
@@ -136,3 +137,98 @@ def test_a_signed_in_conversation_is_private(client, scripted):
 
 def test_message_length_is_limited(client):
     assert client.post("/api/assistant", json={"message": "x" * 501}).status_code == 422
+
+
+# ---- Gemini ----
+
+def gemini_reply(*parts):
+    from google.genai import types
+
+    return types.GenerateContentResponse(candidates=[types.Candidate(content=types.Content(role="model", parts=list(parts)))])
+
+
+def g_call(name, call_id=None, **args):
+    from google.genai import types
+
+    return types.Part(function_call=types.FunctionCall(id=call_id, name=name, args=args),
+                      thought_signature=b"sig-" + name.encode())
+
+
+def g_text(t, thought=False):
+    from google.genai import types
+
+    return types.Part(text=t, thought=thought or None)
+
+
+@pytest.fixture
+def gemini_scripted(monkeypatch):
+    monkeypatch.setattr(assistant, "available", lambda: True)
+    monkeypatch.setattr(assistant, "_allowed_today", lambda: True)
+    monkeypatch.setattr(assistant.gemini, "provider", lambda: "gemini")
+    sent = []
+
+    def use(*responses):
+        queue = list(responses)
+
+        def ask(history):
+            from google.genai import types
+
+            # What we store must load back into the SDK's types, as the real call does.
+            [types.Content.model_validate(c) for c in history]
+            sent.append(json.loads(json.dumps(history)))
+            return queue.pop(0)
+
+        monkeypatch.setattr(assistant, "ask_gemini", ask)
+        return sent
+
+    return use
+
+
+def test_gemini_searches_shows_places_and_keeps_signatures(client, gemini_scripted):
+    sent = gemini_scripted(
+        gemini_reply(g_call("search_stays", "c1", city="latakia", type="chalet")),
+        gemini_reply(g_call("show_places", "c2", place_ids=["mountain-chalet"])),
+        gemini_reply(g_text("thinking...", thought=True), g_text("شاليه بصلنفة.")),
+        gemini_reply(g_text("أهلا")),
+    )
+    body = ask(client, "بدي شاليه باللاذقية", lang="ar")
+    assert body["fallback"] is False and body["reply"] == "شاليه بصلنفة."
+    assert [p["id"] for p in body["places"]] == ["mountain-chalet"]
+    answer = sent[1][-1]["parts"][0]["function_response"]
+    assert answer["id"] == "c1" and [p["id"] for p in answer["response"]["places"]] == ["mountain-chalet"]
+    assert sent[1][1]["parts"][0]["thought_signature"]  # the model's turn went back whole
+
+    second = ask(client, "تمام", conversation_id=body["conversation_id"], lang="ar")
+    assert second["conversation_id"] == body["conversation_id"]
+    assert len(sent[3]) == 7 and sent[3][:6] == sent[2] + [sent[3][5]]  # the whole first turn, then the new message
+
+
+def test_gemini_booking_draft_is_checked(client, gemini_scripted):
+    start = date.today() + timedelta(days=30)
+    args = dict(place_id="courtyard-house", check_in=str(start), check_out=str(start + timedelta(days=3)), guests=2, kind="night")
+    gemini_scripted(gemini_reply(g_call("propose_booking", **args)), gemini_reply(g_text("Press Review and book.")))
+    body = ask(client, "book the courtyard house")
+    assert body["booking"]["total_usd"] == 135
+
+
+def test_switching_provider_starts_the_history_again(client, scripted, gemini_scripted, monkeypatch):
+    scripted(reply(text("Which city?")))
+    first = ask(client, "a chalet please")
+    sent = gemini_scripted(gemini_reply(g_text("Latakia it is.")))
+    ask(client, "Latakia", conversation_id=first["conversation_id"])
+    assert len(sent[0]) == 1 and sent[0][0]["role"] == "user"
+
+
+def test_gemini_failure_falls_back(client, gemini_scripted, monkeypatch):
+    gemini_scripted()
+
+    def broken(history):
+        raise RuntimeError("503")
+
+    monkeypatch.setattr(assistant, "ask_gemini", broken)
+    assert ask(client, "chalet latakia")["fallback"] is True
+
+
+def test_car_rental_is_pointed_to_services():
+    assert assistant.other_service({"service": "car rental"})["available"] is True
+    assert assistant.other_service({"service": "tour guide"})["available"] is False

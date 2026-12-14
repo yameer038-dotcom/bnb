@@ -129,3 +129,26 @@ def test_cheap_lists_lowest_prices_first(client, monkeypatch):
     fake_model(monkeypatch, ("stays", StayFilters(keywords=["cheap"])))
     prices = [p["price"] for p in search(client, "something cheap please thanks")["places"]]
     assert prices == sorted(prices)
+
+
+def test_gemini_answer_is_used_when_gemini_is_the_provider(monkeypatch):
+    from app import gemini
+
+    monkeypatch.setattr(gemini, "provider", lambda: "gemini")
+    monkeypatch.setattr(ai_search, "ask_gemini", lambda text: {**StayFilters(city="tartus").model_dump(), "service": "stays"})
+    service, filters = ai_search.ask_model("a chalet by the sea in tartus")
+    assert service == "stays" and filters.city == "tartus"
+
+
+def test_settings_file_does_not_override_the_environment(tmp_path, monkeypatch):
+    from app import settings
+
+    env = tmp_path / ".env"
+    env.write_text('# comment\nBNB_TEST_A="one"\nBNB_TEST_B=two\n', encoding="utf-8")
+    monkeypatch.setenv("BNB_TEST_B", "kept")
+    monkeypatch.delenv("BNB_SKIP_DOTENV")
+    monkeypatch.delenv("BNB_TEST_A", raising=False)
+    settings.load_env_file(env)
+    import os
+    assert os.environ["BNB_TEST_A"] == "one" and os.environ["BNB_TEST_B"] == "kept"
+    monkeypatch.delenv("BNB_TEST_A")
