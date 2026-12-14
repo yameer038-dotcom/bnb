@@ -134,7 +134,7 @@ export default function App() {
   }
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
   else if (onPlacePage) {
-    if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} />
+    if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} meta={meta} />
   } else if (page === '') content = <Assistant meta={meta} />
   else if (meta) content = <Home meta={meta} search={search} />
 

@@ -147,7 +147,12 @@ def health():
 
 @app.get("/api/meta")
 def meta():
-    return {"cities": public(CITIES), "types": public(TYPES)}
+    from .locations import CITY_CENTRES
+
+    cities = public(CITIES)
+    for key, row in cities.items():
+        row["centre"] = CITY_CENTRES.get(key)  # [lat, lng], for "about 2 km from the centre"
+    return {"cities": cities, "types": public(TYPES)}
 
 
 @app.get("/api/places", response_model=list[PlaceOut])

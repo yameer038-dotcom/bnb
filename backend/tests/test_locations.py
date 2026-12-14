@@ -28,3 +28,9 @@ def test_unknown_area_falls_back_to_the_city(client):
     place_id = live_place(client)  # a farm in Hama with no area given
     found = client.get(f"/api/places/{place_id}").json()
     assert km((found["lat"], found["lng"]), CITY_CENTRES["hama"]) < 1
+
+
+def test_meta_gives_city_centres(client):
+    cities = client.get("/api/meta").json()["cities"]
+    assert all(len(row["centre"]) == 2 for row in cities.values())
+    assert "aliases" not in cities["damascus"]

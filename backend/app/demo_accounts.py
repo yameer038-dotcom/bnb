@@ -22,6 +22,35 @@ ACCOUNTS = [
 LISTING_ID = "p-demo-host"
 
 
+# Finished stays by the test guest, each with a review, so the reviews box has content.
+REVIEWS = [
+    (5, "Very clean, quiet at night, and the host answered on WhatsApp straight away."),
+    (4, "Nice pool and garden. Power cut once, but the generator came on quickly."),
+    (5, "بيت مرتب والمضيفة لطيفة، المسبح نظيف. رح نرجع أكيد."),
+]
+
+
+def add_reviews(db, guest, place) -> None:
+    from datetime import date, timedelta
+
+    from .features.reviews import Review, update_rating
+    from .models import BookingRecord
+
+    for i, (stars, text) in enumerate(REVIEWS):
+        reference = f"DEMO-REVIEW-{i + 1}"
+        if db.get(BookingRecord, reference) is None:
+            end = date.today() - timedelta(days=10 + 20 * i)
+            db.add(BookingRecord(reference=reference, place_id=place.id, check_in=end - timedelta(days=2), check_out=end,
+                                 guests=2, pay_method="card", transaction_number="", total=100, pay_now=10,
+                                 status="accepted", guest_id=guest.id))
+            db.flush()
+        if db.query(Review).filter(Review.booking_reference == reference).first() is None:
+            db.add(Review(booking_reference=reference, place_id=place.id, guest_id=guest.id, stars=stars, text=text))
+    db.flush()
+    update_rating(db, place)
+    db.commit()
+
+
 def main() -> None:
     init_db()
     with SessionLocal() as db:
@@ -47,6 +76,7 @@ def main() -> None:
                 setattr(place, field, value)
         db.add(place)
         db.commit()
+        add_reviews(db, users["guest"], place)
     print("Ready. Password for all three: demo12345")
     for email, _, role, _ in ACCOUNTS:
         print(f"  {role:5}  {email}")

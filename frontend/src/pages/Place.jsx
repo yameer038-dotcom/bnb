@@ -3,13 +3,13 @@ import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import { hashParams, stayQuery } from '../stayDates.js'
 import { nightsText } from '../components/PlaceCard.jsx'
+import { LocationBox, NearbyPlaces, ReviewsBox } from '../components/PlaceSideBoxes.jsx'
 import DayUseTag from '../components/DayUseTag.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import ReportListing from '../components/ReportListing.jsx'
 import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
-import { AreaMap } from '../components/MapView.jsx'
 import Rating from '../components/Rating.jsx'
 import ContactHost from '../components/ContactHost.jsx'
 import PlaceReviews from '../components/PlaceReviews.jsx'
@@ -17,7 +17,7 @@ import SaveButton from '../components/SaveButton.jsx'
 import PowerWater, { FamiliesBadge } from '../components/PowerWater.jsx'
 import { useDataSaver } from '../dataSaver.js'
 
-export default function Place({ place }) {
+export default function Place({ place, meta }) {
   const { t, tr } = useLang()
   useDataSaver() // redraw with the right photo size when data saver changes
   const area = place.photos.length ? [] : areaPhotosFor(place, 5)
@@ -84,21 +84,14 @@ export default function Place({ place }) {
             </section>
           )}
           <PowerWater place={place} />
-          {place.lat != null && (
-            <section>
-              <h2>{t.whereYoullBe}</h2>
-              <p className="muted">{tr(place.where)}</p>
-              <AreaMap lat={place.lat} lng={place.lng} label={t.whereYoullBe} />
-              <p className="muted">{t.approxLocation}</p>
-            </section>
-          )}
-          <PlaceReviews place={place} />
+          <div id="reviews"><PlaceReviews place={place} /></div>
           <section>
             <h2>{t.howTitle}</h2>
             <ol className="steps">{t.how.map((step) => <li key={step}>{step}</li>)}</ol>
           </section>
         </div>
 
+        <div className="place-side">
         <aside className="reserve-card">
           <p><span className="big"><Price amount={place.price} rate={rate} strong /></span> {t.night}</p>
           {quote && !quote.error && (
@@ -113,7 +106,12 @@ export default function Place({ place }) {
           <ReportListing placeId={place.id} />
           <ContactHost placeId={place.id} />
         </aside>
+        <ReviewsBox place={place} />
+        <LocationBox place={place} meta={meta} />
+        </div>
       </div>
+
+      <NearbyPlaces place={place} meta={meta} dates={dates} />
 
       <div className="reserve-bar">
         {quote && !quote.error
