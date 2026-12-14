@@ -44,6 +44,22 @@ function filter(places, p) {
     (p.day_use !== '1' || x.day_use_price))
 }
 
+/** Like the server: each night at its price (Friday and Saturday at the weekend price). */
+function withTotals(places, p) {
+  if (!p.check_in || !p.check_out) return places
+  const start = new Date(`${p.check_in}T00:00:00`)
+  const nights = Math.round((new Date(`${p.check_out}T00:00:00`) - start) / 86400000)
+  if (nights < 1) return places
+  return places.filter((x) => !x.min_nights || nights >= x.min_nights).map((x) => {
+    let total = 0
+    for (let i = 0; i < nights; i++) {
+      const day = new Date(start.getTime() + i * 86400000).getDay()
+      total += (day === 5 || day === 6) && x.weekend_price ? x.weekend_price : x.price
+    }
+    return { ...x, stay_total: total, stay_nights: nights }
+  })
+}
+
 const fail = (code) => {
   throw new Error(code)
 }
@@ -74,11 +90,11 @@ export async function demoRequest(path, options = {}) {
   if (method !== 'GET') fail('demo_only')
 
   if (route === '/meta') return meta
-  if (route === '/places') return filter(places, params)
+  if (route === '/places') return withTotals(filter(places, params), params)
   if (route === '/search') {
     const f = understand(params.q ?? '', meta)
     const found = filter(places, { ...params, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), amenities: [params.amenities, ...f.amenities].filter(Boolean).join(',') })
-    return { service: 'stays', source: 'rules', filters: f, places: found }
+    return { service: 'stays', source: 'rules', filters: f, places: withTotals(found, params) }
   }
   const one = route.match(/^\/places\/([^/]+)$/)
   if (one) return places.find((x) => x.id === decodeURIComponent(one[1])) ?? fail('place_not_found')

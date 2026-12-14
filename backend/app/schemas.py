@@ -61,6 +61,9 @@ class PlaceOut(BaseModel):
     day_use_price: int | None = None
     day_start: str | None = None
     day_end: str | None = None
+    # Only filled in for searches with dates: the price of the whole stay.
+    stay_total: float | None = None
+    stay_nights: int | None = None
     rating: float | None = None
     review_count: int = 0
 

@@ -57,7 +57,7 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
       for (const [city, group] of groups) {
         const lat = group.reduce((sum, p) => sum + p.lat, 0) / group.length
         const lng = group.reduce((sum, p) => sum + p.lng, 0) / group.length
-        const from = Math.min(...group.map((p) => Number(p.price)))
+        const from = Math.min(...group.map((p) => Number(p.stay_total ?? p.price)))
         const html = document.createElement('span')
         // Follow the page's reading direction; keep the price left to right (\u2066...\u2069).
         html.dir = document.documentElement.dir || 'ltr'
@@ -72,7 +72,7 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
 
     for (const p of located) {
       const html = document.createElement('span')
-      html.textContent = `$${Math.round(Number(p.price))}`
+      html.textContent = `$${Math.round(Number(p.stay_total ?? p.price))}`
       const icon = L.divIcon({ className: `price-pin${p.id === activeId ? ' active' : ''}`, html, iconSize: null })
       const marker = L.marker([p.lat, p.lng], { icon, keyboard: true }).addTo(layer.current)
       marker.bindPopup(() => popup(p), { closeButton: false, offset: [0, -8], className: 'preview-popup', minWidth: 220, maxWidth: 240 })

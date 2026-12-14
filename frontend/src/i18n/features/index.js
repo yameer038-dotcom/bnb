@@ -14,5 +14,6 @@ import syriaDetails from './syria-details.js'
 import searchRedesign from './search-redesign.js'
 import assistant from './assistant.js'
 import demo from './demo.js'
+import totals from './totals.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals]

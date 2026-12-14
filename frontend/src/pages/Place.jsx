@@ -1,4 +1,8 @@
-import { useLang } from '../i18n/index.js'
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { money, useLang } from '../i18n/index.js'
+import { hashParams, stayQuery } from '../stayDates.js'
+import { nightsText } from '../components/PlaceCard.jsx'
 import DayUseTag from '../components/DayUseTag.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import ReportListing from '../components/ReportListing.jsx'
@@ -18,7 +22,19 @@ export default function Place({ place }) {
   useDataSaver() // redraw with the right photo size when data saver changes
   const area = place.photos.length ? [] : areaPhotosFor(place, 5)
   const extra = area.length ? area.slice(1).map((p) => p.url) : place.photos.slice(1, 5)
-  const bookHref = `#/book/${place.id}`
+  const dates = hashParams()
+  const bookHref = `#/book/${place.id}${stayQuery(dates)}`
+  // With dates from search, the exact total for them, as the booking will charge.
+  const [quote, setQuote] = useState(null)
+  useEffect(() => {
+    setQuote(null)
+    if (!dates.check_in || !dates.check_out) return
+    let stale = false
+    api.quote({ place_id: place.id, check_in: dates.check_in, check_out: dates.check_out, guests: Number(dates.guests) || 1, kind: 'night' })
+      .then((q) => !stale && setQuote(q))
+      .catch((e) => !stale && setQuote({ error: e.message }))
+    return () => { stale = true }
+  }, [place.id, dates.check_in, dates.check_out, dates.guests])
   const rate = useRate()
 
   return (
@@ -85,6 +101,11 @@ export default function Place({ place }) {
 
         <aside className="reserve-card">
           <p><span className="big"><Price amount={place.price} rate={rate} strong /></span> {t.night}</p>
+          {quote && !quote.error && (
+            <p className="stay-total"><span>{t.totals.totalFor.replace('{nights}', nightsText(t, quote.nights))}</span> <strong>{money(quote.total)}</strong></p>
+          )}
+          {quote?.error && <p className="note">{t.totals.notFree}</p>}
+          {!dates.check_in && <p className="muted">{t.totals.pickDates}</p>}
           <DayUseTag place={place} />
           <a className="button" href={bookHref}>{t.reserve}</a>
           <p className="muted">{t.feeNote}</p>
@@ -95,7 +116,9 @@ export default function Place({ place }) {
       </div>
 
       <div className="reserve-bar">
-        <span><Price amount={place.price} rate={rate} strong /> {t.night}</span>
+        {quote && !quote.error
+          ? <span><strong>{money(quote.total)}</strong> {t.totals.total} · {nightsText(t, quote.nights)}</span>
+          : <span><Price amount={place.price} rate={rate} strong /> {t.night}</span>}
         <a className="button" href={bookHref}>{t.reserve}</a>
       </div>
     </article>

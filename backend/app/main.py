@@ -110,6 +110,32 @@ def someone_else(request: BookingRequest) -> tuple[str | None, str | None]:
     return name, phone
 
 
+def with_totals(db: Session, places: list[Place], params: dict) -> list[Place]:
+    """For searches with dates: add each place's price for the whole stay, computed
+    exactly like a booking. Places that can't be booked for those dates are left out."""
+    check_in, check_out = params.get("check_in"), params.get("check_out")
+    if not (check_in and check_out):
+        return places
+    try:
+        start, end = date.fromisoformat(check_in), date.fromisoformat(check_out)
+    except ValueError:
+        raise HTTPException(400, "bad_dates")
+    if start < date.today():
+        raise HTTPException(400, "past_date")
+    if end <= start:
+        raise HTTPException(400, "bad_dates")
+    guests = int(params["guests"]) if params.get("guests", "").isdigit() else 1
+    priced = []
+    for place in places:
+        try:
+            quote = make_quote(db, Stay(place_id=place.id, check_in=start, check_out=end, guests=max(guests, 1)))
+        except HTTPException:
+            continue
+        place.stay_total, place.stay_nights = quote.total, quote.nights
+        priced.append(place)
+    return priced
+
+
 def public(table: dict) -> dict:
     return {key: {f: v for f, v in row.items() if f != "aliases"} for key, row in table.items()}
 
@@ -137,7 +163,7 @@ def places(request: Request, type: str | None = None, city: str | None = None, q
     if city:
         query = query.where(Place.city == city)
     params = dict(request.query_params)
-    return apply_list(list(db.scalars(apply_query(query, params))), params)
+    return with_totals(db, apply_list(list(db.scalars(apply_query(query, params))), params), params)
 
 
 @app.get("/api/search")
@@ -169,7 +195,8 @@ def search(request: Request, q: str, db: Session = Depends(get_db)):
         return sum(w in text for w in words)
     # "Cheap" means lowest price first; otherwise the best text matches first.
     cheap = "cheap" in words
-    found.sort(key=lambda p: (-matches(p), p.price if cheap else 0))
+    found = with_totals(db, found, params)
+    found.sort(key=lambda p: (-matches(p), getattr(p, "stay_total", p.price) if cheap else 0))
     return {
         "service": "stays",
         "source": result.source,

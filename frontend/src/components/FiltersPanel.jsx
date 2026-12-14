@@ -3,6 +3,7 @@ import { money, useLang } from '../i18n/index.js'
 import { AMENITIES, NO_FILTERS } from '../search.js'
 import { amenityIcons } from './Icons.jsx'
 import { GuestStepper } from './SearchBar.jsx'
+import { nextDay, today } from '../stayDates.js'
 
 const PRICE_TOP = 300  // the slider's last step means "any price"
 
@@ -14,8 +15,8 @@ const PRICE_TOP = 300  // the slider's last step means "any price"
 export default function FiltersPanel({ meta, search, onClose }) {
   const { t, tr } = useLang()
   const [draft, setDraft] = useState(() => {
-    const { guests, max_price, amenities, families, power24, day_use } = search.filters
-    return { guests, max_price, amenities, families, power24, day_use, category: search.category }
+    const { guests, max_price, amenities, families, power24, day_use, check_in, check_out } = search.filters
+    return { guests, max_price, amenities, families, power24, day_use, check_in, check_out, category: search.category }
   })
   const panel = useRef(null)
   const set = (changes) => setDraft((d) => ({ ...d, ...changes }))
@@ -56,6 +57,19 @@ export default function FiltersPanel({ meta, search, onClose }) {
               ))}
             </div>
           </fieldset>
+          <fieldset className="phone-only filters-dates">
+            <legend>{t.totals.dates}</legend>
+            <div className="two">
+              <label>{t.checkIn}
+                <input type="date" className="field" min={today()} value={draft.check_in}
+                  onChange={(e) => set({ check_in: e.target.value, check_out: draft.check_out > e.target.value ? draft.check_out : '' })} />
+              </label>
+              <label>{t.checkOut}
+                <input type="date" className="field" min={draft.check_in ? nextDay(draft.check_in) : today()} value={draft.check_out}
+                  onChange={(e) => set({ check_out: e.target.value })} />
+              </label>
+            </div>
+          </fieldset>
           <label className="filters-price">
             <span className="between"><strong>{t.searchUi.maxPrice}</strong><span>{draft.max_price ? money(draft.max_price) : t.searchUi.anyPrice}</span></span>
             <input type="range" min="10" max={PRICE_TOP} step="5" value={price} onChange={(e) => set({ max_price: Number(e.target.value) >= PRICE_TOP ? 0 : Number(e.target.value) })} />
@@ -90,7 +104,7 @@ export default function FiltersPanel({ meta, search, onClose }) {
           </fieldset>
         </div>
         <div className="filters-foot">
-          <button type="button" className="link" onClick={() => setDraft((d) => ({ ...NO_FILTERS, category: d.category }))}>{t.searchUi.clearAll}</button>
+          <button type="button" className="link" onClick={() => setDraft((d) => ({ ...NO_FILTERS, check_in: '', check_out: '', category: d.category }))}>{t.searchUi.clearAll}</button>
           <button type="button" className="button" onClick={apply}>{t.searchUi.showStays}</button>
         </div>
       </div>

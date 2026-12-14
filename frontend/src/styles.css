@@ -464,3 +464,12 @@ main:has(.home) { max-width: 1440px; }
 
 /* View-only demo */
 .demo-banner { margin: 0; padding: 8px 20px; background: #1d2420; color: #fff; text-align: center; font-size: 14px; }
+
+/* Total price upfront */
+.topsearch-dates { display: flex; flex-direction: column; gap: 10px; min-width: 240px; }
+.topsearch-dates label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.card-nightly { font-size: 13px; }
+.stay-total { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 0; border-top: 1px solid #ebe6dc; border-bottom: 1px solid #ebe6dc; }
+.stay-total strong { font-size: 18px; }
+.topsearch-when { flex: 1.5 1 0; }
+.topsearch { max-width: 700px; }

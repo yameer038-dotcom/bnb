@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n/index.js'
 import { MAX_GUESTS } from '../search.js'
 import { SearchIcon } from './Icons.jsx'
+import { datesText, nextDay, today } from '../stayDates.js'
 
 export const guestsText = (t, n) => (n === 1 ? t.searchUi.guestOne : t.searchUi.guestCount.replace('{n}', n))
 
@@ -26,9 +27,11 @@ function useDismiss(open, close) {
     const onKey = (e) => e.key === 'Escape' && close()
     document.addEventListener('pointerdown', onClick)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('hashchange', close)  // going to another page closes it
     return () => {
       document.removeEventListener('pointerdown', onClick)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('hashchange', close)
     }
   }, [open])
   return box
@@ -36,7 +39,7 @@ function useDismiss(open, close) {
 
 /** The header's one search bar: Where (quick and smart search), Type and Guests. */
 export default function SearchBar({ meta, search }) {
-  const { t, tr } = useLang()
+  const { t, tr, lang } = useLang()
   const [open, setOpen] = useState('')
   const box = useDismiss(Boolean(open), () => setOpen(''))
   const { filters, update } = search
@@ -61,6 +64,28 @@ export default function SearchBar({ meta, search }) {
             {types.map(([key, label]) => (
               <button type="button" key={key} className="menu-option" aria-pressed={filters.type === key} onClick={() => { search.pickCategory(key); setOpen('') }}>{label}</button>
             ))}
+          </div>
+        )}
+      </div>
+      <span className="topsearch-divider" aria-hidden="true" />
+      <div className="topsearch-part topsearch-when">
+        <button type="button" className="topsearch-button" aria-expanded={open === 'dates'} aria-haspopup="true" onClick={() => toggle('dates')}>
+          <span className="topsearch-label">{t.totals.dates}</span>
+          <span className={filters.check_in && filters.check_out ? '' : 'muted'}>
+            {filters.check_in && filters.check_out ? <bdi>{datesText(filters.check_in, filters.check_out, lang)}</bdi> : t.totals.addDates}
+          </span>
+        </button>
+        {open === 'dates' && (
+          <div className="topsearch-menu topsearch-dates" role="group" aria-label={t.totals.dates}>
+            <label>{t.checkIn}
+              <input type="date" className="field" min={today()} value={filters.check_in}
+                onChange={(e) => update({ check_in: e.target.value, check_out: filters.check_out && filters.check_out > e.target.value ? filters.check_out : '' })} />
+            </label>
+            <label>{t.checkOut}
+              <input type="date" className="field" min={filters.check_in ? nextDay(filters.check_in) : today()} value={filters.check_out}
+                onChange={(e) => update({ check_out: e.target.value })} />
+            </label>
+            {(filters.check_in || filters.check_out) && <button type="button" className="link" onClick={() => update({ check_in: '', check_out: '' })}>{t.totals.clearDates}</button>}
           </div>
         )}
       </div>

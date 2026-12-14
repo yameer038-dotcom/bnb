@@ -5,6 +5,7 @@ import { panelCount } from '../search.js'
 import { CityScene } from '../components/Art.jsx'
 import FiltersPanel from '../components/FiltersPanel.jsx'
 import PlaceCard from '../components/PlaceCard.jsx'
+import { datesText } from '../stayDates.js'
 import { guestsText } from '../components/SearchBar.jsx'
 import { SunIcon, categoryIcons } from '../components/Icons.jsx'
 import { PriceMap } from '../components/MapView.jsx'
@@ -71,7 +72,7 @@ function useSheet() {
 }
 
 export default function Home({ meta, search }) {
-  const { t, tr } = useLang()
+  const { t, tr, lang } = useLang()
   const { filters, smart, city, places: shown } = search
   const [followMap, setFollowMap] = useState(true)
   const [bounds, setBounds] = useState(null)
@@ -118,7 +119,7 @@ export default function Home({ meta, search }) {
     body.append(
       el('strong', null, tr(p.name)),
       el('span', 'muted', `${tr(p.where)} · ${guestsText(t, p.max_guests)}`),
-      el('span', 'map-preview-price', `${money(p.price)} ${t.night}`),
+      el('span', 'map-preview-price', p.stay_total != null ? `${money(p.stay_total)} ${t.totals.total}` : `${money(p.price)} ${t.night}`),
     )
     link.append(body)
     return link
@@ -167,7 +168,7 @@ export default function Home({ meta, search }) {
       <form className="phone-search" role="search" onSubmit={search.submit}>
         <label>
           <input type="search" value={search.text} placeholder={t.searchUi.where} aria-label={t.searchLabel} onChange={(e) => search.onText(e.target.value)} />
-          <span className="muted">{typeName} · {filters.guests ? guestsText(t, filters.guests) : t.searchUi.addGuests}</span>
+          <span className="muted">{typeName} · {filters.check_in && filters.check_out ? <bdi>{datesText(filters.check_in, filters.check_out, lang)}</bdi> : t.totals.addDates} · {filters.guests ? guestsText(t, filters.guests) : t.searchUi.addGuests}</span>
         </label>
         {filtersButton('round-button phone-filters')}
       </form>
@@ -213,7 +214,7 @@ export default function Home({ meta, search }) {
             {shown?.length === 0 && smart?.service !== 'other' && <p className="note">{t.none}</p>}
             <div className="grid">
               {visible?.map((p) => (
-                <PlaceCard key={p.id} place={p} meta={meta} active={activeId === p.id} onActive={setHoverId} />
+                <PlaceCard key={p.id} place={p} meta={meta} active={activeId === p.id} onActive={setHoverId} dates={filters} />
               ))}
             </div>
           </div>

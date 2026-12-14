@@ -11,7 +11,7 @@ export const MAX_GUESTS = 16
 export const NO_FILTERS = {
   guests: 0, max_price: 0, amenities: [], families: false, power24: false, day_use: false,
 }
-const START = { q: '', type: '', solar: false, smart: null, ...NO_FILTERS }
+const START = { q: '', type: '', solar: false, smart: null, check_in: '', check_out: '', ...NO_FILTERS }
 
 /** The query parameters /api/places and /api/search understand (see docs/FEATURES.md). */
 export function queryParams(f) {
@@ -25,6 +25,9 @@ export function queryParams(f) {
     families: f.families ? '1' : '',
     power24: f.power24 ? '1' : '',
     day_use: f.day_use ? '1' : '',
+    // With both dates, results show the price of the whole stay.
+    check_in: f.check_in && f.check_out ? f.check_in : '',
+    check_out: f.check_in && f.check_out ? f.check_out : '',
   }
   return Object.fromEntries(Object.entries(params).filter(([, v]) => v))
 }
