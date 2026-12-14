@@ -1,0 +1,143 @@
+"""The trip builder: a whole trip written in plain words, turned into ordered steps.
+
+"Tartus, a chalet for 2 days, then a car to Aleppo, an old house there for 3 days,
+then a car to Damascus airport" becomes legs:
+  stay tartus 2 nights (chalet) -> ride tartus to aleppo -> stay aleppo 3 nights (house)
+  -> ride aleppo to airport_damascus
+Any number of cities. The browser works out each leg's dates from the start date and
+shows the choices for one leg at a time (frontend/src/tripSchedule.js); every price
+and booking still goes through each service's own quote.
+
+POST /api/trip-builder/parse reads the words with the AI (Gemini or Claude). The
+assistant's plan_trip tool uses the same legs (LEG_SCHEMA, clean_legs).
+"""
+
+import logging
+from datetime import date
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from ..data import CITIES, TYPES
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/trip-builder", tags=["trip builder"])
+
+AIRPORTS = ["airport_damascus", "airport_aleppo", "airport_latakia"]
+POINTS = list(CITIES) + AIRPORTS
+MAX_LEGS = 40
+KINDS = ["stay", "ride", "car", "guide"]
+
+
+def _maybe(schema: dict) -> dict:
+    return {"anyOf": [schema, {"type": "null"}]}
+
+
+LEG_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "kind": {"type": "string", "enum": KINDS,
+                 "description": "stay: a place to sleep in a city. ride: a driver takes them from one place to another. "
+                                "car: they rent a car to drive themselves (or with a driver) for some days. guide: a tourist guide for a day."},
+        "city": _maybe({"type": "string", "enum": list(CITIES)}),
+        "nights": _maybe({"type": "integer", "description": "stay: nights. '2 days' there means 2 nights."}),
+        "stay_type": _maybe({"type": "string", "enum": list(TYPES)}),
+        "from_place": _maybe({"type": "string", "enum": POINTS}),
+        "to_place": _maybe({"type": "string", "enum": POINTS}),
+        "days": _maybe({"type": "integer"}),
+        "with_driver": _maybe({"type": "boolean"}),
+        "length": _maybe({"type": "string", "enum": ["half", "full"]}),
+    },
+    "required": ["kind", "city", "nights", "stay_type", "from_place", "to_place", "days", "with_driver", "length"],
+    "additionalProperties": False,
+}
+
+TRIP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "start_date": _maybe({"type": "string", "format": "date"}),
+        "travellers": _maybe({"type": "integer"}),
+        "legs": {"type": "array", "items": LEG_SCHEMA},
+    },
+    "required": ["start_date", "travellers", "legs"],
+    "additionalProperties": False,
+}
+
+RULES = """Turn a traveller's trip in Syria into ordered legs, in the order they happen.
+
+- stay: a place to sleep in a city for some nights ("2 days in Tartus" = 2 nights). stay_type when they say it:
+  chalet, house (an old or Arabic house, بيت عربي), farm (مزرعة), sea (by the sea). Default nights: 2.
+- ride: "a car to take me to X", a taxi, a driver, a transfer, "وصلني". from_place is where they are (the city of the
+  stay before, or an airport they arrive at); to_place is where they go. Airports: airport_damascus, airport_aleppo, airport_latakia.
+  "Damascus airport" / "مطار دمشق" = airport_damascus. A trip that starts with "I land in Damascus" starts with a ride from airport_damascus.
+- car: they rent a car to drive (or "a car with a driver for N days") in a city: city, days, with_driver.
+- guide: a tourist guide in a city: city, length (half or full day).
+- Leave out anything not asked for. Don't add rides they didn't ask for.
+- start_date only when they give one; work out relative dates ("next Friday", "الجمعة الجاية") from today's date.
+- travellers when they say how many people.
+- Understand Arabic dialects, Arabizi, English slang, French and German. Cities: Damascus (الشام, دمشق), Aleppo (حلب),
+  Homs, Hama, Latakia (اللاذقية), Tartus (طرطوس), Palmyra (تدمر); nearby places map to the nearest of these."""
+
+
+class Parse(BaseModel):
+    message: str = Field(min_length=3, max_length=2000)
+
+
+def clean_legs(legs: list[dict]) -> list[dict]:
+    """Keep only well-formed legs, with sensible numbers, and fill the ride ends that are clear from the order."""
+    out = []
+    for leg in (legs or [])[:MAX_LEGS]:
+        kind = leg.get("kind")
+        if kind == "stay" and leg.get("city") in CITIES:
+            out.append({"kind": "stay", "city": leg["city"], "nights": max(1, min(int(leg.get("nights") or 2), 30)),
+                        "stay_type": leg.get("stay_type") if leg.get("stay_type") in TYPES else None})
+        elif kind == "ride":
+            out.append({"kind": "ride", "from_place": leg.get("from_place") if leg.get("from_place") in POINTS else None,
+                        "to_place": leg.get("to_place") if leg.get("to_place") in POINTS else None})
+        elif kind == "car" and leg.get("city") in CITIES:
+            out.append({"kind": "car", "city": leg["city"], "days": max(1, min(int(leg.get("days") or 1), 60)),
+                        "with_driver": bool(leg.get("with_driver"))})
+        elif kind == "guide" and leg.get("city") in CITIES:
+            out.append({"kind": "guide", "city": leg["city"], "length": "half" if leg.get("length") == "half" else "full"})
+    # A ride without a start begins where the trip is; without an end, it goes to the next stay.
+    for i, leg in enumerate(out):
+        if leg["kind"] != "ride":
+            continue
+        if not leg["from_place"]:
+            before = [x for x in out[:i] if x["kind"] in ("stay", "car", "guide")]
+            leg["from_place"] = before[-1]["city"] if before else None
+        if not leg["to_place"]:
+            after = [x for x in out[i + 1:] if x["kind"] == "stay"]
+            leg["to_place"] = after[0]["city"] if after else None
+    return [leg for leg in out if leg["kind"] != "ride" or (leg["from_place"] and leg["to_place"] and leg["from_place"] != leg["to_place"])]
+
+
+def clean_trip(data: dict) -> dict:
+    start = data.get("start_date")
+    try:
+        start = date.fromisoformat(start).isoformat() if start and date.fromisoformat(start) >= date.today() else None
+    except ValueError:
+        start = None
+    travellers = data.get("travellers")
+    return {"start_date": start, "travellers": max(1, min(int(travellers), 30)) if travellers else None,
+            "legs": clean_legs(data.get("legs") or [])}
+
+
+def ask_model(text: str) -> dict:
+    """Tests replace this."""
+    from ..ai_json import ask_json
+
+    today = date.today()
+    return ask_json(RULES, f"[Today is {today.isoformat()} ({today.strftime('%A')})]\n{text}", TRIP_SCHEMA)
+
+
+@router.post("/parse")
+def parse(body: Parse):
+    try:
+        trip = clean_trip(ask_model(body.message))
+    except Exception as error:  # no AI, the network, a bad answer: the person builds the trip by hand
+        log.warning("trip parse failed: %s", error)
+        raise HTTPException(503, "ai_unavailable")
+    if not trip["legs"]:
+        raise HTTPException(422, "trip_not_understood")
+    return trip

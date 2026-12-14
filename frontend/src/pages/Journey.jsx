@@ -1,0 +1,544 @@
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { api, send } from '../api.js'
+import { money, useLang } from '../i18n/index.js'
+import { servicesApi } from '../servicesApi.js'
+import { today } from '../stayDates.js'
+import { fill } from '../talkApi.js'
+import { addDays, routePoints, schedule } from '../tripSchedule.js'
+import PlaceCard from '../components/PlaceCard.jsx'
+import CarCard from '../components/CarCard.jsx'
+import { useTiles } from '../components/MapView.jsx'
+import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
+import { ServiceIcon } from '../components/ServiceIcons.jsx'
+
+// #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
+// legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
+// for its dates; then a review sends every request at once; then a goodbye.
+// The trip is kept in the browser, so it survives a look at a place and a reload.
+
+const KEY = 'journey'
+const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide' }
+const AIRPORT_SPOTS = { airport_damascus: [33.411, 36.516], airport_aleppo: [36.181, 37.224], airport_latakia: [35.401, 35.949] }
+
+export const emptyJourney = () => ({ text: '', start: addDays(today(), 7), travellers: 2, legs: [], picks: {}, step: 'plan', times: {}, results: {} })
+
+function loadJourney() {
+  try {
+    return { ...emptyJourney(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return emptyJourney()
+  }
+}
+
+/** Used by the assistant: hand a laid-out trip to the builder and open it. */
+export function openJourney(trip) {
+  const journey = { ...emptyJourney(), legs: trip.legs, travellers: trip.travellers ?? 2, start: trip.start_date ?? addDays(today(), 7) }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(journey))
+  } catch {
+    // Not saved: the page starts empty.
+  }
+  window.location.hash = '#/journey'
+}
+
+function point(meta, key) {
+  if (AIRPORT_SPOTS[key]) return AIRPORT_SPOTS[key]
+  return meta?.cities?.[key]?.centre ?? null
+}
+
+function distanceKm(a, b) {
+  const rad = (x) => (x * Math.PI) / 180
+  const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2
+  return 6371 * 2 * Math.asin(Math.sqrt(h)) * 1.25
+}
+
+/** The route across Syria: numbered stops joined by a dashed line. */
+function RouteMap({ meta, legs, done = 0 }) {
+  const name = usePointName(meta)
+  const { arrow } = useLang()
+  const element = useRef(null)
+  const map = useRef(null)
+  const stops = routePoints(legs).map((key) => [key, point(meta, key)]).filter(([, p]) => p)
+  const key = stops.map(([k]) => k).join('>')
+
+  // Made before the tiles are added (effects run in order).
+  useEffect(() => {
+    if (!element.current) return
+    map.current = L.map(element.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false })
+    return () => { map.current.remove(); map.current = null }
+  }, [])
+  const tilesButton = useTiles(map, key)
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    const layer = L.layerGroup().addTo(m)
+    const line = stops.map(([, p]) => p)
+    if (line.length > 1) {
+      L.polyline(line, { color: '#1f3a2e', weight: 6, opacity: 0.18 }).addTo(layer)
+      L.polyline(line, { color: '#2f6b4f', weight: 3, dashArray: '8 8', className: 'route-dash' }).addTo(layer)
+    }
+    stops.forEach(([k, p], i) => {
+      const icon = L.divIcon({ className: 'route-stop-wrap', html: `<span class="route-stop${i < done ? ' done' : ''}">${i + 1}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] })
+      L.marker(p, { icon, title: name(k) }).addTo(layer).bindTooltip(name(k), { direction: 'top', offset: [0, -12] })
+    })
+    if (line.length) m.fitBounds(L.latLngBounds(line).pad(0.3), { maxZoom: 9 })
+    else m.setView([34.8, 38.0], 6)
+    return () => layer.remove()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- redraw when the route changes, not on every render
+  }, [key, done])
+  return (
+    <div className="route-map-wrap">
+      <div ref={element} className="route-map" role="img" aria-label={stops.map(([k]) => name(k)).join(` ${arrow} `)} />
+      {tilesButton}
+    </div>
+  )
+}
+
+/** The trip's legs as a list: icon, what, when. */
+function Timeline({ meta, legs, picks = {}, current, onJump }) {
+  const { t, tr, lang } = useLang()
+  const name = usePointName(meta)
+  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  return (
+    <ol className="timeline">
+      {legs.map((leg, i) => {
+        const pick = picks[i]
+        return (
+          <li key={i} className={`${pick ? 'picked' : ''}${current === i ? ' current' : ''}`}>
+            <span className="timeline-icon"><ServiceIcon name={ICONS[leg.kind]} size={18} /></span>
+            <button type="button" className="timeline-body" onClick={onJump ? () => onJump(i) : undefined} disabled={!onJump}>
+              <strong>{legTitle(t, leg, name)}</strong>
+              <span className="muted">{legWhen(t, leg, day)}</span>
+              {pick && <span className="timeline-pick">✓ <bdi>{tr(pick.item.title ?? pick.item.name)}</bdi> · {money(pick.price)}</span>}
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function legTitle(t, leg, name) {
+  if (leg.kind === 'stay') return fill(t.jr.stayIn, { city: name(leg.city) })
+  if (leg.kind === 'ride') return fill(t.jr.rideFromTo, { from: name(leg.from_place), to: name(leg.to_place) })
+  if (leg.kind === 'car') return fill(t.jr.carIn, { city: name(leg.city) })
+  return fill(t.jr.guideIn, { city: name(leg.city) })
+}
+
+function legWhen(t, leg, day) {
+  if (leg.kind === 'stay') return `${day(leg.check_in)} – ${day(leg.check_out)} · ${leg.nights === 1 ? t.jr.nightOne : fill(t.jr.nightsN, { n: leg.nights })}`
+  if (leg.kind === 'car') return `${day(leg.start)} – ${day(leg.end)}${leg.with_driver ? ` · ${t.svc.withDriverShort}` : ''}`
+  if (leg.kind === 'guide') return `${day(leg.date)} · ${leg.length === 'half' ? t.more.halfDay : t.more.fullDay}`
+  return day(leg.date)
+}
+
+/** One leg's editable fields on the plan screen. */
+function LegEditor({ meta, leg, onChange, onRemove }) {
+  const { t, tr } = useLang()
+  const name = usePointName(meta)
+  const set = (changes) => onChange({ ...leg, ...changes })
+  const cities = Object.keys(meta.cities)
+  const points = [...Object.keys(AIRPORT_SPOTS), ...cities]
+  const citySelect = (value, onSet, options = cities) => (
+    <select className="field" value={value ?? ''} onChange={(e) => onSet(e.target.value)}>
+      {options.map((k) => <option key={k} value={k}>{name(k)}</option>)}
+    </select>
+  )
+  return (
+    <div className="leg-editor">
+      <span className="timeline-icon"><ServiceIcon name={ICONS[leg.kind]} size={18} /></span>
+      <div className="leg-fields">
+        {leg.kind === 'stay' && (
+          <>
+            <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
+            <label>{t.jr.nights}<input className="field" type="number" min={1} max={30} value={leg.nights} onChange={(e) => set({ nights: Number(e.target.value) || 1 })} /></label>
+            <label>{t.jr.type}
+              <select className="field" value={leg.stay_type ?? ''} onChange={(e) => set({ stay_type: e.target.value || null })}>
+                <option value="">{t.jr.anyType}</option>
+                {Object.entries(meta.types).map(([k, row]) => <option key={k} value={k}>{tr(row.name)}</option>)}
+              </select>
+            </label>
+          </>
+        )}
+        {leg.kind === 'ride' && (
+          <>
+            <label>{t.more.from}{citySelect(leg.from_place, (from_place) => set({ from_place }), points)}</label>
+            <label>{t.more.to}{citySelect(leg.to_place, (to_place) => set({ to_place }), points)}</label>
+          </>
+        )}
+        {leg.kind === 'car' && (
+          <>
+            <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
+            <label>{t.jr.days}<input className="field" type="number" min={1} max={60} value={leg.days} onChange={(e) => set({ days: Number(e.target.value) || 1 })} /></label>
+            <label className="check"><input type="checkbox" checked={Boolean(leg.with_driver)} onChange={(e) => set({ with_driver: e.target.checked })} /> {t.svc.withDriverShort}</label>
+          </>
+        )}
+        {leg.kind === 'guide' && (
+          <>
+            <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
+            <label>{t.more.length}
+              <select className="field" value={leg.length} onChange={(e) => set({ length: e.target.value })}>
+                <option value="full">{t.more.fullDay}</option>
+                <option value="half">{t.more.halfDay}</option>
+              </select>
+            </label>
+          </>
+        )}
+      </div>
+      <button type="button" className="link danger" aria-label={t.jr.remove} title={t.jr.remove} onClick={onRemove}>✕</button>
+    </div>
+  )
+}
+
+/** The choices for one leg, from each service's own search, priced for the leg's dates. */
+function useChoices(leg, travellers, time) {
+  const [state, setState] = useState({ items: null, error: '', fallback: false })
+  const key = JSON.stringify([leg, travellers])
+  useEffect(() => {
+    let stale = false
+    setState({ items: null, error: '', fallback: false })
+    const done = (items, fallback = false) => !stale && setState({ items, error: '', fallback })
+    const failed = (e) => !stale && setState({ items: [], error: e.message, fallback: false })
+    if (leg.kind === 'stay') {
+      const params = { city: leg.city, check_in: leg.check_in, check_out: leg.check_out, guests: String(travellers) }
+      api.places(leg.stay_type ? { ...params, type: leg.stay_type } : params)
+        .then((list) => (list.length || !leg.stay_type ? done(rankStays(list)) : api.places(params).then((all) => done(rankStays(all), true))))
+        .catch(failed)
+    } else if (leg.kind === 'ride') {
+      servicesApi.drivers({ start: leg.from_place, end: leg.to_place, passengers: travellers }).then((list) => done(list.slice(0, 6))).catch(failed)
+    } else if (leg.kind === 'car') {
+      servicesApi.cars({ city: leg.city, start: leg.start, end: leg.end, with_driver: leg.with_driver ? '1' : '', seats: travellers, sort: 'total' })
+        .then((list) => done(list.slice(0, 6))).catch(failed)
+    } else {
+      servicesApi.guides({ city: leg.city, day: leg.date, people: travellers }).then((list) => done(list.slice(0, 6))).catch(failed)
+    }
+    return () => { stale = true }
+  }, [key])
+  return state
+}
+
+const rankStays = (list) => [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.stay_total - b.stay_total).slice(0, 6)
+
+function priceOf(leg, item) {
+  if (leg.kind === 'stay') return item.stay_total
+  if (leg.kind === 'ride') return item.ride_price
+  if (leg.kind === 'car') return item.rental_total
+  return leg.length === 'half' ? item.half_day_price : item.price
+}
+
+/** One step: the leg, its choices, and choosing moves on to the next step. */
+function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTime }) {
+  const { t } = useLang()
+  const name = usePointName(meta)
+  const leg = legs[index]
+  const { items, error, fallback } = useChoices(leg, journey.travellers)
+  const [flash, setFlash] = useState('')
+  const picked = journey.picks[index]
+  const total = legs.length
+  const titles = {
+    stay: fill(t.jr.chooseStay, { city: name(leg.city) }),
+    ride: fill(t.jr.chooseRide, { from: name(leg.from_place), to: name(leg.to_place) }),
+    car: fill(t.jr.chooseCar, { city: name(leg.city) }),
+    guide: fill(t.jr.chooseGuide, { city: name(leg.city) }),
+  }
+  const { lang: language } = useLang()
+  const day = (iso) => new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
+
+  function choose(item) {
+    setFlash(item.id)
+    setTimeout(() => onPick(index, { item, price: priceOf(leg, item) }), 650)
+  }
+
+  function card(item) {
+    const dates = { check_in: leg.check_in, check_out: leg.check_out, guests: journey.travellers }
+    if (leg.kind === 'stay') return <PlaceCard place={item} meta={meta} dates={dates} onActive={() => {}} />
+    if (leg.kind === 'car') return <CarCard car={item} />
+    if (leg.kind === 'guide') return <GuideCard guide={{ ...item, tour_price: priceOf(leg, item) }} />
+    return <DriverCard driver={item} />
+  }
+
+  return (
+    <div className="journey-layout">
+      <section className="journey-step">
+        <div className="step-progress" aria-label={fill(t.jr.stepOf, { n: index + 1, total })}>
+          {legs.map((_, i) => <span key={i} className={i < index || journey.picks[i] ? 'done' : i === index ? 'now' : ''} />)}
+        </div>
+        <p className="muted step-count">{fill(t.jr.stepOf, { n: index + 1, total })}</p>
+        <h1><ServiceIcon name={ICONS[leg.kind]} size={26} /> {titles[leg.kind]}</h1>
+        <p className="step-when">{legWhen(t, leg, day)} · {fill(t.more.passengersN, { n: journey.travellers })}</p>
+        {leg.kind === 'ride' && (
+          <label className="step-time">{t.jr.pickupTime}
+            <input className="field" type="time" value={journey.times[index] ?? '10:00'} onChange={(e) => onTime(index, e.target.value)} />
+          </label>
+        )}
+        {fallback && <p className="note">{t.jr.typeFallback}</p>}
+        {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+        {items === null && <p>{t.loading}</p>}
+        {items?.length === 0 && !error && <p className="note">{t.jr.nothing}</p>}
+        <div className="grid plan-choices">
+          {items?.map((item) => {
+            const on = picked?.item.id === item.id || flash === item.id
+            return (
+              <div key={item.id} className={`plan-choice${on ? ' on' : ''}${flash === item.id ? ' flash' : ''}`}>
+                {card(item)}
+                <button type="button" className={on ? 'button' : 'outline'} aria-pressed={on} onClick={() => choose(item)} disabled={Boolean(flash)}>
+                  {flash === item.id ? `✓ ${t.jr.added}` : on ? `✓ ${t.more.chosen}` : `${t.more.choose} · ${money(priceOf(leg, item))}`}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+        <div className="step-nav">
+          <button type="button" className="outline" onClick={onBack}>{t.jr.back}</button>
+          <button type="button" className="link" onClick={() => onSkip(index)}>{t.jr.skip}</button>
+        </div>
+      </section>
+      <aside className="journey-side">
+        <h2>{t.jr.soFar}</h2>
+        <RouteMap meta={meta} legs={legs} done={routePoints(legs.slice(0, index)).length} />
+        <Timeline meta={meta} legs={legs} picks={journey.picks} current={index} onJump={onJump} />
+      </aside>
+    </div>
+  )
+}
+
+/** The request each pick sends, to its own service. */
+function requestFor(leg, pick, journey, index, pay) {
+  const people = journey.travellers
+  const item = pick.item
+  if (leg.kind === 'stay') return () => api.book({ place_id: item.id, check_in: leg.check_in, check_out: leg.check_out, guests: people, kind: 'night', ...pay })
+  if (leg.kind === 'ride') {
+    return () => servicesApi.bookRide({ driver_id: item.id, date: leg.date, time: journey.times[index] ?? '10:00', start: leg.from_place, end: leg.to_place, passengers: people, ...pay })
+  }
+  if (leg.kind === 'car') return () => servicesApi.book({ car_id: item.id, start: leg.start, end: leg.end, with_driver: Boolean(leg.with_driver), delivery: 'pickup', ...pay })
+  return () => servicesApi.bookTour({ guide_id: item.id, date: leg.date, length: leg.length, people, city: leg.city, ...pay })
+}
+
+export default function Journey({ meta }) {
+  const { t, arrow } = useLang()
+  const [journey, setJourney] = useState(loadJourney)
+  const [reading, setReading] = useState(false)
+  const [note, setNote] = useState('')
+  const [method, setMethod] = useState('card')
+  const [tx, setTx] = useState('')
+  const [sending, setSending] = useState(false)
+  const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(journey))
+    } catch {
+      // Not saved.
+    }
+  }, [journey])
+  useEffect(() => { window.scrollTo(0, 0) }, [journey.step])
+
+  if (!meta) return <p>{t.loading}</p>
+  const { legs, end } = schedule(journey.legs, journey.start)
+
+  // Changing the plan clears picks made for other dates.
+  const setLegs = (next) => update({ legs: next, picks: {}, results: {} })
+  const setStart = (start) => update({ start, picks: {}, results: {} })
+
+  async function layOut() {
+    setReading(true)
+    setNote('')
+    try {
+      const trip = await send('POST', '/trip-builder/parse', { message: journey.text })
+      update({ legs: trip.legs, picks: {}, results: {}, ...(trip.travellers ? { travellers: trip.travellers } : {}), ...(trip.start_date ? { start: trip.start_date } : {}) })
+    } catch (e) {
+      setNote(e.message === 'trip_not_understood' ? t.jr.notUnderstood : t.jr.aiOff)
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const addLeg = (kind) => {
+    const last = [...journey.legs].reverse().find((l) => l.city || l.to_place)
+    const city = last?.city ?? (last?.to_place && !last.to_place.startsWith('airport_') ? last.to_place : 'damascus')
+    const fresh = {
+      stay: { kind: 'stay', city, nights: 2, stay_type: null },
+      ride: { kind: 'ride', from_place: city, to_place: Object.keys(meta.cities).find((c) => c !== city) },
+      car: { kind: 'car', city, days: 2, with_driver: false },
+      guide: { kind: 'guide', city, length: 'full' },
+    }[kind]
+    setLegs([...journey.legs, fresh])
+  }
+
+  const goStep = (step) => update({ step })
+  const next = (index) => goStep(index + 1 < legs.length ? index + 1 : 'review')
+
+  // ---- the plan ----
+  if (journey.step === 'plan' || !legs.length) {
+    const points = routePoints(legs).map((k) => point(meta, k)).filter(Boolean)
+    const km = Math.round(points.slice(1).reduce((sum, p, i) => sum + distanceKm(points[i], p), 0) / 10) * 10
+    return (
+      <section className="journey">
+        <h1>{t.jr.title}</h1>
+        <p className="muted">{t.jr.intro}</p>
+        <div className="journey-ask">
+          <textarea className="field" rows={3} dir="auto" maxLength={2000} aria-label={t.jr.describe} placeholder={t.jr.placeholder}
+            value={journey.text} onChange={(e) => update({ text: e.target.value })} />
+          <button type="button" className="button" disabled={reading || journey.text.trim().length < 3} onClick={layOut}>
+            {reading ? t.jr.reading : t.jr.layOut}
+          </button>
+        </div>
+        {note && <p className="note">{note}</p>}
+
+        <div className="journey-layout">
+          <section>
+            <div className="two journey-basics">
+              <label>{t.jr.start}<input className="field" type="date" min={today()} value={journey.start} onChange={(e) => setStart(e.target.value)} /></label>
+              <label>{t.jr.travellers}<input className="field" type="number" min={1} max={30} value={journey.travellers} onChange={(e) => update({ travellers: Number(e.target.value) || 1, picks: {} })} /></label>
+            </div>
+            <h2>{t.jr.yourTrip}{legs.length > 0 && <span className="muted"> · {fill(t.jr.stepsN, { n: legs.length })}</span>}</h2>
+            {journey.legs.map((leg, i) => (
+              <LegEditor key={i} meta={meta} leg={leg} onChange={(changed) => setLegs(journey.legs.map((l, j) => (j === i ? changed : l)))}
+                onRemove={() => setLegs(journey.legs.filter((_, j) => j !== i))} />
+            ))}
+            <div className="chips wrap journey-add">
+              {Object.entries(t.jr.add).map(([kind, label]) => <button type="button" key={kind} className="chip" onClick={() => addLeg(kind)}>{label}</button>)}
+            </div>
+            <button type="button" className="button journey-begin" disabled={!legs.length} onClick={() => goStep(0)}>{t.jr.begin} {arrow}</button>
+            <p><a href="#/plan">{t.jr.oneCity}</a></p>
+          </section>
+          <aside className="journey-side">
+            <RouteMap meta={meta} legs={legs} />
+            {km > 0 && <p className="muted route-km">{fill(t.jr.kmAcross, { km })}</p>}
+            <Timeline meta={meta} legs={legs} />
+          </aside>
+        </div>
+      </section>
+    )
+  }
+
+  // ---- one step at a time ----
+  if (typeof journey.step === 'number') {
+    const index = Math.min(journey.step, legs.length - 1)
+    return (
+      <Step key={`${index}:${JSON.stringify(legs[index])}`} meta={meta} journey={journey} legs={legs} index={index}
+        onPick={(i, pick) => { setJourney((j) => ({ ...j, picks: { ...j.picks, [i]: pick } })); next(i) }}
+        onSkip={(i) => { setJourney((j) => { const picks = { ...j.picks }; delete picks[i]; return { ...j, picks } }); next(i) }}
+        onBack={() => goStep(index > 0 ? index - 1 : 'plan')}
+        onJump={(i) => goStep(i)}
+        onTime={(i, time) => setJourney((j) => ({ ...j, times: { ...j.times, [i]: time } }))} />
+    )
+  }
+
+  const chosen = legs.map((leg, i) => [leg, journey.picks[i], i])
+  const total = chosen.reduce((sum, [, pick]) => sum + (pick?.price ?? 0), 0)
+  const payNow = chosen.reduce((sum, [, pick]) => sum + (pick ? Math.round(pick.price * 10) / 100 : 0), 0)
+  const toSend = chosen.filter(([, pick, i]) => pick && !journey.results[i]?.reference)
+
+  async function sendAll() {
+    setSending(true)
+    const pay = { pay_method: method, transaction_number: method === 'card' ? '' : tx }
+    for (const [leg, pick, i] of toSend) {
+      setJourney((j) => ({ ...j, results: { ...j.results, [i]: { sending: true } } }))
+      try {
+        const booking = await requestFor(leg, pick, journey, i, pay)()
+        setJourney((j) => ({ ...j, results: { ...j.results, [i]: { reference: booking.reference } } }))
+      } catch (e) {
+        setJourney((j) => ({ ...j, results: { ...j.results, [i]: { error: e.message } } }))
+      }
+    }
+    setSending(false)
+    setJourney((j) => (chosen.every(([, pick, i]) => !pick || j.results[i]?.reference) ? { ...j, step: 'done' } : j))
+  }
+
+  // ---- goodbye ----
+  if (journey.step === 'done') {
+    return (
+      <section className="journey journey-done">
+        <p className="done-mark" aria-hidden="true">✈</p>
+        <h1>{t.jr.doneTitle}</h1>
+        <p className="muted">{t.jr.doneIntro}</p>
+        <RouteMap meta={meta} legs={legs} done={99} />
+        <Timeline meta={meta} legs={legs} picks={journey.picks} />
+        <ul className="done-refs">
+          {chosen.filter(([, pick]) => pick).map(([leg, , i]) => (
+            <li key={i}><ServiceIcon name={ICONS[leg.kind]} size={16} /> <bdi>{journey.results[i]?.reference}</bdi></li>
+          ))}
+        </ul>
+        <div className="two">
+          <a className="button" href="#/bookings">{t.jr.seeBookings}</a>
+          <button type="button" className="outline" onClick={() => setJourney(emptyJourney())}>{t.jr.another}</button>
+        </div>
+      </section>
+    )
+  }
+
+  // ---- review and send ----
+  const failed = chosen.some(([, , i]) => journey.results[i]?.error)
+  return (
+    <div className="journey-layout journey">
+      <section>
+        <h1>{t.jr.review}</h1>
+        <p className="muted">{t.jr.reviewIntro}</p>
+        <ul className="trip-review">
+          {chosen.map(([leg, pick, i]) => {
+            const result = journey.results[i] ?? {}
+            return (
+              <li key={i} className={pick ? '' : 'skipped'}>
+                <span className="timeline-icon"><ServiceIcon name={ICONS[leg.kind]} size={18} /></span>
+                <span className="stack-tight">
+                  <ReviewLine meta={meta} leg={leg} pick={pick} />
+                  {result.reference && <span className="sent">✓ {t.jr.sent} · <bdi>{result.reference}</bdi></span>}
+                  {result.sending && <span className="muted">{t.jr.sending}</span>}
+                  {result.error && <span className="note error">{t.jr.failed}: {t.errors[result.error] ?? t.errors.server}</span>}
+                </span>
+                <span className="review-end">
+                  {pick ? <strong>{money(pick.price)}</strong> : <span className="muted">{t.jr.skipped}</span>}
+                  {!result.reference && <button type="button" className="link" onClick={() => goStep(i)}>{t.jr.change}</button>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <fieldset>
+          <legend><h2>{t.payWith}</h2></legend>
+          <div className="two">
+            {Object.entries(t.pays).map(([k, label]) => <button type="button" key={k} className="pay" aria-pressed={method === k} onClick={() => setMethod(k)}>{label}</button>)}
+          </div>
+        </fieldset>
+        {method !== 'card' && <label>{t.tx}<input className="field" inputMode="numeric" value={tx} onChange={(e) => setTx(e.target.value)} /></label>}
+        {failed && <p className="note error" role="alert">{t.jr.someFailed}</p>}
+        <div className="step-nav">
+          <button type="button" className="outline" onClick={() => goStep(legs.length - 1)}>{t.jr.back}</button>
+          <button type="button" className="button" disabled={sending || !toSend.length} onClick={sendAll}>
+            {sending ? t.jr.sending : fill(t.jr.sendAll, { n: toSend.length })}
+          </button>
+        </div>
+      </section>
+      <aside className="journey-side summary-card">
+        <RouteMap meta={meta} legs={legs} done={99} />
+        <dl className="car-lines">
+          <div className="between total"><dt>{t.jr.tripTotal}</dt><dd>{money(total)}</dd></div>
+          <div className="between"><dt>{t.jr.payNow}</dt><dd>{money(payNow)}</dd></div>
+        </dl>
+        <TripDates start={journey.start} end={end} />
+      </aside>
+    </div>
+  )
+}
+
+function ReviewLine({ meta, leg, pick }) {
+  const { t, tr, lang } = useLang()
+  const name = usePointName(meta)
+  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  return (
+    <>
+      <strong>{legTitle(t, leg, name)}</strong>
+      <span className="muted">{legWhen(t, leg, day)}</span>
+      {pick && <span><bdi>{tr(pick.item.title ?? pick.item.name)}</bdi></span>}
+    </>
+  )
+}
+
+function TripDates({ start, end }) {
+  const { lang } = useLang()
+  const day = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
+  return <p className="muted">{day(start)} – {day(end)}</p>
+}

@@ -7,10 +7,12 @@ A new database gets them by itself (see __init__.py). Names are made up. Prices 
 US dollars: per ride for drivers, per group for guides (full day / half day).
 """
 
+import math
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ...locations import approx_location
+from ...locations import CITY_CENTRES, approx_location
 from .demo_cars import PREFIX as CAR_PREFIX
 from .demo_cars import make_demo_cars
 from .models import ServiceBooking, ServiceListing
@@ -86,11 +88,37 @@ GUIDES = [
 ]
 
 
+# Where the airports are, for ride prices.
+AIRPORT_SPOTS = {"damascus": (33.411, 36.516), "aleppo": (36.181, 37.224), "latakia": (35.401, 35.949)}
+# Per vehicle: a starting price and a price per km on the road, in US dollars.
+RATES = {"sedan": (8, 0.30), "suv": (12, 0.38), "van": (15, 0.45), "minibus": (30, 0.90)}
+
+
+def road_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Roughly the road distance: the straight line plus a quarter for the roads' bends."""
+    lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h)) * 1.25
+
+
+def ride_price(vehicle: str, km: float) -> int:
+    base, per_km = RATES[vehicle]
+    return max(5, int(round((base + km * per_km) / 5) * 5))
+
+
+def _routes(city: str, vehicle: str) -> tuple[dict, dict]:
+    """Every example driver drives to every airport and every other city, priced by distance."""
+    home = CITY_CENTRES[city]
+    airports = {a: ride_price(vehicle, road_km(home, spot)) for a, spot in AIRPORT_SPOTS.items()}
+    cities = {c: ride_price(vehicle, road_km(home, spot)) for c, spot in CITY_CENTRES.items() if c != city}
+    return airports, cities
+
+
 def _driver_rows() -> list[dict]:
     rows = []
     for i, (name, arabic, company, city, vehicle, model, seats, langs, airports, cities, in_city) in enumerate(DRIVERS):
         driver_id = f"{DRIVER_PREFIX}{i + 1:03d}"
-        cities = {k: v for k, v in cities.items() if k in AREAS and k != city}
+        airports, cities = _routes(city, vehicle)  # the table's own routes are only a reminder of the usual ones
         lat, lng = approx_location(driver_id, city, AREAS[city])
         rows.append({
             "id": driver_id, "service": "transport", "position": 100 + i, "owner_id": None, "provider_name": company,
@@ -134,12 +162,15 @@ def make_demo_services() -> list[dict]:
 
 
 def add_demo_services(db: Session) -> int:
-    """Insert the examples that are not there yet. Returns how many."""
-    existing = set(db.scalars(select(ServiceListing.id)))
+    """Insert the examples that are not there yet, and bring older copies up to date. Returns how many were added."""
+    existing = {row.id: row for row in db.scalars(select(ServiceListing).where(ServiceListing.owner_id.is_(None)))}
+    taken = set(db.scalars(select(ServiceListing.id)))
     start = (db.scalar(select(func.max(ServiceListing.position))) or 0) + 1
     added = 0
     for row in make_demo_services():
-        if row["id"] not in existing:
+        if row["id"] in existing:
+            existing[row["id"]].attributes = row["attributes"]  # for example new routes and prices
+        elif row["id"] not in taken:
             db.add(ServiceListing(**{**row, "position": start + row["position"]}))
             added += 1
     db.commit()

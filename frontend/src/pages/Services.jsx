@@ -4,7 +4,7 @@ import { servicesApi } from '../servicesApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 
 // Where each live service opens.
-export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', trip_planner: '#/plan' }
+export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', trip_planner: '#/journey' }
 
 /** All services besides stays: live ones open, the others say "Coming soon". */
 export default function Services() {

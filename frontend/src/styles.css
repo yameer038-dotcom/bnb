@@ -632,3 +632,64 @@ bdi.wrap { white-space: normal; }
   .hosting-home .service-cards { grid-template-columns: 1fr; }
   .attention { flex-direction: column; align-items: stretch; }
 }
+
+/* The trip builder (#/journey). */
+.journey { max-width: 1180px; margin: 0 auto; }
+.journey-ask { display: flex; gap: 12px; align-items: flex-end; margin: 16px 0; }
+.journey-ask textarea { flex: 1; resize: vertical; border-radius: 18px; padding: 14px 16px; font-size: 16px; }
+.journey-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; margin-top: 16px; }
+.journey-side { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 12px; }
+.journey-side h2 { margin: 0; font-size: 18px; }
+.route-map-wrap { position: relative; }
+.route-map { height: 260px; border-radius: 18px; border: 1px solid #ddd5c4; background: var(--sky); overflow: hidden; }
+.route-dash { animation: route-dash 1.2s linear infinite; }
+@keyframes route-dash { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .route-dash { animation: none; } }
+.route-stop-wrap { background: none; border: 0; }
+.route-stop { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid var(--main); color: var(--deep); font-weight: 800; font-size: 13px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+.route-stop.done { background: var(--main); color: #fff; }
+.route-km { margin: 0; }
+.timeline { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.timeline li { position: relative; display: flex; gap: 12px; padding-bottom: 14px; }
+.timeline li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 15px; top: 32px; bottom: 0; border-inline-start: 2px dashed #d4cbb8; }
+.timeline-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sky); color: var(--deep); }
+.timeline li.picked .timeline-icon { background: var(--main); color: #fff; }
+.timeline li.current .timeline-icon { outline: 3px solid #e9a23b; }
+.timeline-body { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; text-align: start; color: inherit; font: inherit; cursor: pointer; }
+.timeline-body:disabled { cursor: default; }
+.timeline-pick { color: var(--deep); font-size: 14px; }
+.leg-editor { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd5c4; border-radius: 16px; }
+.leg-fields { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.journey-add { margin: 12px 0 20px; }
+.journey-begin { width: 100%; font-size: 17px; }
+.step-progress { display: flex; gap: 6px; }
+.step-progress span { flex: 1; height: 6px; border-radius: 3px; background: #e6dfd0; }
+.step-progress span.done { background: var(--main); }
+.step-progress span.now { background: #e9a23b; }
+.step-count { margin: 10px 0 0; }
+.journey-step h1 { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.step-when { font-size: 17px; font-weight: 600; color: var(--deep); }
+.step-time { max-width: 200px; }
+.step-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 12px; }
+.plan-choice.flash { animation: pop 0.6s ease; }
+@keyframes pop { 40% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .plan-choice.flash { animation: none; } }
+.trip-review { display: flex; flex-direction: column; gap: 10px; padding: 0; list-style: none; }
+.trip-review li { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid #ddd5c4; border-radius: 16px; }
+.trip-review li.skipped { opacity: 0.6; border-style: dashed; }
+.trip-review .stack-tight { flex: 1; }
+.review-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.trip-review .sent { color: var(--deep); font-weight: 700; }
+.journey-done { max-width: 640px; text-align: center; display: flex; flex-direction: column; gap: 16px; }
+.journey-done .timeline { text-align: start; }
+.done-mark { margin: 0; font-size: 56px; color: var(--main); }
+.done-refs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; list-style: none; }
+.done-refs li { padding: 4px 10px; border-radius: 12px; background: var(--sky); font-size: 13px; }
+.trip-card-steps { margin: 4px 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.trip-card-steps li svg { vertical-align: -3px; }
+@media (max-width: 900px) {
+  .journey-layout { grid-template-columns: 1fr; }
+  .journey-side { position: static; }
+  .journey-ask { flex-direction: column; align-items: stretch; }
+  .route-map { height: 200px; }
+}

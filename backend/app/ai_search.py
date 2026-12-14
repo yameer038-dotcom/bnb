@@ -197,16 +197,12 @@ def ask_gemini(text: str) -> dict:
 
     from . import gemini
 
-    response = gemini.client().models.generate_content(
-        model=gemini.model(),
-        contents=text,
-        config=types.GenerateContentConfig(
-            system_instruction=_system_prompt(),
-            response_mime_type="application/json",
-            response_json_schema=SCHEMA,
-            thinking_config=gemini.thinking(),
-        ),
-    )
+    response = gemini.generate(text, types.GenerateContentConfig(
+        system_instruction=_system_prompt(),
+        response_mime_type="application/json",
+        response_json_schema=SCHEMA,
+        thinking_config=gemini.thinking(),
+    ))
     return json.loads(response.text)
 
 

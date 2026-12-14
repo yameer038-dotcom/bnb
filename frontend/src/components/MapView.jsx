@@ -16,7 +16,7 @@ function newMap(element, options = {}) {
  * Adds the map tiles, unless data saver is on and the user has not asked for them.
  * Returns a "Show map tiles" button to put after the map, or null.
  */
-function useTiles(map, key = '') {
+export function useTiles(map, key = '') {
   const { t } = useLang()
   const [dataSaver] = useDataSaver()
   const [asked, setAsked] = useState(false)

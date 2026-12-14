@@ -2,13 +2,13 @@ import { money, useLang } from '../i18n/index.js'
 
 /** What a service booking includes, on request cards: for cars the driver and the delivery (with the stay's area). */
 export function ServiceDetails({ item }) {
-  const { t, tr } = useLang()
+  const { t, tr, arrow } = useLang()
   const d = item.details ?? {}
   if (item.service === 'transport') {
     const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
     return (
       <span className="service-details">
-        <bdi dir="ltr">{d.time}</bdi> · {point(d.start)} → {point(d.end)} · {t.more.passengersN.replace('{n}', d.passengers)}
+        <bdi dir="ltr">{d.time}</bdi> · {point(d.start)} {arrow} {point(d.end)} · {t.more.passengersN.replace('{n}', d.passengers)}
         {d.flight && <> · <bdi dir="ltr">{d.flight}</bdi></>}
       </span>
     )

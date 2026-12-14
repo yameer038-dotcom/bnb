@@ -34,7 +34,7 @@ function partsOf(plan) {
 
 /** #/plan: Book a trip. A stay, a car or rides, and a guide for one city and dates, with one total. */
 export default function TripPlanner({ meta }) {
-  const { t, tr, lang } = useLang()
+  const { t, tr, lang, arrow } = useLang()
   const m = t.more
   const name = usePointName(meta)
   const [form, setForm] = useState(readForm)
@@ -72,8 +72,8 @@ export default function TripPlanner({ meta }) {
 
   const titles = loaded ? {
     stay: m.stayPart, car: m.carPart,
-    arrive: `${m.arrivalPart}: ${name(`airport_${plan.airport}`)} → ${name(plan.city)}`,
-    depart: `${m.departurePart}: ${name(plan.city)} → ${name(`airport_${plan.airport}`)}`,
+    arrive: `${m.arrivalPart}: ${name(`airport_${plan.airport}`)} ${arrow} ${name(plan.city)}`,
+    depart: `${m.departurePart}: ${name(plan.city)} ${arrow} ${name(`airport_${plan.airport}`)}`,
     guide: plan.guide_day ? fill(m.guidePart, { date: day(plan.guide_day) }) : '',
   } : {}
   const asked = loaded ? { stay: true, car: Boolean(plan.car), arrive: plan.airport && !plan.car, depart: plan.airport && !plan.car, guide: Boolean(plan.guide) } : {}
@@ -89,7 +89,7 @@ export default function TripPlanner({ meta }) {
   return (
     <section className="cars-page trip-planner">
       <h1>{m.planTitle}</h1>
-      <p className="muted">{m.planIntro}</p>
+      <p className="muted">{m.planIntro} <a href="#/journey">{t.jr.title} {arrow}</a></p>
 
       <form className="car-search plan-form" onSubmit={(e) => e.preventDefault()}>
         <label>{m.where}

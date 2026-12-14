@@ -49,3 +49,25 @@ def provider() -> str | None:
     if has_key():
         return "gemini"
     return "anthropic" if has_anthropic_credentials() else None
+
+
+# Tried in turn when a model is busy (503) or over its per-minute limit (429).
+FALLBACK_MODELS = ("gemini-3.1-flash-lite",)
+BUSY = ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")
+
+
+def models() -> list[str]:
+    extra = os.environ.get("GEMINI_FALLBACKS")
+    fallbacks = [m.strip() for m in extra.split(",") if m.strip()] if extra is not None else list(FALLBACK_MODELS)
+    return list(dict.fromkeys([model(), *fallbacks]))
+
+
+def generate(contents, config):
+    """generate_content on the chosen model, then on the fallbacks while the model is busy."""
+    names = models()
+    for i, name in enumerate(names):
+        try:
+            return client().models.generate_content(model=name, contents=contents, config=config)
+        except Exception as error:
+            if i == len(names) - 1 or not any(mark in str(error) for mark in BUSY):
+                raise

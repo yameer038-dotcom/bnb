@@ -5,7 +5,9 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import CarCard from '../components/CarCard.jsx'
 import { daysText, rentalQuery } from '../components/CarParts.jsx'
 import { servicesApi } from '../servicesApi.js'
-import { ServiceListingCard } from '../components/ServiceParts.jsx'
+import { ServiceListingCard, usePointName } from '../components/ServiceParts.jsx'
+import { openJourney } from './Journey.jsx'
+import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
 
@@ -52,12 +54,33 @@ function CarBookingCard({ booking, cars }) {
   )
 }
 
+/** A whole trip the assistant laid out: its steps, and a button into the trip builder. */
+function TripCard({ trip, meta }) {
+  const { t, arrow } = useLang()
+  const name = usePointName(meta)
+  const icons = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide' }
+  const label = (leg) => {
+    if (leg.kind === 'ride') return `${name(leg.from_place)} ${arrow} ${name(leg.to_place)}`
+    if (leg.kind === 'stay') return `${name(leg.city)} · ${leg.nights === 1 ? t.jr.nightOne : t.jr.nightsN.replace('{n}', leg.nights)}`
+    return name(leg.city)
+  }
+  return (
+    <div className="assistant-booking trip-card">
+      <strong>{t.jr.tripReady}</strong>
+      <ol className="trip-card-steps">
+        {trip.legs.map((leg, i) => <li key={i}><ServiceIcon name={icons[leg.kind]} size={16} /> {label(leg)}</li>)}
+      </ol>
+      <button type="button" className="button" onClick={() => openJourney(trip)}>{t.jr.buildTrip} {arrow}</button>
+    </div>
+  )
+}
+
 /** A ride or a day with a guide, prepared by the assistant. */
 function DraftCard({ draft }) {
-  const { t, tr } = useLang()
+  const { t, tr, arrow } = useLang()
   const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
   const line = draft.service === 'transport'
-    ? `${draft.date} ${draft.time} · ${point(draft.start)} → ${point(draft.end)}`
+    ? `${draft.date} ${draft.time} · ${point(draft.start)} ${arrow} ${point(draft.end)}`
     : `${draft.date} · ${draft.length === 'half' ? t.more.halfDay : t.more.fullDay}`
   return (
     <div className="assistant-booking">
@@ -193,6 +216,7 @@ export default function Assistant({ meta }) {
                   </div>
                 )}
                 {m.drafts?.map((d) => <DraftCard key={d.listing_id} draft={d} />)}
+                {m.trip && <TripCard trip={m.trip} meta={meta} />}
               </div>
             </div>
           )

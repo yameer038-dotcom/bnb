@@ -31,6 +31,7 @@ import Ride from './pages/Ride.jsx'
 import Guides from './pages/Guides.jsx'
 import Guide from './pages/Guide.jsx'
 import TripPlanner from './pages/TripPlanner.jsx'
+import Journey from './pages/Journey.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
 import HostingHome, { BecomeHost } from './pages/HostingHome.jsx'
 import HostingBar, { hostingTab } from './components/HostingBar.jsx'
@@ -52,11 +53,12 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
+//   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/provider (Add your service)  #/provider/rides|guides  #/provider/rides|guides/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
-const SERVICE_PAGES = ['services', 'cars', 'car', 'provider']
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey']
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
@@ -173,6 +175,7 @@ export default function App() {
   else if (page === 'guides') content = <Guides meta={meta} />
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
+  else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
   else if (page === 'provider') {
     // #/provider: what to offer; #/provider/cars|rides|guides[/new|/edit/:id]: the host's listings of one kind.
