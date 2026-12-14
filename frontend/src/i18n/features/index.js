@@ -21,5 +21,6 @@ import servicesMore from './services-more.js'
 import providerServices from './provider-services.js'
 import hostingMode from './hosting-mode.js'
 import journey from './journey.js'
+import contact from './contact.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey, contact]

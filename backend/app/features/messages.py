@@ -1,7 +1,9 @@
-"""Messages between a guest and the host of a place.
+"""Messages between a guest and the host of a place, inside the app.
 
-One conversation per guest and place. Only its guest and host may read or write it.
-Text is stored as typed and always shown as plain text.
+A guest can message a host only after paying the 10% booking fee for that place:
+a card payment, or a wallet payment an admin has confirmed, on a request that is
+pending or accepted. One conversation per guest and place. Only its guest and host
+may read or write it. Text is stored as typed and always shown as plain text.
 """
 
 from datetime import datetime, timezone
@@ -9,12 +11,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AfterValidator, BaseModel
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func, or_, select
+from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, exists, func, or_, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..auth import require_user
 from ..db import Base, get_db
-from ..models import Place, User
+from ..models import BookingRecord, Place, User
 
 router = APIRouter(prefix="/api")
 
@@ -142,6 +144,16 @@ def _out(db: Session, conversation: Conversation, user: User) -> ConversationOut
     )
 
 
+def has_paid_booking(db: Session, guest_id: int, place_id: str) -> bool:
+    """The guest paid the booking fee for a stay at this place that is still on."""
+    return bool(db.scalar(select(exists().where(
+        BookingRecord.guest_id == guest_id,
+        BookingRecord.place_id == place_id,
+        BookingRecord.status.in_(("pending", "accepted")),
+        or_(BookingRecord.pay_method == "card", BookingRecord.payment_status == "confirmed"),
+    ))))
+
+
 def _mine(user: User):
     return or_(Conversation.guest_id == user.id, Conversation.host_id == user.id)
 
@@ -156,6 +168,8 @@ def start(body: Start, db: Session = Depends(get_db), user: User = Depends(requi
         raise HTTPException(409, "no_host")
     if place.owner_id == user.id:
         raise HTTPException(400, "own_place")
+    if not has_paid_booking(db, user.id, place.id):
+        raise HTTPException(403, "pay_first")
     conversation = db.scalars(
         select(Conversation).where(Conversation.place_id == place.id, Conversation.guest_id == user.id)
     ).first()
@@ -205,6 +219,8 @@ def thread(conversation_id: int, db: Session = Depends(get_db), user: User = Dep
 @router.post("/conversations/{conversation_id}/messages", response_model=MessageOut, status_code=201)
 def write(conversation_id: int, body: Text, db: Session = Depends(get_db), user: User = Depends(require_user)):
     conversation, side = _own_conversation(db, conversation_id, user)
+    if side == "guest" and not has_paid_booking(db, user.id, conversation.place_id):
+        raise HTTPException(403, "pay_first")
     message = Message(conversation_id=conversation.id, sender_id=user.id, text=_check_text(body.text))
     db.add(message)
     db.flush()

@@ -4,6 +4,7 @@ import { money, useLang } from '../i18n/index.js'
 import TripExtras, { useTripExtras } from '../components/TripExtras.jsx'
 import { servicesApi } from '../servicesApi.js'
 import { ServiceDetails } from '../components/ServiceRequest.jsx'
+import { ContactBox } from '../components/ContactHost.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
@@ -129,6 +130,7 @@ export default function Requests({ host, embedded }) {
           {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
             <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
           )}
+          {!host && !item.service && <ContactBox item={item} />}
           <TripExtras item={item} host={host} extras={extras} />
         </RequestCard>
       ))}

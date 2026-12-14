@@ -16,6 +16,8 @@ const isoInDays = (days) => {
 const stayBody = (placeId, { kind, check_in, check_out, guests }) =>
   kind === 'day' ? { place_id: placeId, kind, check_in, guests } : { place_id: placeId, kind, check_in, check_out, guests }
 
+import { ContactBox } from '../components/ContactHost.jsx'
+
 export default function Booking({ place }) {
   const { t, tr } = useLang()
   const { user } = useUser()
@@ -159,6 +161,7 @@ export default function Booking({ place }) {
               {user && <> <a href="#/trips">{t.seeTrips}</a></>}
             </p>
           )}
+          {booking && user && <ContactBox item={{ ...booking, place_id: place.id, status: booking.status ?? 'pending', pay_method: method, payment_status: method === 'card' ? 'card' : 'unpaid' }} />}
           <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
         </div>
 

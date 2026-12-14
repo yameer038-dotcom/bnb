@@ -11,7 +11,6 @@ import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
 import Rating from '../components/Rating.jsx'
-import ContactHost from '../components/ContactHost.jsx'
 import PlaceReviews from '../components/PlaceReviews.jsx'
 import SaveButton from '../components/SaveButton.jsx'
 import PowerWater, { FamiliesBadge } from '../components/PowerWater.jsx'
@@ -106,7 +105,6 @@ export default function Place({ place, meta }) {
           <p className="muted">{t.feeNote}</p>
           <p className="muted">{t.payOptions}</p>
           <ReportListing placeId={place.id} />
-          <ContactHost placeId={place.id} />
         </aside>
         <ReviewsBox place={place} />
         <LocationBox place={place} meta={meta} />

@@ -693,3 +693,8 @@ bdi.wrap { white-space: normal; }
   .journey-ask { flex-direction: column; align-items: stretch; }
   .route-map { height: 200px; }
 }
+
+/* Contacting the host, once the booking fee is paid. */
+.contact-box { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--sky); }
+.contact-box .button { align-self: flex-start; }
+.contact-wait { font-size: 14px; }
