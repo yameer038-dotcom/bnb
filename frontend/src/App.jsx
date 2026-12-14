@@ -24,6 +24,11 @@ import Messages from './pages/Messages.jsx'
 import Thread from './pages/Thread.jsx'
 import Saved from './pages/Saved.jsx'
 import Bookings from './pages/Bookings.jsx'
+import Services from './pages/Services.jsx'
+import Cars from './pages/Cars.jsx'
+import Car from './pages/Car.jsx'
+import CarBooking from './pages/CarBooking.jsx'
+import ProviderCars, { CarForm } from './pages/ProviderCars.jsx'
 import SearchBar from './components/SearchBar.jsx'
 import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
@@ -37,7 +42,10 @@ import { Mark } from './components/Icons.jsx'
 //   #/messages  #/messages/:id
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/saved
 //   #/bookings  #/bookings/hosting
+//   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
+// Pages of services other than stays: the stay search bar is not shown on them.
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider']
 const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')
 
 function useRoute() {
@@ -64,7 +72,7 @@ const savedLang = () => {
 }
 
 export default function App() {
-  const [page, id, extra] = useRoute()
+  const [page, id, extra, more] = useRoute()
   const [lang, setLang] = useState(savedLang)
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
@@ -124,6 +132,10 @@ export default function App() {
   else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
   else if (page === 'saved') content = user === undefined ? <p>{t.loading}</p> : user ? <Saved key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'services') content = <Services />
+  else if (page === 'cars') content = <Cars meta={meta} />
+  else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
+  else if (page === 'provider') content = <HostGate>{extra === 'new' || extra === 'edit' ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />}</HostGate>
   else if (page === 'host') {
     let hostPage = <HostListings />
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>
@@ -146,8 +158,9 @@ export default function App() {
           <div className="topbar-inner">
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
-            {page !== '' && <SearchBar meta={meta} search={search} />}
+            {page !== '' && !SERVICE_PAGES.includes(page) && <SearchBar meta={meta} search={search} />}
             <nav className="topbar-end">
+              <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) ? 'page' : undefined}>{t.svc.menu}</a>
               <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
                 {user?.role === 'host' ? t.hosting : t.becomeHost}
               </a>

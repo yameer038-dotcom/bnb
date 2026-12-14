@@ -3,7 +3,7 @@
     python -m app.demo_accounts
 
 Makes (or resets) three accounts, all with the password "demo12345":
-- host@demo.test: a host with a confirmed phone and one live listing
+- host@demo.test: a host with a confirmed phone, one live listing and one car for rent
 - guest@demo.test: a guest with a confirmed phone
 - admin@demo.test: an admin, who confirms wallet payments
 For trying the app on your own computer only.
@@ -20,6 +20,7 @@ ACCOUNTS = [
     ("admin@demo.test", "Admin", "admin", None),
 ]
 LISTING_ID = "p-demo-host"
+CAR_ID = "car-demo-host"
 
 
 # Finished stays by the test guest, each with a review, so the reviews box has content.
@@ -51,6 +52,25 @@ def add_reviews(db, guest, place) -> None:
     db.commit()
 
 
+def add_car(db, host) -> None:
+    """A car in Hama, like the test farm, so a car can be delivered to a stay there."""
+    from .features.services.cars import CarIn, _apply
+    from .features.services.models import ServiceListing
+
+    car = db.get(ServiceListing, CAR_ID) or ServiceListing(id=CAR_ID, service="car_rental", position=10_000)
+    car.owner_id, car.status = host.id, "live"
+    _apply(car, CarIn(
+        make="Hyundai", model="Tucson", category="suv", seats=5, gearbox="automatic", fuel="diesel", ac=True, year=2019,
+        driver_price=20, driver_languages=["ar", "en", "fr"], deposit=300, airport_fees={"damascus": 20}, stay_fee=5,
+        city="hama", price=55,
+        title={"en": "Test car: Hyundai Tucson", "ar": "سيارة تجريبية: هيونداي توسان", "fr": "Voiture de test : Hyundai Tucson", "de": "Testauto: Hyundai Tucson"},
+        area={"en": "Orontes riverside, Hama", "ar": "ضفاف العاصي، حماة", "fr": "Bords de l'Oronte, Hama", "de": "Am Orontes, Hama"},
+        about={"en": "A car owned by host@demo.test, for testing car rental.", "ar": "سيارة يملكها host@demo.test لتجربة تأجير السيارات."},
+    ))
+    db.add(car)
+    db.commit()
+
+
 def main() -> None:
     init_db()
     with SessionLocal() as db:
@@ -77,10 +97,12 @@ def main() -> None:
         db.add(place)
         db.commit()
         add_reviews(db, users["guest"], place)
+        add_car(db, users["host"])
     print("Ready. Password for all three: demo12345")
     for email, _, role, _ in ACCOUNTS:
         print(f"  {role:5}  {email}")
     print(f"  listing: #/place/{LISTING_ID}")
+    print(f"  car:     #/car/{CAR_ID}")
 
 
 if __name__ == "__main__":

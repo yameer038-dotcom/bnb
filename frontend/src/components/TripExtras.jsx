@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
+import { servicesApi } from '../servicesApi.js'
 
 /**
  * Contacts of accepted bookings and which trips may be reviewed, by booking reference.
@@ -12,7 +13,8 @@ export function useTripExtras(host, items) {
   useEffect(() => {
     if (!items) return
     const byRef = (list) => Object.fromEntries(list.map((x) => [x.reference, x]))
-    talkApi.handover().then((list) => setContacts(byRef(list))).catch(() => {})
+    // Stays and services (cars) each have their own handover list.
+    Promise.all([talkApi.handover(), servicesApi.handover().catch(() => [])]).then(([a, b]) => setContacts(byRef([...a, ...b]))).catch(() => {})
     if (!host) talkApi.tripReviews().then((list) => setReviews(byRef(list))).catch(() => {})
   }, [host, items])
   return { contacts, reviews, setReviews }

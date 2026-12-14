@@ -16,6 +16,7 @@ import PlaceReviews from '../components/PlaceReviews.jsx'
 import SaveButton from '../components/SaveButton.jsx'
 import PowerWater, { FamiliesBadge } from '../components/PowerWater.jsx'
 import { useDataSaver } from '../dataSaver.js'
+import CarsForStay from '../components/CarsForStay.jsx'
 
 export default function Place({ place, meta }) {
   const { t, tr } = useLang()
@@ -84,6 +85,7 @@ export default function Place({ place, meta }) {
             </section>
           )}
           <PowerWater place={place} />
+          <CarsForStay place={place} dates={dates} meta={meta} />
           <div id="reviews"><PlaceReviews place={place} /></div>
           <section>
             <h2>{t.howTitle}</h2>

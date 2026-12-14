@@ -1,0 +1,35 @@
+// API calls for services (car rental now; transport, guides and trips later). Kept out
+// of api.js so features don't edit the same lines; goes through the same request(),
+// so the view-only demo answers them too (demo.js).
+import { send } from './api.js'
+
+const get = (path) => send('GET', path)
+const post = (path, data) => send('POST', path, data)
+const id = encodeURIComponent
+const query = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null && v !== false))
+
+export const servicesApi = {
+  services: () => get('/services'),
+
+  cars: (params = {}) => get(`/cars?${query(params)}`),
+  car: (carId) => get(`/cars/${id(carId)}`),
+  myStays: (start, end) => get(`/cars/my-stays?${query({ start, end })}`),
+  quote: (rental) => post('/cars/quote', rental),
+  book: (booking) => post('/cars/bookings', booking),
+
+  trips: () => get('/services/trips'),
+  requests: () => get('/services/requests'),
+  accept: (ref) => post(`/services/requests/${id(ref)}/accept`),
+  decline: (ref) => post(`/services/requests/${id(ref)}/decline`),
+  providerCancel: (ref) => post(`/services/requests/${id(ref)}/cancel`),
+  cancelTrip: (ref) => post(`/services/trips/${id(ref)}/cancel`),
+  handover: () => get('/services/handover'),
+
+  myCars: () => get('/provider/cars'),
+  myCar: (carId) => get(`/provider/cars/${id(carId)}`),
+  addCar: (car) => post('/provider/cars', car),
+  editCar: (carId, car) => send('PATCH', `/provider/cars/${id(carId)}`, car),
+  publishCar: (carId) => post(`/provider/cars/${id(carId)}/publish`),
+  unpublishCar: (carId) => post(`/provider/cars/${id(carId)}/unpublish`),
+  deleteCar: (carId) => send('DELETE', `/provider/cars/${id(carId)}`),
+}

@@ -7,8 +7,9 @@ export const DEMO = import.meta.env.VITE_DEMO === '1'
 let data
 const load = () => {
   const base = import.meta.env.BASE_URL
-  data ??= Promise.all(['meta', 'places'].map((name) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json())))
-    .then(([meta, places]) => ({ meta, places }))
+  const read = (name, fallback) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json()).catch(() => fallback)
+  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', [])])
+    .then(([meta, places, cars, services]) => ({ meta, places, cars, services }))
   return data
 }
 
@@ -60,6 +61,53 @@ function withTotals(places, p) {
   })
 }
 
+// Car rental, priced like the server (app/features/services/cars.py).
+const DAY = 86400000
+const isoToday = () => new Date(new Date().toDateString())
+function rentalDays(start, end) {
+  const first = new Date(`${start}T00:00:00`)
+  const days = Math.round((new Date(`${end}T00:00:00`) - first) / DAY)
+  if (first < isoToday()) fail('past_date')
+  if (!(days >= 1)) fail('bad_dates')
+  if (days > 60) fail('too_long')
+  return days
+}
+
+function deliveryFee(car, delivery) {
+  if (!delivery || delivery === 'pickup') return 0
+  const fee = delivery === 'stay' ? car.stay_fee : car.airport_fees[delivery.replace('airport_', '')]
+  return fee ?? fail('no_delivery')
+}
+
+function priceRental(car, days, withDriver, delivery) {
+  if (withDriver && !car.driver_price) fail('no_driver')
+  const carTotal = days * car.price
+  const driverTotal = withDriver ? days * car.driver_price : 0
+  const fee = deliveryFee(car, delivery)
+  return { days, price: car.price, car_total: carTotal, with_driver: withDriver, driver_price: withDriver ? car.driver_price : null,
+    driver_total: driverTotal, delivery: delivery || 'pickup', delivery_fee: fee, total: carTotal + driverTotal + fee }
+}
+
+function searchCars(cars, p) {
+  const found = cars.filter((c) =>
+    (!p.city || c.city === p.city) &&
+    (!p.category || c.category === p.category) &&
+    (!p.seats || c.seats >= Number(p.seats)) &&
+    (!p.gearbox || c.gearbox === p.gearbox) &&
+    (p.with_driver !== '1' || c.driver_price) &&
+    (p.delivery !== 'airport' || Object.keys(c.airport_fees).length) &&
+    (!p.delivery?.startsWith('airport_') || p.delivery.replace('airport_', '') in c.airport_fees) &&
+    (p.delivery !== 'stay' || c.stay_fee != null))
+  let results = found
+  if (p.start && p.end) {
+    const days = rentalDays(p.start, p.end)
+    const fee = ['stay', 'airport_damascus', 'airport_aleppo', 'airport_latakia'].includes(p.delivery) ? p.delivery : 'pickup'
+    results = found.map((c) => ({ ...c, rental_days: days, rental_total: priceRental(c, days, p.with_driver === '1', fee).total }))
+    if (p.sort === 'total') results.sort((a, b) => a.rental_total - b.rental_total)
+  } else if (p.sort === 'total') results = [...found].sort((a, b) => a.price - b.price)
+  return p.limit ? results.slice(0, Number(p.limit)) : results
+}
+
 const fail = (code) => {
   throw new Error(code)
 }
@@ -68,7 +116,16 @@ export async function demoRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
   const [route, query = ''] = path.split('?')
   const params = Object.fromEntries(new URLSearchParams(query))
-  const { meta, places } = await load()
+  const { meta, places, cars, services } = await load()
+
+  if (method === 'POST' && route === '/cars/quote') {
+    const r = JSON.parse(options.body)
+    const car = cars.find((c) => c.id === r.car_id) ?? fail('car_not_found')
+    if (r.delivery === 'stay') fail('sign_in')
+    const priced = priceRental(car, rentalDays(r.start, r.end), Boolean(r.with_driver), r.delivery)
+    const payNow = Math.round(priced.total * 10) / 100
+    return { ...priced, pay_now: payNow, pay_on_pickup: priced.total - payNow, deposit: car.deposit, delivery_address: null, stay_reference: null }
+  }
 
   if (method === 'POST' && route === '/quotes') {
     const stay = JSON.parse(options.body)
@@ -90,6 +147,10 @@ export async function demoRequest(path, options = {}) {
   if (method !== 'GET') fail('demo_only')
 
   if (route === '/meta') return meta
+  if (route === '/services') return services
+  if (route === '/cars') return searchCars(cars, params)
+  const car = route.match(/^\/cars\/([^/]+)$/)
+  if (car && car[1] !== 'my-stays') return cars.find((c) => c.id === decodeURIComponent(car[1])) ?? fail('car_not_found')
   if (route === '/places') return withTotals(filter(places, params), params)
   if (route === '/search') {
     const f = understand(params.q ?? '', meta)

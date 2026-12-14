@@ -16,5 +16,6 @@ import assistant from './assistant.js'
 import demo from './demo.js'
 import totals from './totals.js'
 import placeInfo from './place-info.js'
+import services from './services.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services]

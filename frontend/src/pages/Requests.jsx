@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import TripExtras, { useTripExtras } from '../components/TripExtras.jsx'
+import { servicesApi } from '../servicesApi.js'
+import { ServiceDetails } from '../components/ServiceRequest.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
@@ -14,15 +16,16 @@ function RequestCard({ item, children }) {
   const { t, tr } = useLang()
   return (
     <article className="listing">
-      <span className="service-tag">{t.bookingsHub.services[item.service ?? 'stay'] ?? t.bookingsHub.services.stay}</span>
+      <span className={`service-tag${item.service ? ` ${item.service}` : ''}`}>{item.service ? t.svc.tags[item.service] : t.bookingsHub.services.stay}</span>
       <div className="between">
         <strong>{tr(item.place_name) || t.untitled}</strong>
         <span className={`status ${item.status}`}>{item.status === 'cancelled' ? t.statusCancelled : t.statusNames[item.status]}</span>
       </div>
       {item.kind === 'day' ? <span>{t.cal.dayUse}: <Dates from={item.check_in} /></span> : <Dates from={item.check_in} to={item.check_out} />}
       {item.for_name && <span>{t.cal.bookedFor}: <bdi>{item.for_name}</bdi> · <bdi dir="ltr">{item.for_phone}</bdi></span>}
+      {item.service && <ServiceDetails item={item} />}
       <span className="muted">
-        {t.guests}: {item.guests} · {money(item.total)} · <bdi>{item.reference}</bdi>
+        {item.service ? null : <>{t.guests}: {item.guests} · </>}{money(item.total)} · <bdi>{item.reference}</bdi>
       </span>
       <PaymentLine item={item} />
       {children}
@@ -74,12 +77,20 @@ export default function Requests({ host, embedded }) {
   const extras = useTripExtras(host, items)
 
   useEffect(() => {
-    const load = host ? api.hostRequests : api.trips
-    load().then(setItems).catch((e) => setError(e.message))
+    // Stays, then the same list for services (cars), newest services first.
+    const [stays, services] = host ? [api.hostRequests, servicesApi.requests] : [api.trips, servicesApi.trips]
+    Promise.all([stays(), services().catch(() => [])])
+      .then(([a, b]) => setItems([...b, ...a]))
+      .catch((e) => setError(e.message))
   }, [host])
 
-  async function answer(reference, accept) {
-    await act(reference, accept ? api.acceptRequest : api.declineRequest)
+  // Services (item.service set) have their own endpoints with the same rules.
+  const calls = (item) => item.service
+    ? { accept: servicesApi.accept, decline: servicesApi.decline, hostCancel: servicesApi.providerCancel, cancelTrip: servicesApi.cancelTrip }
+    : { accept: api.acceptRequest, decline: api.declineRequest, hostCancel: api.hostCancel, cancelTrip: api.cancelTrip }
+
+  async function answer(item, accept) {
+    await act(item.reference, accept ? calls(item).accept : calls(item).decline)
   }
 
   async function act(reference, call) {
@@ -110,12 +121,12 @@ export default function Requests({ host, embedded }) {
           )}
           {host && item.status === 'pending' && (
             <div className="two">
-              <button type="button" className="outline" disabled={busy === item.reference} onClick={() => answer(item.reference, false)}>{t.decline}</button>
-              <button type="button" className="button" disabled={busy === item.reference || !['card', 'confirmed'].includes(item.payment_status)} onClick={() => answer(item.reference, true)}>{t.accept}</button>
+              <button type="button" className="outline" disabled={busy === item.reference} onClick={() => answer(item, false)}>{t.decline}</button>
+              <button type="button" className="button" disabled={busy === item.reference || !['card', 'confirmed'].includes(item.payment_status)} onClick={() => answer(item, true)}>{t.accept}</button>
             </div>
           )}
           {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
-            <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? api.hostCancel : api.cancelTrip)} />
+            <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
           )}
           <TripExtras item={item} host={host} extras={extras} />
         </RequestCard>

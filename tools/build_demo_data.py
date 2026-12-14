@@ -2,8 +2,9 @@
 
     python tools/build_demo_data.py frontend/public/demo-data
 
-Builds a throwaway database with the example places and the 100 demo places, and
-writes what the public API returns for them: listing details only, no accounts.
+Builds a throwaway database with the example places, the 100 demo places and the
+example cars, and writes what the public API returns for them: listing details only,
+no accounts.
 """
 
 import json
@@ -39,6 +40,8 @@ with SessionLocal() as db:
 with TestClient(app) as client:
     places = client.get("/api/places").json()
     meta = client.get("/api/meta").json()
+    cars = client.get("/api/cars").json()
+    services = client.get("/api/services").json()
 engine.dispose()
 
 # Search words for each city and type, so the demo understands typed searches.
@@ -49,4 +52,6 @@ meta["aliases"] = {
 out.mkdir(parents=True, exist_ok=True)
 (out / "places.json").write_text(json.dumps(places, ensure_ascii=False), encoding="utf-8")
 (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-print(f"wrote {len(places)} places to {out}")
+(out / "cars.json").write_text(json.dumps(cars, ensure_ascii=False), encoding="utf-8")
+(out / "services.json").write_text(json.dumps(services, ensure_ascii=False), encoding="utf-8")
+print(f"wrote {len(places)} places and {len(cars)} cars to {out}")

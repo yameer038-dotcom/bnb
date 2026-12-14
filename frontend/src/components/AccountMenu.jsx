@@ -25,6 +25,7 @@ export default function AccountMenu({ onSignOut }) {
             <MessagesLink />
             <a href="#/saved">{t.saved}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
+            {user.role === 'host' && <a href="#/provider/cars">{t.svc.yourCars}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
             <a href="#/account">{t.accountLink}</a>
           </>
@@ -35,6 +36,7 @@ export default function AccountMenu({ onSignOut }) {
           </>
         )}
         <hr />
+        <a className="menu-services" href="#/services">{t.svc.menu}</a>
         <label className="menu-switch">
           <span>{t.dataSaver}<small className="muted">{t.dataSaverHint}</small></span>
           <input type="checkbox" role="switch" checked={dataSaver} onChange={(e) => setDataSaver(e.target.checked)} />

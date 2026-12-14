@@ -115,17 +115,21 @@ function Places() {
 function Bookings() {
   const { t, tr } = useLang()
   const [filters, setFilters] = useState({ status: '', payment: '', pay_method: '', q: '' })
-  const [bookings, setBookings, error, setError] = useAdmin('bookings', filters)
+  const [stays, setStays, error, setError] = useAdmin('bookings', filters)
+  // Bookings of services (cars) come from their own list, with the same filters and payment check.
+  const [services, setServices] = useAdmin('service-bookings', filters)
+  const bookings = stays && [...(services ?? []), ...stays].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   const [busy, setBusy] = useState('')
   const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
   const set = (field) => (e) => setFilters((f) => ({ ...f, [field]: e.target.value }))
 
-  async function decide(reference, status) {
+  async function decide(reference, status, service) {
     setBusy(reference)
     setError('')
     try {
-      const updated = await api.adminPost(`bookings/${encodeURIComponent(reference)}/payment`, { status })
-      setBookings((list) => list.map((b) => (b.reference === reference ? updated : b)))
+      const updated = await api.adminPost(`${service ? 'service-bookings' : 'bookings'}/${encodeURIComponent(reference)}/payment`, { status })
+      const setList = service ? setServices : setStays
+      setList((list) => list.map((b) => (b.reference === reference ? updated : b)))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -159,7 +163,7 @@ function Bookings() {
         return (
           <article key={b.reference} className="listing">
             <div className="between">
-              <strong>{tr(b.place_name) || t.untitled}</strong>
+              <strong>{b.service && <span className="service-tag">{t.svc.tags[b.service]}</span>} {tr(b.place_name) || t.untitled}</strong>
               <span className={`status ${b.status}`}>{statusNames[b.status] ?? b.status}</span>
             </div>
             <span className="muted">
@@ -176,8 +180,8 @@ function Bookings() {
             )}
             {wallet && b.status === 'pending' && (
               <div className="two">
-                <button type="button" className="outline" disabled={busy === b.reference || b.payment_status === 'rejected'} onClick={() => decide(b.reference, 'rejected')}>{t.adminReject}</button>
-                <button type="button" className="button" disabled={busy === b.reference || b.payment_status === 'confirmed'} onClick={() => decide(b.reference, 'confirmed')}>{t.adminConfirm}</button>
+                <button type="button" className="outline" disabled={busy === b.reference || b.payment_status === 'rejected'} onClick={() => decide(b.reference, 'rejected', b.service)}>{t.adminReject}</button>
+                <button type="button" className="button" disabled={busy === b.reference || b.payment_status === 'confirmed'} onClick={() => decide(b.reference, 'confirmed', b.service)}>{t.adminConfirm}</button>
               </div>
             )}
           </article>
