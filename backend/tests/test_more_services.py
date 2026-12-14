@@ -139,3 +139,35 @@ def test_trip_plan_with_a_driven_car_instead_of_rides(client):
 def test_trip_plan_checks_dates(client):
     assert client.get("/api/trip-plan", params={"city": "damascus", "start": day(5), "end": day(5)}).status_code == 400
     assert client.get("/api/trip-plan", params={"city": "damascus", "start": day(-2), "end": day(1)}).status_code == 400
+
+
+# Providers' own drivers and guides
+
+
+def test_a_host_adds_edits_and_publishes_a_driver(client):
+    account(client, "rides@example.com")
+    body = {**DRIVER, "city": "damascus", "area": {"en": "Mezzeh"}}
+    driver = client.post("/api/provider/transport", json=body).json()
+    assert driver["status"] == "draft" and driver["title"]["en"] == "rides, Kia Rio"
+    assert driver["id"] not in [d["id"] for d in client.get("/api/transport").json()]
+    edited = client.patch(f"/api/provider/transport/{driver['id']}", json={**body, "in_city_price": 9}).json()
+    assert edited["in_city_price"] == 9
+    assert client.post(f"/api/provider/transport/{driver['id']}/publish").json()["status"] == "live"
+    assert driver["id"] in [d["id"] for d in client.get("/api/transport").json()]
+    assert [d["id"] for d in client.get("/api/provider/transport").json()] == [driver["id"]]
+    assert client.delete(f"/api/provider/transport/{driver['id']}").status_code == 204
+
+
+def test_a_host_adds_a_guide_and_others_cannot_touch_it(client):
+    account(client, "lina@example.com")
+    guide = client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).json()
+    assert guide["title"]["ar"] == "lina" and guide["price"] == 60
+    assert client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60, "languages": []}).status_code == 422
+    account(client, "other@example.com")
+    assert client.patch(f"/api/provider/guides/{guide['id']}", json={**GUIDE, "city": "aleppo", "price": 1}).status_code == 403
+    assert client.post(f"/api/provider/guides/{guide['id']}/publish").status_code == 403
+
+
+def test_guests_cannot_add_services(client):
+    account(client, "guest@example.com", role="guest")
+    assert client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).status_code == 403

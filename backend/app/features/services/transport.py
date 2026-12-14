@@ -19,10 +19,11 @@ from ...auth import optional_user
 from ...data import CITIES
 from ...db import get_db
 from ...models import User
-from ...schemas import City
+from ...schemas import City, _drop_empty, _texts
 from .bookings import PayDetails, create_booking, split
 from .cars import DriverLanguage
 from .models import ServiceListing
+from .provider import add_provider_routes
 from .registry import register_attributes
 
 SERVICE = "transport"
@@ -77,6 +78,7 @@ class DriverOut(BaseModel):
     area: dict[str, str]
     city: str | None
     provider_name: str | None
+    status: str
     vehicle: str
     make_model: str
     seats: int
@@ -91,7 +93,7 @@ def driver_out(db: Session, driver: ServiceListing, price: int | None = None) ->
     owner = db.get(User, driver.owner_id) if driver.owner_id else None
     return DriverOut(
         id=driver.id, service=driver.service, title=driver.title, about=driver.about or {}, area=driver.area or {},
-        city=driver.city, provider_name=driver.provider_name or (owner.name if owner else None),
+        city=driver.city, provider_name=driver.provider_name or (owner.name if owner else None), status=driver.status,
         **TransportAttributes.model_validate(driver.attributes).model_dump(), ride_price=price,
     )
 
@@ -185,3 +187,20 @@ def book(request: RideRequest, db: Session = Depends(get_db), user: User | None 
     booking = create_booking(db, find_driver(db, request.driver_id), request.date, request.date + timedelta(days=1),
                              details, result.total, request, user)
     return RideBooking(**result.model_dump(), reference=booking.reference, status=booking.status)
+
+
+# Drivers' own listings (#/provider/rides): any host can offer rides.
+
+
+class DriverIn(TransportAttributes):
+    title: _texts(80) = {}  # the driver's name and car, written by them
+    about: _texts(2000) = {}
+    area: _texts(80) = {}
+    city: City
+
+    _clean = field_validator("title", "about", "area")(_drop_empty)
+
+
+add_provider_routes(router, service=SERVICE, path="transport", id_prefix="ride", body=DriverIn,
+                    attributes=TransportAttributes, out=lambda db, row, draft=True: driver_out(db, row),
+                    default_title=lambda data, host: f"{host.name}, {data['make_model']}")

@@ -25,7 +25,7 @@ export default function AccountMenu({ onSignOut }) {
             <MessagesLink />
             <a href="#/saved">{t.saved}</a>
             {user.role === 'host' && <a href="#/host">{t.yourListings}</a>}
-            {user.role === 'host' && <a href="#/provider/cars">{t.svc.yourCars}</a>}
+            {user.role === 'host' && <a href="#/provider">{t.prov.menu}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
             <a href="#/account">{t.accountLink}</a>
           </>

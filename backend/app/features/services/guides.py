@@ -16,10 +16,11 @@ from sqlalchemy.orm import Session
 from ...auth import optional_user
 from ...db import get_db
 from ...models import User
-from ...schemas import City
+from ...schemas import City, _drop_empty, _texts
 from .bookings import PayDetails, create_booking, is_listing_taken, split
 from .cars import DriverLanguage
 from .models import ServiceListing
+from .provider import add_provider_routes
 from .registry import register_attributes
 
 SERVICE = "guides"
@@ -58,6 +59,7 @@ class GuideOut(BaseModel):
     city: str | None
     price: int | None  # a full day
     provider_name: str | None
+    status: str
     languages: list[str]
     specialties: list[str]
     cities: list[str]
@@ -72,6 +74,7 @@ def guide_out(db: Session, guide: ServiceListing) -> GuideOut:
     return GuideOut(
         id=guide.id, service=guide.service, title=guide.title, about=guide.about or {}, area=guide.area or {},
         city=guide.city, price=guide.price, provider_name=guide.provider_name or (owner.name if owner else None),
+        status=guide.status,
         **GuideAttributes.model_validate(guide.attributes).model_dump(),
     )
 
@@ -174,3 +177,21 @@ def book(request: TourRequest, db: Session = Depends(get_db), user: User | None 
     booking = create_booking(db, find_guide(db, request.guide_id), request.date, request.date + timedelta(days=1),
                              details, result.total, request, user)
     return TourBooking(**result.model_dump(), reference=booking.reference, status=booking.status)
+
+
+# Guides' own listings (#/provider/guides): any host can offer tours.
+
+
+class GuideIn(GuideAttributes):
+    title: _texts(80) = {}  # the guide's name as shown
+    about: _texts(2000) = {}
+    area: _texts(80) = {}
+    city: City
+    price: Fee  # a full day, per group
+
+    _clean = field_validator("title", "about", "area")(_drop_empty)
+
+
+add_provider_routes(router, service=SERVICE, path="guides", id_prefix="guide", body=GuideIn,
+                    attributes=GuideAttributes, out=lambda db, row, draft=True: guide_out(db, row),
+                    default_title=lambda data, host: host.name, price=lambda data: data["price"])

@@ -37,6 +37,15 @@ export const servicesApi = {
   cancelTrip: (ref) => post(`/services/trips/${id(ref)}/cancel`),
   handover: () => get('/services/handover'),
 
+  // A host's own drivers ('transport') and guide profiles ('guides').
+  mine: (kind) => get(`/provider/${kind}`),
+  mineOne: (kind, itemId) => get(`/provider/${kind}/${id(itemId)}`),
+  addMine: (kind, body) => post(`/provider/${kind}`, body),
+  editMine: (kind, itemId, body) => send('PATCH', `/provider/${kind}/${id(itemId)}`, body),
+  publishMine: (kind, itemId) => post(`/provider/${kind}/${id(itemId)}/publish`),
+  unpublishMine: (kind, itemId) => post(`/provider/${kind}/${id(itemId)}/unpublish`),
+  deleteMine: (kind, itemId) => send('DELETE', `/provider/${kind}/${id(itemId)}`),
+
   myCars: () => get('/provider/cars'),
   myCar: (carId) => get(`/provider/cars/${id(carId)}`),
   addCar: (car) => post('/provider/cars', car),

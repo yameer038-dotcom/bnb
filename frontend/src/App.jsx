@@ -31,6 +31,7 @@ import Ride from './pages/Ride.jsx'
 import Guides from './pages/Guides.jsx'
 import Guide from './pages/Guide.jsx'
 import TripPlanner from './pages/TripPlanner.jsx'
+import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
 import Car from './pages/Car.jsx'
 import CarBooking from './pages/CarBooking.jsx'
 import ProviderCars, { CarForm } from './pages/ProviderCars.jsx'
@@ -49,6 +50,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
+//   #/provider (Add your service)  #/provider/rides|guides  #/provider/rides|guides/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
 const SERVICE_PAGES = ['services', 'cars', 'car', 'provider']
@@ -146,7 +148,16 @@ export default function App() {
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
-  else if (page === 'provider') content = <HostGate>{extra === 'new' || extra === 'edit' ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />}</HostGate>
+  else if (page === 'provider') {
+    // #/provider: what to offer; #/provider/cars|rides|guides[/new|/edit/:id]: the host's listings of one kind.
+    const editing = extra === 'new' || extra === 'edit'
+    let providerPage = <ProviderHub />
+    if (id === 'cars') providerPage = editing ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />
+    else if (id === 'rides' || id === 'guides') {
+      providerPage = editing ? (meta ? <ProviderForm key={`${id}/${more ?? 'new'}`} kind={id} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderList key={id} kind={id} />
+    }
+    content = <HostGate>{providerPage}</HostGate>
+  }
   else if (page === 'host') {
     let hostPage = <HostListings />
     if (id === 'new' || id === 'edit') hostPage = meta ? <HostForm key={extra ?? 'new'} meta={meta} placeId={extra} /> : <p>{t.loading}</p>
@@ -171,9 +182,12 @@ export default function App() {
             <span className="tag">{t.demo}</span>
             {page !== '' && !SERVICE_PAGES.includes(page) && <SearchBar meta={meta} search={search} />}
             <nav className="topbar-end">
-              <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) ? 'page' : undefined}>{t.svc.menu}</a>
+              <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>
               <a className="host-link" href={user?.role === 'host' ? '#/host' : '#/signup'}>
                 {user?.role === 'host' ? t.hosting : t.becomeHost}
+              </a>
+              <a className="host-link" href={user?.role === 'host' ? '#/provider' : '#/signup'} aria-current={page === 'provider' ? 'page' : undefined}>
+                {t.prov.menu}
               </a>
               <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
                 {Object.entries(LANGUAGES).map(([code, { label }]) => (
