@@ -32,8 +32,11 @@ import Guides from './pages/Guides.jsx'
 import Guide from './pages/Guide.jsx'
 import TripPlanner from './pages/TripPlanner.jsx'
 import Journey from './pages/Journey.jsx'
+import Events from './pages/Events.jsx'
+import Event from './pages/Event.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
 import HostingHome, { BecomeHost } from './pages/HostingHome.jsx'
+import { EventForm, ProviderEventList } from './pages/ProviderEvents.jsx'
 import HostingBar, { hostingTab } from './components/HostingBar.jsx'
 import Car from './pages/Car.jsx'
 import CarBooking from './pages/CarBooking.jsx'
@@ -53,12 +56,13 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
+//   #/events  #/event/:id
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
-//   #/provider (Add your service)  #/provider/rides|guides  #/provider/rides|guides/new  #/provider/rides|guides/edit/:id
+//   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
-const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey']
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event']
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
@@ -176,12 +180,15 @@ export default function App() {
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'journey') content = <Journey meta={meta} />
+  else if (page === 'events') content = <Events meta={meta} />
+  else if (page === 'event' && id) content = <Event key={id} id={id} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
   else if (page === 'provider') {
     // #/provider: what to offer; #/provider/cars|rides|guides[/new|/edit/:id]: the host's listings of one kind.
     const editing = extra === 'new' || extra === 'edit'
     let providerPage = <ProviderHub />
     if (id === 'cars') providerPage = editing ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />
+    else if (id === 'events') providerPage = editing ? (meta ? <EventForm key={more ?? 'new'} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderEventList />
     else if (id === 'rides' || id === 'guides') {
       providerPage = editing ? (meta ? <ProviderForm key={`${id}/${more ?? 'new'}`} kind={id} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderList key={id} kind={id} />
     }

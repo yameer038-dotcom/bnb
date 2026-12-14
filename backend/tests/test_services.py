@@ -42,7 +42,7 @@ def provider_with_car(client, **changes):
 
 def test_registry_lists_services(client):
     services = client.get("/api/services").json()
-    assert [s["key"] for s in services] == ["car_rental", "transport", "guides", "trip_planner"]
+    assert [s["key"] for s in services] == ["car_rental", "transport", "guides", "events", "trip_planner"]
     by_key = {s["key"]: s for s in services}
     assert by_key["car_rental"]["status"] == "live"
     assert by_key["car_rental"]["pattern"] == "days"

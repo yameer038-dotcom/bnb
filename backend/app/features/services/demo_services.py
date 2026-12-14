@@ -19,7 +19,8 @@ from .models import ServiceBooking, ServiceListing
 
 DRIVER_PREFIX = "ride-ex-"
 GUIDE_PREFIX = "guide-ex-"
-PREFIXES = (CAR_PREFIX, DRIVER_PREFIX, GUIDE_PREFIX)
+EVENT_PREFIX = "event-ex-"
+PREFIXES = (CAR_PREFIX, DRIVER_PREFIX, GUIDE_PREFIX, EVENT_PREFIX)
 
 
 def _t(en, ar, fr, de):
@@ -156,9 +157,67 @@ def _guide_rows() -> list[dict]:
     return rows
 
 
+# Made-up events. Most repeat every week, so the examples never run out of dates.
+# title (en, ar), city, venue (en, ar), category, weekdays (0 Monday), time, hours, tickets, seats, family, about (en, ar)
+EVENTS = [
+    (("Jasmine Nights", "ليالي الياسمين"), "damascus", ("A courtyard house, Old City", "بيت عربي، دمشق القديمة"), "music", [3, 4], "20:00", 3,
+     {"standard": 12, "vip": 25, "child": 6}, 120, True,
+     ("Oud, qanun and old songs under the lemon trees of a courtyard house.", "عود وقانون وطرب قديم تحت شجر الليمون ببيت عربي.")),
+    (("The Storyteller's Evening", "سهرة الحكواتي"), "damascus", ("A café near the Umayyad Mosque", "قهوة جنب الجامع الأموي"), "heritage", [0, 2], "19:30", 2,
+     {"standard": 5, "child": 2}, 40, True,
+     ("A hakawati tells the old tales of Antar and Baybars, with tea and coffee.", "حكواتي بيحكي سيرة عنترة والظاهر بيبرس، مع شاي وقهوة.")),
+    (("Puppet Theatre for Children", "مسرح الدمى للأطفال"), "damascus", ("A cultural centre, Mezzeh", "مركز ثقافي، المزة"), "family", [5, 6], "11:00", 1,
+     {"standard": 4, "child": 3}, 80, True,
+     ("A puppet show in Arabic for children from four to ten.", "عرض دمى بالعربي للأطفال من أربع لعشر سنين.")),
+    (("Gallery Night", "سهرة المعارض"), "damascus", ("A gallery, Abu Rummaneh", "صالة عرض، أبو رمانة"), "art", [1], "18:00", 3,
+     {"standard": 0}, 150, True,
+     ("New paintings and photographs by young Syrian artists. Free, but book a place.", "لوحات وصور جديدة لفنانين سوريين شباب. الدخول مجاني بس احجز مكانك.")),
+    (("Citadel Lights", "أضواء القلعة"), "aleppo", ("Below the Citadel", "تحت القلعة"), "heritage", [4, 5], "20:00", 1,
+     {"standard": 8, "vip": 15, "child": 4}, 300, True,
+     ("A sound and light show telling the Citadel's story on its own walls.", "عرض صوت وضوء بيحكي قصة القلعة على أسوارها.")),
+    (("Aleppo Kitchen Fair", "معرض المطبخ الحلبي"), "aleppo", ("A park, Aziziyeh", "حديقة، العزيزية"), "food", [5], "12:00", 5,
+     {"standard": 3, "child": 1}, 500, True,
+     ("Kibbeh, kebab with cherries and sweets from Aleppo's best kitchens.", "كبة وكباب بالكرز وحلويات من أطيب مطابخ حلب.")),
+    (("Dabke Night", "سهرة دبكة"), "homs", ("A hall, Old City", "صالة، حمص القديمة"), "festival", [3], "20:00", 3,
+     {"standard": 6, "child": 3}, 200, True,
+     ("A folk band and dabke dancers. Everyone ends up in the line.", "فرقة شعبية ودبيكة. بالآخر الكل بيدبك.")),
+    (("Norias Evening Market", "سوق النواعير المسائي"), "hama", ("By the norias", "جنب النواعير"), "food", [4], "17:00", 4,
+     {"standard": 2, "child": 1}, 400, True,
+     ("Street food, crafts and music by the turning water wheels.", "أكل شارع وأشغال يدوية وموسيقى جنب النواعير.")),
+    (("Coast Summer Beats", "إيقاعات الساحل"), "latakia", ("A beach club, the Blue Beach", "نادي بحري، الشاطئ الأزرق"), "music", [5], "21:00", 4,
+     {"standard": 15, "vip": 35}, 800, False,
+     ("DJs and live bands by the sea until late. Adults only.", "دي جي وفرق حية عالبحر لآخر الليل. للكبار بس.")),
+    (("Arwad Boat and Fish Night", "رحلة أرواد وعشاء السمك"), "tartus", ("Tartus harbour", "مرفأ طرطوس"), "food", [4], "18:00", 4,
+     {"standard": 20, "child": 10}, 30, True,
+     ("A boat to Arwad island at sunset, then a fish dinner by the water.", "مركب لجزيرة أرواد وقت الغروب، وبعدين عشاء سمك عالمي.")),
+    (("Desert Star Night", "ليلة نجوم الصحراء"), "palmyra", ("A Bedouin tent outside the town", "خيمة بدوية برا البلد"), "festival", [5], "20:00", 4,
+     {"standard": 18, "child": 9}, 60, True,
+     ("Stars, a telescope, Bedouin coffee and music in the desert.", "نجوم وتلسكوب وقهوة مرة وموسيقى بالصحرا.")),
+    (("Coast Fun Run", "سباق الساحل الشعبي"), "latakia", ("The Corniche", "الكورنيش"), "sport", [6], "08:00", 3,
+     {"standard": 10, "child": 5}, 1000, True,
+     ("A 5 km run along the sea, for everyone. A T-shirt and breakfast at the end.", "سباق 5 كم عالبحر للكل. تيشرت وفطور بالآخر.")),
+]
+
+
+def _event_rows() -> list[dict]:
+    rows = []
+    for i, ((en, ar), city, (venue_en, venue_ar), category, weekdays, time, hours, tickets, seats, family, (about_en, about_ar)) in enumerate(EVENTS):
+        event_id = f"{EVENT_PREFIX}{i + 1:03d}"
+        venue = _t(venue_en, venue_ar, venue_en, venue_en)
+        lat, lng = approx_location(event_id, city, venue)
+        rows.append({
+            "id": event_id, "service": "events", "position": 300 + i, "owner_id": None, "provider_name": None,
+            "title": _t(en, ar, en, en), "about": _t(about_en, about_ar, about_en, about_en), "area": venue, "city": city,
+            "price": tickets["standard"], "photos": [], "status": "live", "lat": lat, "lng": lng,
+            "attributes": {"category": category, "time": time, "hours": hours, "dates": [], "weekdays": weekdays,
+                           "first_day": None, "last_day": None, "tickets": tickets, "capacity": seats, "family": family},
+        })
+    return rows
+
+
 def make_demo_services() -> list[dict]:
-    """Every example listing (cars, drivers, guides) as table rows; the same every time."""
-    return make_demo_cars() + _driver_rows() + _guide_rows()
+    """Every example listing (cars, drivers, guides, events) as table rows; the same every time."""
+    return make_demo_cars() + _driver_rows() + _guide_rows() + _event_rows()
 
 
 def add_demo_services(db: Session) -> int:

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import { hashParams, stayQuery } from '../stayDates.js'
+import { EventsDuring } from '../components/EventParts.jsx'
 import { nightsText } from '../components/PlaceCard.jsx'
 import { LocationBox, NearbyPlaces, ReviewsBox } from '../components/PlaceSideBoxes.jsx'
 import DayUseTag from '../components/DayUseTag.jsx'
@@ -85,6 +86,7 @@ export default function Place({ place, meta }) {
           )}
           <PowerWater place={place} />
           <CarsForStay place={place} dates={dates} meta={meta} />
+          <EventsDuring city={place.city} start={dates.check_in} end={dates.check_out} meta={meta} />
           <div id="reviews"><PlaceReviews place={place} /></div>
           <section>
             <h2>{t.howTitle}</h2>

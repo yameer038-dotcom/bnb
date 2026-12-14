@@ -12,6 +12,7 @@ import CarCard from '../components/CarCard.jsx'
 import { useTiles } from '../components/MapView.jsx'
 import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import { EventsDuring } from '../components/EventParts.jsx'
 
 // #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
 // legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
@@ -294,6 +295,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
           <button type="button" className="outline" onClick={onBack}>{t.jr.back}</button>
           <button type="button" className="link" onClick={() => onSkip(index)}>{t.jr.skip}</button>
         </div>
+        {leg.kind === 'stay' && <EventsDuring city={leg.city} start={leg.check_in} end={leg.check_out} meta={meta} />}
       </section>
       <aside className="journey-side">
         <h2>{t.jr.soFar}</h2>

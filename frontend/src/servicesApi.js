@@ -29,6 +29,11 @@ export const servicesApi = {
 
   plan: (params) => get(`/trip-plan?${query(params)}`),
 
+  events: (params = {}) => get(`/events?${query(params)}`),
+  event: (eventId) => get(`/events/${id(eventId)}`),
+  ticketQuote: (order) => post('/events/quote', order),
+  bookTickets: (booking) => post('/events/bookings', booking),
+
   trips: () => get('/services/trips'),
   requests: () => get('/services/requests'),
   accept: (ref) => post(`/services/requests/${id(ref)}/accept`),

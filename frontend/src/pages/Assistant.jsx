@@ -81,6 +81,7 @@ function DraftCard({ draft }) {
   const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
   const line = draft.service === 'transport'
     ? `${draft.date} ${draft.time} · ${point(draft.start)} ${arrow} ${point(draft.end)}`
+    : draft.service === 'events' ? `${draft.date} · ${draft.time}`
     : `${draft.date} · ${draft.length === 'half' ? t.more.halfDay : t.more.fullDay}`
   return (
     <div className="assistant-booking">

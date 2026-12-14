@@ -262,6 +262,34 @@ def _tour_draft(db: Session, args: dict) -> dict:
             "href": f"#/guide/{guide.id}/book?{urlencode(query)}"}
 
 
+def tool_search_events(db: Session, args: dict, lang: str) -> dict:
+    from .services.events import events
+
+    day = lambda key: date.fromisoformat(args[key]) if args.get(key) else None  # noqa: E731
+    found = _call(lambda: events(city=args.get("city"), category=args.get("category"), start=day("start"), end=day("end"),
+                                 family=bool(args.get("family")), limit=8, db=db))
+    if isinstance(found, dict):
+        return found
+    return {"found": len(found), "events": [
+        {"id": e.id, "name": _text(e.title, lang), "about": _text(e.about, lang), "city": e.city, "venue": _text(e.area, lang),
+         "category": e.category, "time": e.time, "hours": e.hours, "tickets_usd": e.tickets, "family": e.family,
+         "dates": [{"date": str(d.date), "seats_left": d.seats_left} for d in e.upcoming]} for e in found]}
+
+
+def _tickets_draft(db: Session, args: dict) -> dict:
+    from urllib.parse import urlencode
+
+    from .services.events import Tickets, find_event, make_ticket_quote
+
+    tickets = {k: v for k, v in (args.get("tickets") or {}).items() if v}
+    order = Tickets(event_id=args["event_id"], date=args["date"], tickets=tickets)
+    q = make_ticket_quote(db, order)
+    event = find_event(db, order.event_id)
+    return {"service": "events", "listing_id": event.id, "title": event.title, "date": str(order.date), "time": q.time,
+            "people": q.count, "total_usd": q.total, "pay_now_usd": q.pay_now,
+            "href": f"#/event/{event.id}?{urlencode({'date': order.date, **order.tickets})}"}
+
+
 def services_text() -> str:
     """The services and whether they can be booked yet, from the services registry."""
     from .services.registry import SERVICES
@@ -467,8 +495,43 @@ TOOLS = [
         },
     },
     {
+        "name": "search_events",
+        "description": "Find events with tickets: concerts, heritage nights, food fairs, festivals, family shows, sport, art. "
+                       "With start and end, only events on those days (for example during their stay).",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "city": {"anyOf": [{"type": "string", "enum": list(CITIES)}, {"type": "null"}]},
+                "category": {"anyOf": [{"type": "string", "enum": ["music", "heritage", "food", "festival", "family", "sport", "art"]}, {"type": "null"}]},
+                "start": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+                "end": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+                "family": {"type": "boolean", "description": "Only events fine for children"},
+            },
+            "required": ["city", "category", "start", "end", "family"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_tickets",
+        "description": "Prepare tickets for an event on one of its dates. Shows a 'Review and book' button; the person sends it. "
+                       "Errors: not_on_that_day, not_enough_seats, sold_out, no_such_ticket.",
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "event_id": {"type": "string"},
+                "date": {"type": "string", "format": "date"},
+                "tickets": {"type": "object", "properties": {"standard": {"type": "integer"}, "vip": {"type": "integer"}, "child": {"type": "integer"}},
+                            "required": ["standard", "vip", "child"], "additionalProperties": False},
+            },
+            "required": ["event_id", "date", "tickets"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "show_services",
-        "description": "Show these drivers or guides to the person as cards under your reply (1 to 6), best first.",
+        "description": "Show these drivers, guides or events to the person as cards under your reply (1 to 6), best first.",
         "strict": True,
         "input_schema": {"type": "object", "properties": {"ids": {"type": "array", "items": {"type": "string"}}},
                          "required": ["ids"], "additionalProperties": False},
@@ -500,6 +563,7 @@ How you work:
 - Reply in the same language and style as the person (Syrian dialect to Syrian dialect, English to English). Keep replies short: two to four sentences.
 - Search first with what you know; ask at most one short question, and only when an answer would really change the results (for example the dates before proposing a booking).
 - Only state facts that come from your tools. Never invent places, prices, availability or features.
+- Never say a booking, ride, tour or tickets are prepared unless the propose tool returned ready: true in this turn; if you haven't called it yet, call it.
 - When you recommend places, call show_places with them, best first. Mention why each fits in a few words.
 - When the person picks a place and dates and guests are known, call price_quote, then propose_booking, and tell them to press "Review and book" to check and send the request. You never complete a booking yourself.
 - How booking works: the host accepts the request; the guest pays a 10% booking fee by ShamCash, Syriatel Cash, MTN Cash or card, and the rest in cash on arrival. Do not ask for payment details or personal details.
@@ -508,6 +572,7 @@ How you work:
 - Car rental: use search_cars, show_cars and propose_car_rental, the same way as for stays. A rental runs from the start date to the end date; for a stay, that is usually check-in to check-out. Cars can come with a driver and be delivered to an airport; delivery to a booked stay is chosen on the review page.
 - Transport: search_rides, show_services and propose_ride, for airport pick-ups and rides between or inside cities. Ask the arrival time (and flight number) for airport pick-ups.
 - Tourist guides: search_guides, show_services and propose_tour, for half or a whole day.
+- Events: search_events, show_services and propose_tickets. When they say how many tickets and the date is clear, call propose_tickets in the same turn (standard tickets unless they say VIP or children). When someone books a stay, you may mention one event on during their dates in that city.
 - A trip with more than one stop ("Tartus for 2 days, then a car to Aleppo, 3 nights there, then to Damascus airport"): call plan_trip once with every leg in order, then tell them in a sentence or two that you laid out the trip and that the button under your reply walks them through each step (don't name the button). Don't search each leg yourself.
 - When someone plans a trip in one city, help with the whole of it: a place to stay, then offer a car (or rides from and to the airport), and a guide for a day. Prepare each part; each is sent and confirmed on its own. The Book a trip page (#/plan) shows the whole plan too.
 - For a service that is coming soon, use other_service and say so in a sentence.
@@ -606,8 +671,10 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
         return tool_search_rides(db, args, lang)
     if name == "search_guides":
         return tool_search_guides(db, args, lang)
-    if name in ("propose_ride", "propose_tour"):
-        draft = _call(_ride_draft if name == "propose_ride" else _tour_draft, db, args)
+    if name == "search_events":
+        return tool_search_events(db, args, lang)
+    if name in ("propose_ride", "propose_tour", "propose_tickets"):
+        draft = _call({"propose_ride": _ride_draft, "propose_tour": _tour_draft, "propose_tickets": _tickets_draft}[name], db, args)
         if "error" in draft:
             return draft
         state["drafts"] = [d for d in state["drafts"] if d["listing_id"] != draft["listing_id"]] + [draft]
@@ -617,7 +684,7 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
 
         for lid in args.get("ids") or []:
             row = db.get(ServiceListing, lid)
-            if row is not None and row.service in ("transport", "guides") and row.status == "live" \
+            if row is not None and row.service in ("transport", "guides", "events") and row.status == "live" \
                     and lid not in state["extras"] and len(state["extras"]) < SHOWN_LIMIT:
                 state["extras"].append(lid)
         return {"shown": state["extras"]}
@@ -675,6 +742,7 @@ def _result(db: Session, state: dict, reply: str) -> dict:
     from .services.cars import car_out, find_car
 
     places = [PlaceOut.model_validate(db.get(Place, pid)).model_dump() for pid in state["shown"]]
+    from .services.events import event_out, find_event
     from .services.guides import find_guide, guide_out
     from .services.models import ServiceListing
     from .services.transport import driver_out, find_driver
@@ -683,7 +751,12 @@ def _result(db: Session, state: dict, reply: str) -> dict:
     extras = []
     for lid in state["extras"]:
         row = db.get(ServiceListing, lid)
-        out = driver_out(db, find_driver(db, lid)) if row.service == "transport" else guide_out(db, find_guide(db, lid))
+        if row.service == "transport":
+            out = driver_out(db, find_driver(db, lid))
+        elif row.service == "events":
+            out = event_out(db, find_event(db, lid), limit=4)
+        else:
+            out = guide_out(db, find_guide(db, lid))
         extras.append(out.model_dump())
     return {"reply": reply, "places": places, "booking": state["booking"], "cars": cars, "car_booking": state["car_booking"],
             "services": extras, "drafts": state["drafts"], "trip": state["trip"]}

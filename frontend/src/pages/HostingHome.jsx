@@ -15,9 +15,11 @@ export const OFFERS = [
   { key: 'car', icon: 'car', list: '#/provider/cars', add: '#/provider/cars/new', load: () => servicesApi.myCars() },
   { key: 'rides', icon: 'transport', list: '#/provider/rides', add: '#/provider/rides/new', load: () => servicesApi.mine('transport') },
   { key: 'guides', icon: 'guide', list: '#/provider/guides', add: '#/provider/guides/new', load: () => servicesApi.mine('guides') },
+  { key: 'events', icon: 'ticket', list: '#/provider/events', add: '#/provider/events/new', load: () => servicesApi.mine('events') },
 ]
 
 function offerText(t, key) {
+  if (key === 'events') return t.ev.offer
   return key === 'places' ? t.hm.places : t.prov.offers[key]
 }
 

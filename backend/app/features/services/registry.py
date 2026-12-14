@@ -5,6 +5,7 @@ a status ("live" or "soon") and a booking pattern:
 - "days": a listing is booked from one date to another (car rental)
 - "ride": one trip from A to B at a time (transport)
 - "slot": half or a whole day on one date (tourist guides)
+- "ticket": seats on one date (events)
 - "trip": a plan made of other bookings (trip planner)
 
 A live service registers a pydantic model that checks the `attributes` of its
@@ -49,6 +50,11 @@ SERVICES: dict[str, Service] = {
         Service("guides", _t("Tourist guides", "مرشدون سياحيون", "Guides touristiques", "Reiseführer"), "guide", "live", "slot",
                 _t("Local guides for old cities, castles and ruins.", "مرشدون محليون للمدن القديمة والقلاع والآثار.",
                    "Des guides locaux pour les vieilles villes, châteaux et ruines.", "Örtliche Guides für Altstädte, Burgen und Ruinen.")),
+        Service("events", _t("Events", "فعاليات", "Événements", "Veranstaltungen"), "ticket", "live", "ticket",
+                _t("Concerts, heritage nights, food fairs and festivals, with tickets.",
+                   "حفلات وسهرات تراثية ومعارض أكل ومهرجانات، مع التذاكر.",
+                   "Concerts, soirées patrimoine, foires gourmandes et festivals, avec billets.",
+                   "Konzerte, Kulturabende, Essensmärkte und Festivals, mit Tickets.")),
         Service("trip_planner", _t("Book a trip", "خطّط رحلتك", "Réserver un voyage", "Reise buchen"), "trip", "live", "trip",
                 _t("A stay, a car or driver and a guide, planned together.", "إقامة وسيارة أو سائق ومرشد، في خطة واحدة.",
                    "Un logement, une voiture ou un chauffeur et un guide, organisés ensemble.",
@@ -67,6 +73,6 @@ def validate_attributes(key: str, data: dict) -> dict:
     if service is None or service.status != "live" or service.attributes is None:
         raise ValueError("service_not_live")
     try:
-        return service.attributes.model_validate(data).model_dump()
+        return service.attributes.model_validate(data).model_dump(mode="json")  # dates as text, for the JSON column
     except ValidationError as error:
         raise ValueError("bad_attributes") from error

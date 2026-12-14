@@ -13,6 +13,13 @@ export function ServiceDetails({ item }) {
       </span>
     )
   }
+  if (item.service === 'events') {
+    return (
+      <span className="service-details">
+        <bdi dir="ltr">{d.time}</bdi> · {Object.entries(d.tickets ?? {}).map(([k, n]) => `${n} × ${t.ev.ticketTypes[k]}`).join(' · ')}
+      </span>
+    )
+  }
   if (item.service === 'guides') {
     return (
       <span className="service-details">

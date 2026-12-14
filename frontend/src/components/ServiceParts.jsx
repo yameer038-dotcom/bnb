@@ -4,6 +4,7 @@ import { money, useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
 import { CarPicture, DriverLanguages } from './CarParts.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
+import { EventCard } from './EventParts.jsx'
 
 // Shared pieces of the transport and guide pages: place names, the cards, the
 // server's quote, and the payment part of a request (as on the car and stay pages).
@@ -86,6 +87,7 @@ export function GuideCard({ guide, query = '' }) {
 
 /** Either kind of listing, for the assistant's cards. */
 export function ServiceListingCard({ item, query }) {
+  if (item.service === 'events') return <EventCard event={item} query={query} />
   return item.service === 'transport' ? <DriverCard driver={item} query={query} /> : <GuideCard guide={item} query={query} />
 }
 
@@ -188,7 +190,7 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
       )}
       <div className="cancel-rule">
         <h2>{t.cancelRuleTitle}</h2>
-        <p className="muted">{t.svc.cancelRule}</p>
+        <p className="muted">{t.more.cancelRule}</p>
       </div>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {booking && (

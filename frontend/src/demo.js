@@ -8,8 +8,8 @@ let data
 const load = () => {
   const base = import.meta.env.BASE_URL
   const read = (name, fallback) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json()).catch(() => fallback)
-  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', [])])
-    .then(([meta, places, cars, services, drivers, guides]) => ({ meta, places, cars, services, drivers, guides }))
+  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', []), read('events', [])])
+    .then(([meta, places, cars, services, drivers, guides, events]) => ({ meta, places, cars, services, drivers, guides, events }))
   return data
 }
 
@@ -169,6 +169,32 @@ function planTrip({ places, cars, drivers, guides }, p) {
   return plan
 }
 
+// Events, dated like the server (events.py): one-off dates and weekly days; every seat is free in the demo.
+const isoDay = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-')
+function eventDays(e, start, end) {
+  const days = new Set(e.dates.filter((d) => d >= start && d <= end))
+  if (e.weekdays.length) {
+    const first = e.first_day && e.first_day > start ? e.first_day : start
+    const last = e.last_day && e.last_day < end ? e.last_day : end
+    for (let d = new Date(`${first}T00:00:00`); isoDay(d) <= last; d.setDate(d.getDate() + 1)) {
+      if (e.weekdays.includes((d.getDay() + 6) % 7)) days.add(isoDay(d))
+    }
+  }
+  return [...days].sort()
+}
+function withDates(e, start, end, limit) {
+  return { ...e, upcoming: eventDays(e, start, end).slice(0, limit).map((date) => ({ date, seats_left: e.capacity })) }
+}
+function searchEvents(events, p) {
+  const start = p.start && p.start > isoDay(new Date()) ? p.start : isoDay(new Date())
+  const end = p.end || isoDay(new Date(Date.now() + 120 * 86400000))
+  const found = events
+    .filter((e) => (!p.city || e.city === p.city) && (!p.category || e.category === p.category) && (p.family !== 'true' || e.family))
+    .map((e) => withDates(e, start, end, 4)).filter((e) => e.upcoming.length)
+    .sort((a, b) => a.upcoming[0].date.localeCompare(b.upcoming[0].date))
+  return p.limit ? found.slice(0, Number(p.limit)) : found
+}
+
 const fail = (code) => {
   throw new Error(code)
 }
@@ -178,7 +204,23 @@ export async function demoRequest(path, options = {}) {
   const [route, query = ''] = path.split('?')
   const params = Object.fromEntries(new URLSearchParams(query))
   const all = await load()
-  const { meta, places, cars, services, drivers, guides } = all
+  const { meta, places, cars, services, drivers, guides, events } = all
+
+  if (method === 'POST' && route === '/events/quote') {
+    const r = JSON.parse(options.body)
+    const e = events.find((x) => x.id === r.event_id) ?? fail('event_not_found')
+    notPast(r.date)
+    if (!eventDays(e, r.date, r.date).length) fail('not_on_that_day')
+    const lines = Object.entries(r.tickets).filter(([, n]) => n).map(([type, count]) => {
+      if (!(type in e.tickets)) fail('no_such_ticket')
+      return { type, count, price: e.tickets[type], total: count * e.tickets[type] }
+    })
+    const count = lines.reduce((s, l) => s + l.count, 0)
+    if (count > e.capacity) fail('not_enough_seats')
+    const total = lines.reduce((s, l) => s + l.total, 0)
+    const [payNow, later] = split(total)
+    return { lines, count, time: e.time, total, pay_now: payNow, pay_at_door: later, seats_left: e.capacity }
+  }
 
   if (method === 'POST' && route === '/transport/quote') {
     const r = JSON.parse(options.body)
@@ -235,6 +277,12 @@ export async function demoRequest(path, options = {}) {
   if (route === '/transport') return searchDrivers(drivers, params)
   if (route === '/guides') return searchGuides(guides, params)
   if (route === '/trip-plan') return planTrip(all, params)
+  if (route === '/events') return searchEvents(events, params)
+  const oneEvent = route.match(/^\/events\/([^/]+)$/)
+  if (oneEvent) {
+    const e = events.find((x) => x.id === decodeURIComponent(oneEvent[1])) ?? fail('event_not_found')
+    return withDates(e, isoDay(new Date()), isoDay(new Date(Date.now() + 120 * 86400000)), 60)
+  }
   const driver = route.match(/^\/transport\/([^/]+)$/)
   if (driver) return drivers.find((d) => d.id === decodeURIComponent(driver[1])) ?? fail('driver_not_found')
   const guide = route.match(/^\/guides\/([^/]+)$/)
