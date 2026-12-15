@@ -1,4 +1,11 @@
-"""The US dollar to Syrian pound rate, set by admins and shown next to prices."""
+"""Exchange rates from the US dollar, set by admins and shown next to prices.
+
+Prices are in US dollars. Admins set how many Syrian pounds, euros, Turkish lira,
+UAE dirhams and Saudi riyals one dollar buys; each guest picks which one to see
+beside the dollar. The Syrian pound has its own older endpoints too.
+"""
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -49,3 +56,37 @@ def set_rate(body: Rate, db: Session = Depends(get_db), admin: User = Depends(re
         db.add(Setting(key=RATE_KEY, value=str(body.rate)))
     db.commit()
     return Rate(rate=current_rate(db))
+
+
+CURRENCIES = ("syp", "eur", "try", "aed", "sar")
+Currency = Literal[CURRENCIES]
+
+
+def rates(db: Session) -> dict[str, float | None]:
+    out = {}
+    for code in CURRENCIES:
+        setting = db.get(Setting, f"usd_{code}")
+        out[code] = float(setting.value) if setting else None
+    return out
+
+
+@router.get("/settings/rates")
+def get_rates(db: Session = Depends(get_db)) -> dict[str, float | None]:
+    """How much of each currency one US dollar buys; null when not set."""
+    return rates(db)
+
+
+@router.put("/admin/settings/rates/{currency}")
+def set_currency_rate(currency: Currency, body: Rate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """Set one currency's rate, or clear it with {"rate": null}."""
+    key = f"usd_{currency}"
+    setting = db.get(Setting, key)
+    if body.rate is None:
+        if setting:
+            db.delete(setting)
+    elif setting:
+        setting.value = str(body.rate)
+    else:
+        db.add(Setting(key=key, value=str(body.rate)))
+    db.commit()
+    return rates(db)

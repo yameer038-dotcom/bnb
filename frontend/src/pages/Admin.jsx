@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
-import { loadRate, resetRate } from '../price.js'
+import { CURRENCIES, loadRates, resetRates } from '../price.js'
 
 const TABS = ['overview', 'places', 'bookings', 'reports', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
@@ -232,44 +232,47 @@ function Reports() {
   )
 }
 
+/** Every currency's rate: how much of it one US dollar buys. Empty hides that currency. */
 function Rate() {
   const { t } = useLang()
-  const [value, setValue] = useState('')
-  const [current, setCurrent] = useState(undefined)
+  const [values, setValues] = useState(null)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState('')
 
   useEffect(() => {
-    loadRate().then((r) => { setCurrent(r); setValue(r ? String(r) : '') })
+    loadRates().then((r) => setValues(Object.fromEntries(CURRENCIES.map((c) => [c, r?.[c] ? String(r[c]) : '']))))
   }, [])
 
-  async function save(rate) {
+  async function save(code) {
     setError('')
-    setSaved(false)
+    setSaved('')
     try {
-      const body = await api.setRate(rate)
-      resetRate()
-      setCurrent(body.rate)
-      setValue(body.rate ? String(body.rate) : '')
-      setSaved(true)
+      const rates = await api.setCurrencyRate(code, values[code] === '' ? null : Number(values[code]))
+      resetRates()
+      setValues(Object.fromEntries(CURRENCIES.map((c) => [c, rates[c] ? String(rates[c]) : ''])))
+      setSaved(code)
     } catch (e) {
       setError(e.message)
     }
   }
 
+  if (!values) return <p>{t.loading}</p>
   return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); save(Number(value)) }}>
-      <label>{t.adminRateLabel}
-        <input className="field" type="number" min="1" step="any" inputMode="decimal" required dir="ltr" value={value} onChange={(e) => { setValue(e.target.value); setSaved(false) }} />
-      </label>
-      {current === null && <p className="muted">{t.adminRateNone}</p>}
+    <div className="stack">
+      <h2>{t.cur.adminTitle}</h2>
+      <p className="muted">{t.cur.adminIntro}</p>
+      {CURRENCIES.map((code) => (
+        <form key={code} className="rate-row" onSubmit={(e) => { e.preventDefault(); save(code) }}>
+          <label>{t.cur.names[code]} <span className="muted">{t.cur.perDollar}</span>
+            <input className="field" type="number" min="0" step="any" inputMode="decimal" dir="ltr" placeholder={t.cur.notSet}
+              value={values[code]} onChange={(e) => { setValues((v) => ({ ...v, [code]: e.target.value })); setSaved('') }} />
+          </label>
+          <button className="button">{t.adminRateSave}</button>
+          {saved === code && <span className="note" role="status">{t.adminRateSaved}</span>}
+        </form>
+      ))}
       <ErrorNote error={error} />
-      {saved && <p className="note" role="status">{t.adminRateSaved}</p>}
-      <div className="two">
-        <button type="button" className="outline" disabled={!current} onClick={() => save(null)}>{t.adminRateClear}</button>
-        <button className="button">{t.adminRateSave}</button>
-      </div>
-    </form>
+    </div>
   )
 }
 

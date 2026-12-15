@@ -1,5 +1,6 @@
 import { money, useLang } from '../i18n/index.js'
 import { CarPicture, carFacts, daysText } from './CarParts.jsx'
+import { Approx } from './Price.jsx'
 
 /** A car in the results: the drawn car, its facts, and the total for the dates or the price per day. */
 export default function CarCard({ car, query = '' }) {
@@ -19,11 +20,11 @@ export default function CarCard({ car, query = '' }) {
         <span className="muted">{carFacts(t, car).slice(0, 3).join(' · ')}</span>
         {car.rental_total != null ? (
           <span className="card-price">
-            <strong>{money(car.rental_total)}</strong> {t.totals.total} · {daysText(t, car.rental_days)}
+            <strong>{money(car.rental_total)}</strong> {t.totals.total} · {daysText(t, car.rental_days)}<Approx amount={car.rental_total} />
             <span className="muted card-nightly"> ({money(car.price)} {t.svc.perDay})</span>
           </span>
         ) : (
-          <span className="card-price"><strong>{money(car.price)}</strong> {t.svc.perDay}</span>
+          <span className="card-price"><strong>{money(car.price)}</strong> {t.svc.perDay}<Approx amount={car.price} /></span>
         )}
         {car.provider_name && <span className="muted">{t.svc.provider}: <bdi>{car.provider_name}</bdi></span>}
       </a>

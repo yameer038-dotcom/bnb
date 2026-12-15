@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
-import { sypAmount } from '../price.js'
+import { CURRENCIES, otherAmount } from '../price.js'
 import { servicesApi } from '../servicesApi.js'
 import { addDays } from '../tripSchedule.js'
 import { today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
-import { useRate } from '../components/Price.jsx'
+import { useRates } from '../components/Price.jsx'
 import { EventCard } from '../components/EventParts.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
@@ -60,7 +60,8 @@ function City({ city, meta }) {
 
 export default function FirstTime({ meta }) {
   const { t, lang } = useLang()
-  const rate = useRate()
+  const rates = useRates()
+  const set = CURRENCIES.filter((c) => rates[c])
   const [city, setCity] = useState('damascus')
   const name = usePointName(meta)
   if (!meta) return <p>{t.loading}</p>
@@ -69,10 +70,13 @@ export default function FirstTime({ meta }) {
       <h1>{t.ft.title}</h1>
       <p className="muted ft-intro">{t.ft.intro}</p>
 
-      {rate && (
+      {set.length > 0 && (
         <div className="ft-rate">
           <strong>{t.ft.rateTitle}</strong>
-          <span className="ft-rate-line">{fill(t.ft.rateLine, { pounds: sypAmount(1, rate, lang) })}</span>
+          {rates.syp && <span className="ft-rate-line">{fill(t.ft.rateLine, { pounds: otherAmount(1, 'syp', rates.syp, lang) })}</span>}
+          {set.filter((c) => c !== 'syp').length > 0 && (
+            <span className="ft-rate-more">{t.cur.oneDollar} {set.filter((c) => c !== 'syp').map((c) => otherAmount(1, c, rates[c], lang)).join(' · ')}</span>
+          )}
           <span className="muted">{t.ft.rateNote}</span>
         </div>
       )}

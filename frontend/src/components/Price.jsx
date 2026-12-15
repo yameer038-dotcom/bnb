@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
-import { loadRate, sypAmount } from '../price.js'
+import { getCurrency, loadRate, loadRates, otherAmount } from '../price.js'
 
-/** The exchange rate (Syrian pounds per dollar), or null while loading or when none is set. */
+/** The Syrian pound rate (pounds per dollar), or null while loading or when none is set. */
 export function useRate() {
   const [rate, setRate] = useState(null)
   useEffect(() => {
@@ -13,21 +13,49 @@ export function useRate() {
   return rate
 }
 
-/**
- * "$45" and, when an admin has set a rate, "≈ 675,000 SYP" beside it.
- * The dollar amount stays left to right inside Arabic text. Meant for listing cards too.
- * Pass `rate` to skip fetching (for example in a list), `strong` to make the dollars bold.
- */
-export default function Price({ amount, rate: given, strong = false, className = '' }) {
+/** Every currency's rate ({syp, eur, try, aed, sar}). */
+export function useRates() {
+  const [rates, setRates] = useState({})
+  useEffect(() => {
+    let stale = false
+    loadRates().then((r) => !stale && setRates(r ?? {}))
+    return () => { stale = true }
+  }, [])
+  return rates
+}
+
+/** The currency this visitor sees beside the dollar ('syp', 'eur', ... or 'none'); follows changes. */
+export function useCurrency() {
+  const [code, setCode] = useState(getCurrency)
+  useEffect(() => {
+    const changed = () => setCode(getCurrency())
+    window.addEventListener('currency-change', changed)
+    return () => window.removeEventListener('currency-change', changed)
+  }, [])
+  return code
+}
+
+/** "≈ €41" or "≈ 675,000 SYP" for a dollar amount, in the visitor's currency; nothing without a rate. */
+export function Approx({ amount }) {
   const { t, lang } = useLang()
-  const fetched = useRate()
-  const rate = given === undefined ? fetched : given
-  const pounds = sypAmount(amount, rate, lang)
+  const code = useCurrency()
+  const rates = useRates()
+  const other = otherAmount(amount, code, rates[code], lang)
+  if (!other) return null
+  return <span className="syp"> <bdi>≈ {other}{code === 'syp' ? ` ${t.syp}` : ''}</bdi></span>
+}
+
+/**
+ * "$45" and, when an admin has set a rate for the visitor's currency, "≈ €41" beside it.
+ * The dollar amount stays left to right inside Arabic text. `strong` makes the dollars bold.
+ * (`rate` is still accepted from older callers; the rates are fetched once per page load.)
+ */
+export default function Price({ amount, strong = false, className = '' }) {
   const dollars = money(amount)
   return (
     <span className={`price ${className}`.trim()}>
       {strong ? <strong>{dollars}</strong> : dollars}
-      {pounds && <span className="syp"> <bdi>≈ {pounds} {t.syp}</bdi></span>}
+      <Approx amount={amount} />
     </span>
   )
 }

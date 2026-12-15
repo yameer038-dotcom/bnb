@@ -738,3 +738,5 @@ bdi.wrap { white-space: normal; }
 .ft-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 32px 0 8px; padding: 18px 20px; border-radius: 16px; background: #f5f2ec; }
 .ft-ask .button { margin-inline-start: auto; }
 .assistant-first { display: block; margin-top: 8px; text-align: center; font-weight: 600; }
+.menu-currency { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; font-size: 14px; }
+.rate-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; } .rate-row label { flex: 1; min-width: 220px; } .ft-rate-more { font-weight: 600; }

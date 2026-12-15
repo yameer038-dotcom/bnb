@@ -72,6 +72,7 @@ export const api = {
   admin: (path, params = {}) => request(`/admin/${path}?${new URLSearchParams(params)}`),
   adminPost: (path, data) => post(`/admin/${path}`, data),
   setRate: (rate) => send('PUT', '/admin/settings/rate', { rate }),
+  setCurrencyRate: (code, rate) => send('PUT', `/admin/settings/rates/${code}`, { rate }),
   reportPlace: (id, data) => post(`/places/${encodeURIComponent(id)}/report`, data),
   cancelTrip: (ref) => post(`/trips/${encodeURIComponent(ref)}/cancel`),
   hostCancel: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/cancel`),

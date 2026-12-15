@@ -1,6 +1,8 @@
 import { useUser } from '../auth.js'
 import { useDataSaver } from '../dataSaver.js'
 import { useLang } from '../i18n/index.js'
+import { CURRENCIES, setCurrency } from '../price.js'
+import { useCurrency } from './Price.jsx'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
 
@@ -12,6 +14,7 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
   const { t } = useLang()
   const { user } = useUser()
   const [dataSaver, setDataSaver] = useDataSaver()
+  const currency = useCurrency()
   return (
     <details className="menu">
       <summary aria-label={t.accountMenu}>
@@ -51,6 +54,13 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
         <hr />
         <a className="menu-services" href="#/services">{t.svc.menu}</a>
         <a href="#/first-time">{t.ft.link}</a>
+        <label className="menu-currency">
+          <span>{t.cur.label}</span>
+          <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {CURRENCIES.map((code) => <option key={code} value={code}>{t.cur.names[code]}</option>)}
+            <option value="none">{t.cur.none}</option>
+          </select>
+        </label>
         <label className="menu-switch">
           <span>{t.dataSaver}<small className="muted">{t.dataSaverHint}</small></span>
           <input type="checkbox" role="switch" checked={dataSaver} onChange={(e) => setDataSaver(e.target.checked)} />
