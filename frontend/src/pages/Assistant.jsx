@@ -143,6 +143,18 @@ export default function Assistant({ meta }) {
     }
   }
 
+  // A question sent from elsewhere (for example "Plan something for your family").
+  useEffect(() => {
+    let pending = null
+    try {
+      pending = sessionStorage.getItem('assistant-ask')
+      sessionStorage.removeItem('assistant-ask')
+    } catch {
+      // Nothing to ask.
+    }
+    if (pending) ask(pending)
+  }, [])
+
   function restart() {
     setMessages([])
     setConversationId(null)

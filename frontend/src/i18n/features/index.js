@@ -25,5 +25,6 @@ import contact from './contact.js'
 import events from './events.js'
 import firstTime from './first-time.js'
 import currency from './currency.js'
+import dashboards from './dashboards.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey, contact, events, firstTime, currency]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey, contact, events, firstTime, currency, dashboards]

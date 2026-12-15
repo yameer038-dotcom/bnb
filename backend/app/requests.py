@@ -1,6 +1,6 @@
 """Booking requests: hosts answer them, guests follow them."""
 
-from datetime import date
+from datetime import datetime, date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -19,6 +19,7 @@ class RequestOut(BaseModel):
     reference: str
     place_id: str
     place_name: dict[str, str]
+    city: str | None = None
     check_in: date
     check_out: date
     guests: int
@@ -33,6 +34,7 @@ class RequestOut(BaseModel):
     kind: str = "night"  # "day" for day use: check_in is the date
     for_name: str | None = None  # booked for someone else
     for_phone: str | None = None
+    created_at: datetime | None = None  # when the request was sent: hosts are asked to answer within a day
 
 
 def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:
@@ -40,6 +42,7 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         reference=booking.reference,
         place_id=place.id,
         place_name=place.name,
+        city=place.city,
         check_in=booking.check_in,
         check_out=booking.check_out,
         guests=booking.guests,
@@ -54,6 +57,7 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         kind=booking.kind or "night",
         for_name=booking.for_name,
         for_phone=booking.for_phone,
+        created_at=booking.created_at,
     )
 
 

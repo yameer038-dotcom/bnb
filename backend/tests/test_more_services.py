@@ -186,3 +186,14 @@ def test_a_guest_turns_on_hosting_and_can_still_book(client):
 def test_becoming_a_host_needs_an_account(client):
     client.cookies.clear()
     assert client.post("/api/auth/become-host").status_code == 401
+
+
+def test_stay_requests_say_when_they_were_sent_and_where(client):
+    from tests.helpers import book, live_place
+
+    account(client, "host2@example.com")
+    place_id = live_place(client)
+    account(client, "fam@example.com", role="guest")
+    assert book(client, place_id).status_code == 201
+    [trip] = client.get("/api/trips").json()
+    assert trip["created_at"] and trip["city"]

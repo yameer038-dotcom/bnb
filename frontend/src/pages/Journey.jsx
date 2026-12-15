@@ -33,6 +33,17 @@ function loadJourney() {
   }
 }
 
+/** From "People you book for": a new trip, already booked for that person. */
+export function openJourneyFor(person) {
+  const journey = { ...emptyJourney(), forPerson: { name: person.name ?? '', phone: person.phone ?? '' } }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(journey))
+  } catch {
+    // Not saved: the page starts empty.
+  }
+  window.location.hash = '#/journey'
+}
+
 /** Used by the assistant: hand a laid-out trip to the builder and open it. */
 export function openJourney(trip) {
   const journey = { ...emptyJourney(), legs: trip.legs, travellers: trip.travellers ?? 2, start: trip.start_date ?? addDays(today(), 7) }
@@ -325,7 +336,7 @@ export default function Journey({ meta }) {
   const [note, setNote] = useState('')
   const [method, setMethod] = useState('card')
   const [tx, setTx] = useState('')
-  const [other, setOther] = useState({ on: false, name: '', phone: '' })
+  const [other, setOther] = useState(() => (journey.forPerson?.name ? { on: true, ...journey.forPerson } : { on: false, name: '', phone: '' }))
   const [sending, setSending] = useState(false)
   const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
 

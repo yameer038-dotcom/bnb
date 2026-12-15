@@ -1,29 +1,38 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
 import { useLang } from '../i18n/index.js'
+import { talkApi } from '../talkApi.js'
 import { Mark } from './Icons.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 
-// The hosting side's own top bar (and tab bar on phones): no stay search, only what a
-// host manages, and the way back to travelling.
+// The hosting side's own top bar (and tab bar on phones), in order of urgency:
+// Today, Calendar, Inbox (with unread messages), Homes, Earnings (Menu on phones).
 
-// Which tab each hosting page belongs to.
+/** Which tab each hosting page belongs to. */
 export function hostingTab(page, id) {
-  if (page === 'hosting') return 'today'
-  if (page === 'host') return id === 'requests' ? 'requests' : 'places'
-  if (page === 'provider') return 'services'
-  if (page === 'messages') return 'messages'
+  if (page === 'hosting') return id === 'earnings' ? 'earnings' : id === 'menu' ? 'menu' : 'today'
+  if (page === 'host') return id === 'calendar' ? 'calendar' : id === 'requests' ? 'today' : 'homes'
+  if (page === 'messages') return 'inbox'
+  if (page === 'provider' || page === 'account') return 'menu'
   return ''
 }
 
-const TABS = [
-  ['today', '#/hosting', 'today'],
-  ['places', '#/host', 'home'],
-  ['services', '#/provider', 'car'],
-  ['requests', '#/host/requests', 'inbox'],
-  ['messages', '#/messages', 'chat'],
-]
+function useHostingLinks() {
+  const [calendar, setCalendar] = useState('#/host')
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    api.hostPlaces().then((places) => places[0] && setCalendar(`#/host/calendar/${places[0].id}`)).catch(() => {})
+    talkApi.unread().then((r) => setUnread(r.unread)).catch(() => {})
+  }, [])
+  return { calendar, unread }
+}
 
 export default function HostingBar({ tab, children }) {
   const { t } = useLang()
+  const { calendar, unread } = useHostingLinks()
+  const top = [['today', '#/hosting'], ['calendar', calendar], ['inbox', '#/messages'], ['homes', '#/host'], ['earnings', '#/hosting/earnings']]
+  const bottom = [['today', '#/hosting', 'sun'], ['calendar', calendar, 'today'], ['inbox', '#/messages', 'chat'], ['homes', '#/host', 'home'], ['menu', '#/hosting/menu', 'apps']]
+  const count = (key) => (key === 'inbox' && unread > 0 ? <span className="tab-count" dir="ltr">{unread}</span> : null)
   return (
     <>
       <header className="topbar hosting-bar">
@@ -31,8 +40,8 @@ export default function HostingBar({ tab, children }) {
           <a className="logo" href="#/hosting" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
           <span className="tag hosting-tag">{t.hm.badge}</span>
           <nav className="hosting-tabs" aria-label={t.hm.badge}>
-            {TABS.map(([key, href]) => (
-              <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>{t.hm.nav[key]}</a>
+            {top.map(([key, href]) => (
+              <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>{t.hd.nav[key]}{count(key)}</a>
             ))}
           </nav>
           <nav className="topbar-end">
@@ -42,10 +51,10 @@ export default function HostingBar({ tab, children }) {
         </div>
       </header>
       <nav className="hosting-bottom" aria-label={t.hm.badge}>
-        {TABS.map(([key, href, icon]) => (
+        {bottom.map(([key, href, icon]) => (
           <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>
-            <ServiceIcon name={icon} size={20} />
-            <span>{t.hm.nav[key]}</span>
+            <span className="tab-icon"><ServiceIcon name={key === 'calendar' ? 'today' : icon} size={22} />{count(key)}</span>
+            <span>{t.hd.nav[key]}</span>
           </a>
         ))}
       </nav>

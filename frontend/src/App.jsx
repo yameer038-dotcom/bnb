@@ -35,8 +35,10 @@ import Journey from './pages/Journey.jsx'
 import Events from './pages/Events.jsx'
 import Event from './pages/Event.jsx'
 import FirstTime from './pages/FirstTime.jsx'
+import FamilyTrips from './pages/FamilyTrips.jsx'
+import { GuestNav, GuestTabs, guestTab } from './components/GuestNav.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
-import HostingHome, { BecomeHost } from './pages/HostingHome.jsx'
+import HostingHome, { BecomeHost, HostEarnings, HostingMenu } from './pages/HostingHome.jsx'
 import { EventForm, ProviderEventList } from './pages/ProviderEvents.jsx'
 import HostingBar, { hostingTab } from './components/HostingBar.jsx'
 import Car from './pages/Car.jsx'
@@ -57,6 +59,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
+//   #/family (the guest's Family trips)
 //   #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
@@ -68,6 +71,8 @@ const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
 const SHARED_PAGES = ['messages', 'account', 'feedback', 'credits']
+// The signed-in guest's own pages, with their tabs: Plan (#/), Family trips, Saved, Messages, Profile.
+const GUEST_PAGES = ['family', 'saved', 'messages', 'account', 'trips', 'bookings']
 function sideFor(page) {
   let last = 'travelling'
   try {
@@ -161,8 +166,12 @@ export default function App() {
 
   let content = <p>{t.loading}</p>
   const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
+  // The guest's own pages: no stay search in the header there, their tabs instead.
+  const searchBar = page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
+  const guestTabs = !hosting && Boolean(user)
+  const dashboard = (hosting && page === 'hosting') || page === 'family'
   if (page === 'feedback') content = <Feedback />
-  else if (page === 'hosting') content = <HostGate><HostingHome /></HostGate>
+  else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
   else if (page === 'credits') content = <Credits />
   else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />
@@ -182,6 +191,7 @@ export default function App() {
   else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
+  else if (page === 'family') content = <FamilyTrips meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
   else if (page === 'event' && id) content = <Event key={id} id={id} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
@@ -213,7 +223,7 @@ export default function App() {
   return (
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
-      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}`} style={theme}>
+      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme}>
         {hosting ? (
           <HostingBar tab={hostingTab(page, id)}>
             <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
@@ -228,7 +238,8 @@ export default function App() {
           <div className="topbar-inner">
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
-            {page !== '' && !SERVICE_PAGES.includes(page) && <SearchBar meta={meta} search={search} />}
+            {searchBar && <SearchBar meta={meta} search={search} />}
+            {!searchBar && user && <GuestNav tab={guestTab(page)} />}
             <nav className="topbar-end">
               <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>
               {user?.role === 'host'
@@ -246,6 +257,7 @@ export default function App() {
         )}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main>{content}</main>
+        {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
         </footer>

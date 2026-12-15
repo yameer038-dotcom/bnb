@@ -6,6 +6,10 @@ Makes (or resets) three accounts, all with the password "demo12345":
 - host@demo.test: a host with a confirmed phone, one live listing and one car for rent
 - guest@demo.test: a guest with a confirmed phone
 - admin@demo.test: an admin, who confirms wallet payments
+and bookings dated from today (made up, run again to move them along), so both
+dashboards have something on them: on the host's farm a family arriving today, a
+paid request the guest made for his mother, a question, and a booking coming up;
+for the guest, that family trip (a driver, then the stay) and a trip of his own.
 For trying the app on your own computer only.
 """
 
@@ -71,6 +75,71 @@ def add_car(db, host) -> None:
     db.commit()
 
 
+def _stay(db, reference: str, **fields) -> None:
+    from .models import BookingRecord
+
+    booking = db.get(BookingRecord, reference) or BookingRecord(reference=reference)
+    for key, value in {"transaction_number": "", "payment_status": None, "cancelled_by": None, "kind": "night", **fields}.items():
+        setattr(booking, key, value)
+    db.add(booking)
+
+
+def add_trips(db, users, place) -> None:
+    """Upcoming bookings for both dashboards, dated from today. The same references every run."""
+    from datetime import date, datetime, timedelta, timezone
+
+    from .features.messages import Conversation, Message
+    from .features.services.models import ServiceBooking, ServiceListing
+    from .features.services.transport import route_price
+    from .models import Place
+
+    today, now = date.today(), datetime.now(timezone.utc)
+    guest, host = users["guest"], users["host"]
+    mother = {"for_name": "Umm Ghassan", "for_phone": "+963933333333"}
+    # On the host's farm: a family arriving today (booked without an account) ...
+    _stay(db, "DEMO-ARRIVING", place_id=place.id, check_in=today, check_out=today + timedelta(days=3), guests=4,
+          pay_method="card", total=150, pay_now=15, status="accepted", guest_id=None,
+          for_name="Rami Haddad", for_phone="+963944444444", created_at=now - timedelta(days=6))
+    # ... the guest's request for his mother, paid, waiting for the host ...
+    _stay(db, "DEMO-FAMILY-STAY", place_id=place.id, check_in=today + timedelta(days=3), check_out=today + timedelta(days=6),
+          guests=2, pay_method="card", total=150, pay_now=15, status="pending", guest_id=guest.id,
+          created_at=now - timedelta(hours=3), **mother)
+    # ... and a confirmed booking later on.
+    _stay(db, "DEMO-COMING", place_id=place.id, check_in=today + timedelta(days=10), check_out=today + timedelta(days=12),
+          guests=3, pay_method="shamcash", transaction_number="40512", payment_status="confirmed", total=100, pay_now=10,
+          status="accepted", guest_id=None, for_name="Maya Khoury", for_phone="+963955555555", created_at=now - timedelta(days=2))
+    # The guest's own trip, to the Old City of Damascus.
+    if db.get(Place, "courtyard-house"):
+        _stay(db, "DEMO-OWN-TRIP", place_id="courtyard-house", check_in=today + timedelta(days=20),
+              check_out=today + timedelta(days=23), guests=2, pay_method="card", total=135, pay_now=13.5,
+              status="accepted", guest_id=guest.id, created_at=now - timedelta(days=1))
+    # A driver takes his mother from Damascus to the farm on the first day.
+    driver = db.get(ServiceListing, "ride-ex-001")
+    if driver is not None:
+        price = route_price(driver, "damascus", "hama") or 60
+        ride = db.get(ServiceBooking, "DEMO-FAMILY-RIDE") or ServiceBooking(reference="DEMO-FAMILY-RIDE")
+        for key, value in dict(service="transport", listing_id=driver.id, guest_id=guest.id, start_date=today + timedelta(days=3),
+                               end_date=today + timedelta(days=4), total=price, pay_now=round(price / 10, 2), pay_method="card",
+                               transaction_number="", status="accepted", created_at=now - timedelta(hours=3),
+                               details={"time": "10:00", "start": "damascus", "end": "hama", "passengers": 2, "flight": "", "note": ""},
+                               **mother).items():
+            setattr(ride, key, value)
+        db.add(ride)
+    db.flush()
+    # His question about it, which the host hasn't read yet.
+    conversation = db.query(Conversation).filter(Conversation.place_id == place.id, Conversation.guest_id == guest.id).first()
+    if conversation is None:
+        conversation = Conversation(place_id=place.id, guest_id=guest.id, host_id=host.id)
+        db.add(conversation)
+        db.flush()
+    if not db.query(Message).filter(Message.conversation_id == conversation.id).count():
+        db.add(Message(conversation_id=conversation.id, sender_id=guest.id,
+                       text="Hello Hiba, my mother arrives with my aunt on the first day. Could they check in after 9 PM?"))
+        db.flush()
+    conversation.host_read_id = 0
+    db.commit()
+
+
 def main() -> None:
     init_db()
     with SessionLocal() as db:
@@ -98,6 +167,7 @@ def main() -> None:
         db.commit()
         add_reviews(db, users["guest"], place)
         add_car(db, users["host"])
+        add_trips(db, users, place)
     print("Ready. Password for all three: demo12345")
     for email, _, role, _ in ACCOUNTS:
         print(f"  {role:5}  {email}")
