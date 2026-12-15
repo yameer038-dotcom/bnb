@@ -50,6 +50,7 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
         )}
         <hr />
         <a className="menu-services" href="#/services">{t.svc.menu}</a>
+        <a href="#/first-time">{t.ft.link}</a>
         <label className="menu-switch">
           <span>{t.dataSaver}<small className="muted">{t.dataSaverHint}</small></span>
           <input type="checkbox" role="switch" checked={dataSaver} onChange={(e) => setDataSaver(e.target.checked)} />

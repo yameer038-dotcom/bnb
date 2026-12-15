@@ -181,6 +181,7 @@ export default function Assistant({ meta }) {
         </div>
         <ServiceChips />
         <a className="assistant-browse" href="#/browse">{a.browse}</a>
+        <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
       </section>
     )
   }

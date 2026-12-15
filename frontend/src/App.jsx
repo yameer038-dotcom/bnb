@@ -34,6 +34,7 @@ import TripPlanner from './pages/TripPlanner.jsx'
 import Journey from './pages/Journey.jsx'
 import Events from './pages/Events.jsx'
 import Event from './pages/Event.jsx'
+import FirstTime from './pages/FirstTime.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
 import HostingHome, { BecomeHost } from './pages/HostingHome.jsx'
 import { EventForm, ProviderEventList } from './pages/ProviderEvents.jsx'
@@ -56,7 +57,7 @@ import { Mark } from './components/Icons.jsx'
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
-//   #/events  #/event/:id
+//   #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
@@ -180,6 +181,7 @@ export default function App() {
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'journey') content = <Journey meta={meta} />
+  else if (page === 'first-time') content = <FirstTime meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
   else if (page === 'event' && id) content = <Event key={id} id={id} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
@@ -245,7 +247,7 @@ export default function App() {
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main>{content}</main>
         <footer>
-          <p className="muted">{t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
+          <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
         </footer>
       </div>
       </UserContext.Provider>

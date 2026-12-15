@@ -720,3 +720,21 @@ bdi.wrap { white-space: normal; }
 .events-during h2 { font-size: 20px; }
 .events-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 10px; }
 .with-icon { display: flex; align-items: center; gap: 8px; }
+
+/* First time in Syria? */
+.first-time { max-width: 1100px; margin: 0 auto; }
+.ft-intro { font-size: 17px; }
+.ft-rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 18px 0; padding: 16px 20px; border-radius: 16px; background: var(--sky); }
+.ft-rate-line { font-size: 20px; font-weight: 700; color: var(--deep); }
+.ft-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.ft-topic { padding: 20px; border: 1px solid #ddd5c4; border-radius: 18px; }
+.ft-topic h2 { margin: 10px 0 6px; font-size: 19px; }
+.ft-topic p { margin: 0; line-height: 1.6; }
+.ft-by-city { margin-top: 36px; }
+.ft-city { margin-top: 16px; padding: 20px; border: 1px solid #ddd5c4; border-radius: 18px; }
+.ft-landmark { margin: 0; font-weight: 700; color: var(--deep); }
+.ft-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.ft-links .outline { gap: 8px; }
+.ft-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 32px 0 8px; padding: 18px 20px; border-radius: 16px; background: #f5f2ec; }
+.ft-ask .button { margin-inline-start: auto; }
+.assistant-first { display: block; margin-top: 8px; text-align: center; font-weight: 600; }
