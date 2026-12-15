@@ -7,6 +7,9 @@ import { daysText, rentalQuery } from '../components/CarParts.jsx'
 import { servicesApi } from '../servicesApi.js'
 import { ServiceListingCard, usePointName } from '../components/ServiceParts.jsx'
 import { openJourney } from './Journey.jsx'
+import { fill } from '../talkApi.js'
+import { useDataSaver } from '../dataSaver.js'
+import homePhotos from '../homePhotos.json'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
@@ -109,14 +112,38 @@ function ServiceChips() {
   )
 }
 
+// The home page's photo, one per city. Each city's example is one of the examples
+// already on the page (by index), so every language keeps its own wording.
+const HERO_CITIES = ['damascus', 'hama', 'latakia']
+const HERO_EXAMPLE = { latakia: 0, hama: 1, damascus: 2 }
+
+/** Behind the headline and the box: a blurred tiny preview first, then the photo, under a dark shade. */
+function HeroPhoto({ city }) {
+  const [dataSaver] = useDataSaver()
+  const photo = homePhotos[city]
+  const base = `${import.meta.env.BASE_URL}home/${city}`
+  return (
+    <>
+      <div className="hero-preview" style={{ backgroundImage: `url(${photo.preview})` }} aria-hidden="true" />
+      {!dataSaver && (
+        <img key={city} className="hero-photo" alt="" decoding="async" fetchPriority="high"
+          src={`${base}-1280.webp`} srcSet={`${base}-800.webp 800w, ${base}-1280.webp 1280w`} sizes="100vw"
+          onLoad={(e) => e.currentTarget.classList.add('loaded')} />
+      )}
+      <div className="hero-shade" aria-hidden="true" />
+    </>
+  )
+}
+
 export default function Assistant({ meta }) {
-  const { t, lang } = useLang()
+  const { t, tr, lang } = useLang()
   const a = t.assistant
   const [messages, setMessages] = useState(saved.messages)
   const [conversationId, setConversationId] = useState(saved.conversationId)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [hover, setHover] = useState(null)
+  const [heroCity, setHeroCity] = useState('hama')
   const end = useRef(null)
   const input = useRef(null)
 
@@ -161,6 +188,12 @@ export default function Assistant({ meta }) {
     input.current?.focus()
   }
 
+  const example = a.examples[HERO_EXAMPLE[heroCity]]
+  const lead = a.placeholder.slice(0, a.placeholder.indexOf(':') + 1)
+  // "For example: a farm…": the example starts lower case after the colon (Arabic has no case).
+  const heroPlaceholder = `${lead} ${example.charAt(0).toLocaleLowerCase(lang)}${example.slice(1)}`
+  const photo = homePhotos[heroCity]
+
   const box = (
     <form className="assistant-box" onSubmit={(e) => { e.preventDefault(); ask(text) }}>
       <textarea
@@ -169,7 +202,7 @@ export default function Assistant({ meta }) {
         dir="auto"
         value={text}
         maxLength={500}
-        placeholder={messages.length ? a.followUp : a.placeholder}
+        placeholder={messages.length ? a.followUp : heroPlaceholder}
         aria-label={a.label}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
@@ -183,9 +216,24 @@ export default function Assistant({ meta }) {
   if (!messages.length) {
     return (
       <section className="assistant-landing">
-        <h1>{a.title}</h1>
-        <p className="muted">{a.subtitle}</p>
-        {box}
+        <div className="home-hero">
+          <HeroPhoto city={heroCity} />
+          <div className="hero-inner">
+            <h1>{a.title}</h1>
+            <p>{a.subtitle}</p>
+            {box}
+            <div className="hero-cities" role="group" aria-label={a.heroCities}>
+              {HERO_CITIES.map((c) => (
+                <button key={c} type="button" aria-pressed={heroCity === c} onClick={() => setHeroCity(c)}>
+                  {meta?.cities?.[c] ? tr(meta.cities[c].name) : c}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="hero-credit">
+            <a href={photo.page} target="_blank" rel="noreferrer">{fill(a.photoBy, { author: `\u2068${photo.author}\u2069`, licence: `\u2068${photo.licence}\u2069` })}</a>
+          </p>
+        </div>
         <div className="assistant-examples">
           {a.examples.map((example) => (
             <button type="button" key={example} className="chip" dir="auto" onClick={() => ask(example)}>{example}</button>

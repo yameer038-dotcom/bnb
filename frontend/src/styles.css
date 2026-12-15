@@ -971,3 +971,27 @@ bdi.wrap { white-space: normal; }
 .guests-to-tell { display: flex; flex-direction: column; gap: 8px; padding: 0; list-style: none; }
 .guests-to-tell .whatsapp-button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .history ul { margin: 6px 0 0; padding-inline-start: 18px; font-size: 14px; color: #5b665f; }
+
+/* The home page's photo: full width behind the headline and the box, a dark shade over it. */
+.app { overflow-x: clip; }
+.assistant-landing { padding-top: 0; }
+.home-hero { position: relative; width: 100vw; margin-inline: calc(50% - 50vw); overflow: hidden; background: #1f3d2e; isolation: isolate; }
+.hero-preview { position: absolute; inset: -24px; z-index: -3; background-size: cover; background-position: center; filter: blur(18px); transform: scale(1.06); }
+.hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.5s ease; }
+.hero-photo.loaded { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hero-photo { transition: none; } }
+.hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(12, 26, 19, 0.58) 0%, rgba(12, 26, 19, 0.5) 45%, rgba(12, 26, 19, 0.72) 100%); }
+.hero-inner { max-width: 760px; margin: 0 auto; padding: 84px 20px 64px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.hero-inner h1 { margin: 0; color: #fff; font-size: clamp(30px, 5vw, 46px); letter-spacing: -0.5px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35); }
+.hero-inner > p { margin: 0; max-width: 56ch; color: #f1ede4; font-size: 16px; }
+.hero-cities { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hero-cities button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-weight: 700; cursor: pointer; backdrop-filter: blur(2px); }
+.hero-cities button:hover { background: rgba(255, 255, 255, 0.24); }
+.hero-cities button[aria-pressed='true'] { background: #fff; border-color: #fff; color: #1f3d2e; }
+.hero-cities button:focus-visible { outline: 3px solid #e9b949; outline-offset: 2px; }
+.hero-credit { position: absolute; bottom: 8px; inset-inline-end: 12px; margin: 0; font-size: 12px; }
+.hero-credit a { color: #f1ede4; text-decoration: underline; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.assistant-landing > .assistant-examples { margin-top: 8px; }
+@media (max-width: 760px) {
+  .hero-inner { padding: 48px 16px 52px; }
+}
