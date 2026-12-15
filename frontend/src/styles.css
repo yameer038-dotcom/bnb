@@ -751,6 +751,8 @@ bdi.wrap { white-space: normal; }
 .dash a { color: var(--g); font-weight: 600; }
 .dash-hello { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.3px; }
 .dash-sub { margin: 6px 0 24px; font-size: 18px; color: var(--mu); }
+.dash-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: -8px 0 26px; }
+.dash-quick .pill { gap: 8px; }
 .dash-grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
 .dash-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .dash-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }

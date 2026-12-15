@@ -175,6 +175,10 @@ export default function HostingHome() {
     <div className="dash">
       <h1 className="dash-hello">{fill(greeting, { name: firstName(user?.name) })}</h1>
       <p className="dash-sub">{todo === 0 ? h.todoNone : todo === 1 ? h.todoOne : fill(h.todoN, { n: todo })}{arrivalLine}</p>
+      <div className="dash-quick">
+        <a className="pill" href="#/provider"><ServiceIcon name="car" size={20} /> {h.addService}</a>
+        <a className="pill" href="#/provider/events/new"><ServiceIcon name="ticket" size={20} /> {h.addEvent}</a>
+      </div>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
 
       <div className="dash-grid">

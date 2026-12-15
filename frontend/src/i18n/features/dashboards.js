@@ -49,6 +49,8 @@ export default {
       leaveToday: 'Guests leave today',
       arriveToday: 'Guests arrive today',
       addHome: 'Add a home',
+      addService: 'Add your service',
+      addEvent: 'Add your event',
       tip: 'Tip',
       tips: {
         photos: 'Add photos to {name}. Guests decide faster when they can see the place.',
@@ -168,6 +170,8 @@ export default {
       leaveToday: 'الضيوف مغادرين اليوم',
       arriveToday: 'الضيوف واصلين اليوم',
       addHome: 'أضف بيت',
+      addService: 'أضف خدمتك',
+      addEvent: 'أضف فعاليتك',
       tip: 'نصيحة',
       tips: {
         photos: 'ضيف صور لـ {name}. الضيوف بيقرروا أسرع لما يشوفوا المكان.',
@@ -287,6 +291,8 @@ export default {
       leaveToday: 'Départ aujourd’hui',
       arriveToday: 'Arrivée aujourd’hui',
       addHome: 'Ajouter un logement',
+      addService: 'Ajouter votre service',
+      addEvent: 'Ajouter votre événement',
       tip: 'Conseil',
       tips: {
         photos: 'Ajoutez des photos à {name}. Les voyageurs se décident plus vite quand ils voient le lieu.',
@@ -406,6 +412,8 @@ export default {
       leaveToday: 'Gäste reisen heute ab',
       arriveToday: 'Gäste reisen heute an',
       addHome: 'Unterkunft hinzufügen',
+      addService: 'Ihren Dienst anbieten',
+      addEvent: 'Ihre Veranstaltung hinzufügen',
       tip: 'Tipp',
       tips: {
         photos: 'Fügen Sie Fotos zu {name} hinzu. Gäste entscheiden schneller, wenn sie den Ort sehen.',
