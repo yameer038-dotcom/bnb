@@ -5,6 +5,7 @@ import TripExtras, { useTripExtras } from '../components/TripExtras.jsx'
 import { servicesApi } from '../servicesApi.js'
 import { ServiceDetails } from '../components/ServiceRequest.jsx'
 import { ContactBox } from '../components/ContactHost.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
@@ -111,6 +112,7 @@ export default function Requests({ host, embedded }) {
   return (
     <section className={embedded ? 'stack' : 'narrow stack'}>
       {host && !embedded && <a className="back" href="#/host">{t.yourListings}</a>}
+      {!host && !embedded && <BackLink />}
       {!embedded && <h1>{host ? t.requests : t.trips}</h1>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {!error && items === null && <p>{t.loading}</p>}

@@ -4,6 +4,7 @@ import { servicesApi } from '../servicesApi.js'
 import { hashParams, nextDay, today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
 import CarCard from '../components/CarCard.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const KEYS = ['city', 'start', 'end', 'driver', 'category', 'seats', 'gearbox', 'delivery']
 const CATEGORIES = ['small', 'family', 'suv', 'van', 'luxury']
@@ -52,6 +53,7 @@ export default function Cars({ meta }) {
 
   return (
     <section className="cars-page">
+      <BackLink />
       <h1>{t.svc.carsTitle}</h1>
       <p className="muted">{t.svc.carsIntro}</p>
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
+import BackLink from '../components/BackLink.jsx'
 
 /** #/forgot: ask for a reset code by email, then set a new password with it. */
 export default function ForgotPassword() {
@@ -41,7 +42,9 @@ export default function ForgotPassword() {
   if (step === 'done') {
     return (
       <section className="narrow stack">
-        <h1>{t.forgotTitle}</h1>
+        <BackLink />
+        <BackLink />
+      <h1>{t.forgotTitle}</h1>
         <p className="note" role="status">{t.resetDone}</p>
         <a className="button" href="#/signin">{t.signIn}</a>
       </section>
@@ -50,6 +53,7 @@ export default function ForgotPassword() {
 
   return step === 'email' ? (
     <form className="narrow stack" onSubmit={ask}>
+      <BackLink />
       <h1>{t.forgotTitle}</h1>
       <p className="muted">{t.forgotIntro}</p>
       <label>{t.email}
@@ -61,6 +65,7 @@ export default function ForgotPassword() {
     </form>
   ) : (
     <form className="narrow stack" onSubmit={reset}>
+      <BackLink />
       <h1>{t.forgotTitle}</h1>
       <p className="note" role="status">{t.resetSent}</p>
       <label>{t.codeLabel}

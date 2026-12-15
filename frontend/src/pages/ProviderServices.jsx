@@ -5,6 +5,7 @@ import { fill } from '../talkApi.js'
 import { DRIVER_LANGUAGES, languageName } from '../components/CarParts.jsx'
 import { DriverPicture, GuidePicture } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // "Add your service": the hub (#/provider), and each host's drivers (#/provider/rides)
 // and guide profiles (#/provider/guides) with their forms. Cars have their own pages.
@@ -29,6 +30,7 @@ export function ProviderHub() {
 
   return (
     <section className="services-page">
+      <BackLink />
       <h1>{t.prov.title}</h1>
       <p className="muted">{t.prov.intro}</p>
       <div className="service-cards">

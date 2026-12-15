@@ -4,12 +4,14 @@ import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
 import { hashParams } from '../stayDates.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 /** Sign up starts here: book, or host and offer services. Each leads to its own side of the app. */
 function ChooseSide() {
   const { t } = useLang()
   return (
     <section className="narrow stack choose-side">
+      <BackLink />
       <h1>{t.hm.chooseTitle}</h1>
       <p className="muted">{t.hm.chooseIntro}</p>
       {[['guest', 'search'], ['host', 'home']].map(([role, icon]) => (
@@ -57,6 +59,7 @@ export default function Account({ mode }) {
 
   return (
     <form className="narrow stack" onSubmit={submit}>
+      <BackLink />
       <h1>{signup ? t.signUp : t.signIn}</h1>
       {signup && (
         <p className="side-chosen">

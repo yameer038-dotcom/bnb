@@ -4,6 +4,7 @@ import { servicesApi } from '../servicesApi.js'
 import { hashParams, today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
 import { EventCard } from '../components/EventParts.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const KEYS = ['city', 'start', 'end', 'category', 'family']
 const CATEGORIES = ['music', 'heritage', 'food', 'festival', 'family', 'sport', 'art']
@@ -36,6 +37,7 @@ export default function Events({ meta }) {
 
   return (
     <section className="cars-page">
+      <BackLink />
       <h1>{t.ev.title}</h1>
       <p className="muted">{t.ev.intro}</p>
       <form className="car-search" role="search" onSubmit={(e) => e.preventDefault()}>

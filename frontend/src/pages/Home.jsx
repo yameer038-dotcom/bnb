@@ -9,6 +9,7 @@ import { datesText } from '../stayDates.js'
 import { guestsText } from '../components/SearchBar.jsx'
 import { SunIcon, categoryIcons } from '../components/Icons.jsx'
 import { PriceMap } from '../components/MapView.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const FiltersIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -191,6 +192,7 @@ export default function Home({ meta, search }) {
                 <button type="button" className="link" onClick={search.clearSmart}>{t.clearSearch}</button>
               </div>
             )}
+            <BackLink />
             {smart?.service === 'other' && <p className="note">{t.otherService}</p>}
 
             {town && (

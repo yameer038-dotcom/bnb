@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useLang } from '../i18n/index.js'
+import BackLink from '../components/BackLink.jsx'
 
 /** #/account: name, email, and adding and verifying a phone number. */
 export default function AccountSettings() {
@@ -49,6 +50,7 @@ export default function AccountSettings() {
 
   return (
     <section className="narrow stack account-page">
+      <BackLink />
       <h1>{t.accountTitle}</h1>
       <dl className="account-facts">
         <dt>{t.nameLabel}</dt>
@@ -110,3 +112,4 @@ export default function AccountSettings() {
     </section>
   )
 }
+

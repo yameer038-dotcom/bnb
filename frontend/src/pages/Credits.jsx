@@ -1,5 +1,6 @@
 import { allAreaPhotos } from '../areaPhotos.js'
 import { useLang } from '../i18n/index.js'
+import BackLink from '../components/BackLink.jsx'
 
 export default function Credits() {
   const { t } = useLang()
@@ -7,6 +8,7 @@ export default function Credits() {
   const unique = [...new Map(photos.map((p) => [p.page, p])).values()]
   return (
     <section className="narrow stack credits">
+      <BackLink />
       <h1>{t.photoCredits}</h1>
       <p>{t.creditsIntro}</p>
       <ul>

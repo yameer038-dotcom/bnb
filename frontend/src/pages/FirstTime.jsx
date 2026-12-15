@@ -9,6 +9,7 @@ import { useRates } from '../components/Price.jsx'
 import { EventCard } from '../components/EventParts.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // #/first-time: "First time in Syria?" The topics are general and tell visitors what
 // to check; what comes from the app is live: today's rate, rides from the nearest
@@ -67,6 +68,7 @@ export default function FirstTime({ meta }) {
   if (!meta) return <p>{t.loading}</p>
   return (
     <section className="first-time">
+      <BackLink />
       <h1>{t.ft.title}</h1>
       <p className="muted ft-intro">{t.ft.intro}</p>
 

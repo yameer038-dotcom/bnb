@@ -1,6 +1,7 @@
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
 import Requests from './Requests.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 /**
  * My bookings: trips as a guest and, for hosts, requests for their places.
@@ -16,6 +17,7 @@ export default function Bookings({ tab }) {
   const tabs = [['trips', t.bookingsHub.trips], ...(host ? [['hosting', t.bookingsHub.hosting]] : [])]
   return (
     <section className="narrow stack bookings">
+      <BackLink />
       <h1>{t.bookingsHub.title}</h1>
       {tabs.length > 1 && (
         <nav className="hub-tabs" aria-label={t.bookingsHub.title}>

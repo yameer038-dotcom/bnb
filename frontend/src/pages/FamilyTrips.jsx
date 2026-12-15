@@ -10,6 +10,7 @@ import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { Chip, firstName, isoToday, waDigits } from './HostingHome.jsx'
 import { openJourneyFor } from './Journey.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // #/family: the guest's "Family trips", for people abroad who book for family in Syria.
 // Bookings made "for someone else" are grouped by that person, and by dates that run
@@ -273,6 +274,7 @@ export default function FamilyTrips({ meta }) {
 
   return (
     <div className="dash">
+      <BackLink />
       <h1 className="dash-hello">{fill(g.hi, { name: firstName(user.name) })}</h1>
       <p className="dash-sub">{nextLine}</p>
 

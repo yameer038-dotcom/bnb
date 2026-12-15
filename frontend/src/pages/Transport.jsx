@@ -4,6 +4,7 @@ import { servicesApi } from '../servicesApi.js'
 import { hashParams, today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
 import { AIRPORT_POINTS, DriverCard, usePointName } from '../components/ServiceParts.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const KEYS = ['start', 'end', 'date', 'time', 'passengers', 'vehicle']
 
@@ -52,6 +53,7 @@ export default function Transport({ meta }) {
 
   return (
     <section className="cars-page">
+      <BackLink />
       <h1>{t.more.ridesTitle}</h1>
       <p className="muted">{t.more.ridesIntro}</p>
 

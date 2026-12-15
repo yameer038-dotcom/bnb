@@ -4,6 +4,7 @@ import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { CURRENCIES, loadRates, resetRates } from '../price.js'
 import { VerifyAdmin } from './Verification.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
@@ -287,6 +288,7 @@ export default function Admin() {
 
   return (
     <section className="admin stack">
+      <BackLink />
       <h1>{t.admin}</h1>
       <div className="admin-tabs" role="tablist">
         {TABS.map((name) => (

@@ -5,6 +5,7 @@ import { hashParams, today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
 import { DRIVER_LANGUAGES, languageName } from '../components/CarParts.jsx'
 import { GuideCard } from '../components/ServiceParts.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const KEYS = ['city', 'day', 'language', 'specialty', 'people']
 
@@ -42,6 +43,7 @@ export default function Guides({ meta }) {
 
   return (
     <section className="cars-page">
+      <BackLink />
       <h1>{t.more.guidesTitle}</h1>
       <p className="muted">{t.more.guidesIntro}</p>
 

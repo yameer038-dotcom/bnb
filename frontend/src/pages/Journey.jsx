@@ -14,6 +14,7 @@ import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { EventsDuring } from '../components/EventParts.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
 // legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
@@ -391,6 +392,7 @@ export default function Journey({ meta }) {
     const km = Math.round(points.slice(1).reduce((sum, p, i) => sum + distanceKm(points[i], p), 0) / 10) * 10
     return (
       <section className="journey">
+        <BackLink />
         <h1>{t.jr.title}</h1>
         <p className="muted">{t.jr.intro}</p>
         <div className="journey-ask">

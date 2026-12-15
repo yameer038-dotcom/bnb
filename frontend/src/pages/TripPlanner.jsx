@@ -7,6 +7,7 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import CarCard from '../components/CarCard.jsx'
 import { DRIVER_LANGUAGES, languageName, rentalQuery } from '../components/CarParts.jsx'
 import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 const KEYS = ['city', 'start', 'end', 'guests', 'car', 'airport', 'guide', 'language']
 const PARTS = ['stay', 'car', 'arrive', 'depart', 'guide']
@@ -88,6 +89,7 @@ export default function TripPlanner({ meta }) {
 
   return (
     <section className="cars-page trip-planner">
+      <BackLink />
       <h1>{m.planTitle}</h1>
       <p className="muted">{m.planIntro} <a href="#/journey">{t.jr.title} {arrow}</a></p>
 

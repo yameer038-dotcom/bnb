@@ -9,6 +9,7 @@ import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { VerifyCard } from './Verification.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // The hosting side's home (#/hosting): requests to answer, what the host offers, and
 // what's coming up. Also the page that turns hosting on for a guest (#/become-host).
@@ -375,6 +376,7 @@ export function HostingMenu({ onSignOut }) {
   ]
   return (
     <div className="dash narrow">
+      <BackLink />
       <h1 className="dash-hello">{t.hd.menuTitle}</h1>
       <ul className="menu-list">
         {items.map(([href, label, icon]) => (
@@ -412,6 +414,7 @@ export function BecomeHost() {
   }
   return (
     <section className="narrow stack">
+      <BackLink />
       <h1>{t.hm.becomeTitle}</h1>
       <p>{t.hm.becomeIntro}</p>
       {user ? (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 export default function HostListings() {
   const { t, tr } = useLang()
@@ -14,6 +15,7 @@ export default function HostListings() {
 
   return (
     <section className="narrow stack">
+      <BackLink />
       <h1>{t.yourListings}</h1>
       <div className="two">
         <a className="outline" href="#/host/requests">{t.requests}</a>

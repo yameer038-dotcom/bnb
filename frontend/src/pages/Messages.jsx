@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
+import BackLink from '../components/BackLink.jsx'
 
 /** The inbox: every conversation with at least one message, latest first. */
 export default function Messages() {
@@ -14,6 +15,7 @@ export default function Messages() {
 
   return (
     <section className="narrow stack">
+      <BackLink />
       <h1>{t.messages}</h1>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {!error && items === null && <p>{t.loading}</p>}

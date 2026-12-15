@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLang } from '../i18n/index.js'
+import BackLink from '../components/BackLink.jsx'
 
 export default function Feedback() {
   const { t } = useLang()
@@ -21,6 +22,7 @@ export default function Feedback() {
 
   return (
     <section className="narrow stack">
+      <BackLink />
       <h1>{t.feedback}</h1>
       <label>{t.q[0]}
         <select className="field" value={ease} onChange={(e) => setEase(Number(e.target.value))}>

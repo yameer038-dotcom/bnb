@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import BackLink from '../components/BackLink.jsx'
 
 // Where each live service opens.
 export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', events: '#/events', trip_planner: '#/journey' }
@@ -17,6 +18,7 @@ export default function Services() {
 
   return (
     <section className="services-page">
+      <BackLink />
       <h1>{t.svc.title}</h1>
       <p className="muted">{t.svc.intro}</p>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
