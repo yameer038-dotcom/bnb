@@ -4,6 +4,7 @@ import { useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { CarPicture, CarPriceLines, RentalOptions, readRental, rentalBody, rentalQuery, useCarQuote } from '../components/CarParts.jsx'
 import { useCar } from './Car.jsx'
+import FamilyLink from '../components/FamilyLink.jsx'
 
 /** #/car/:id/book: the same request flow as a stay, for a car. */
 export default function CarBooking({ id }) {
@@ -109,6 +110,7 @@ function CarCheckout({ car }) {
               {user && <> <a href="#/bookings">{t.bookingsHub.title}</a></>}
             </p>
           )}
+          {booking && other.on && <FamilyLink name={other.name} />}
           <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
         </div>
 

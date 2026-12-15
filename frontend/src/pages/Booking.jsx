@@ -17,6 +17,7 @@ const stayBody = (placeId, { kind, check_in, check_out, guests }) =>
   kind === 'day' ? { place_id: placeId, kind, check_in, guests } : { place_id: placeId, kind, check_in, check_out, guests }
 
 import { ContactBox } from '../components/ContactHost.jsx'
+import FamilyLink from '../components/FamilyLink.jsx'
 
 export default function Booking({ place }) {
   const { t, tr } = useLang()
@@ -161,6 +162,7 @@ export default function Booking({ place }) {
               {user && <> <a href="#/trips">{t.seeTrips}</a></>}
             </p>
           )}
+          {booking && other.on && <FamilyLink name={other.name} />}
           {booking && user && <ContactBox item={{ ...booking, place_id: place.id, status: booking.status ?? 'pending', pay_method: method, payment_status: method === 'card' ? 'card' : 'unpaid' }} />}
           <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
         </div>

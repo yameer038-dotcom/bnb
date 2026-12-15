@@ -13,6 +13,7 @@ import { useTiles } from '../components/MapView.jsx'
 import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { EventsDuring } from '../components/EventParts.jsx'
+import FamilyLink from '../components/FamilyLink.jsx'
 
 // #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
 // legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
@@ -461,6 +462,7 @@ export default function Journey({ meta }) {
       }
     }
     setSending(false)
+    setJourney((j) => ({ ...j, sentFor: other.on ? other.name.trim() : '' }))
     setJourney((j) => (chosen.every(([, pick, i]) => !pick || j.results[i]?.reference) ? { ...j, step: 'done' } : j))
   }
 
@@ -478,6 +480,7 @@ export default function Journey({ meta }) {
             <li key={i}><ServiceIcon name={ICONS[leg.kind]} size={16} /> <bdi>{journey.results[i]?.reference}</bdi></li>
           ))}
         </ul>
+        <FamilyLink name={journey.sentFor} />
         <div className="two">
           <a className="button" href="#/bookings">{t.jr.seeBookings}</a>
           <button type="button" className="outline" onClick={() => setJourney(emptyJourney())}>{t.jr.another}</button>

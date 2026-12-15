@@ -36,6 +36,7 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
             ) : (
               <>
                 <a href="#/bookings">{t.bookingsHub.title}</a>
+                <a href="#/family">{t.gd.nav.family}</a>
                 <MessagesLink />
                 <a href="#/saved">{t.saved}</a>
                 {user.role === 'host' && <a className="menu-switch-side" href="#/hosting">{t.hm.switchToHosting}</a>}

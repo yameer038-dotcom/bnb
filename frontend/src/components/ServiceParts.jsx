@@ -5,6 +5,7 @@ import { fill } from '../talkApi.js'
 import { CarPicture, DriverLanguages } from './CarParts.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 import { EventCard } from './EventParts.jsx'
+import FamilyLink from './FamilyLink.jsx'
 
 // Shared pieces of the transport and guide pages: place names, the cards, the
 // server's quote, and the payment part of a request (as on the car and stay pages).
@@ -199,6 +200,7 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
           {user && <> <a href="#/bookings">{t.bookingsHub.title}</a></>}
         </p>
       )}
+      {booking && other.on && <FamilyLink name={other.name} />}
       <button type="button" className="button" disabled={!quote || sending || Boolean(booking)} onClick={submit}>{t.send}</button>
     </div>
   )
