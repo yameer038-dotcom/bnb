@@ -85,6 +85,7 @@ class CarOut(BaseModel):
     city: str | None
     price: int | None
     provider_name: str | None
+    verified: bool = False  # the provider has the verified tick
     status: str
     lat: float | None
     lng: float | None
@@ -111,7 +112,7 @@ def car_out(db: Session, car: ServiceListing, days: int | None = None, total: fl
     owner = db.get(User, car.owner_id) if car.owner_id else None
     return CarOut(
         id=car.id, service=car.service, title=car.title, about=car.about or {}, area=car.area or {}, city=car.city,
-        price=car.price, provider_name=car.provider_name or (owner.name if owner else None), status=car.status,
+        price=car.price, provider_name=car.provider_name or (owner.name if owner else None), status=car.status, verified=_verified(db, car.owner_id),
         lat=car.lat, lng=car.lng, photos=[f"/uploads/{name}" for name in car.photos or []],
         **CarAttributes.model_validate(car.attributes).model_dump(),
         rental_days=days, rental_total=total,
@@ -409,6 +410,9 @@ def publish_car(car_id: str, db: Session = Depends(get_db), host: User = Depends
         raise HTTPException(400, "incomplete")
     if not host.phone_verified:
         raise HTTPException(400, "phone_not_verified")
+    from ..verification import require_verified
+
+    require_verified(db, host)
     car.status = "live"
     db.commit()
     return car_out(db, car)
@@ -433,3 +437,9 @@ def delete_car(car_id: str, db: Session = Depends(get_db), host: User = Depends(
     db.delete(car)
     db.commit()
     return Response(status_code=204)
+
+
+def _verified(db, owner_id) -> bool:
+    from ..verification import is_verified
+
+    return is_verified(db, owner_id)

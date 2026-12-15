@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
 import { servicesApi } from '../servicesApi.js'
+import { useUser } from '../auth.js'
+import { dateText } from '../trustFormat.js'
+import { WhatsAppButton } from './TrustParts.jsx'
 
 /**
  * Contacts of accepted bookings and which trips may be reviewed, by booking reference.
@@ -20,11 +23,19 @@ export function useTripExtras(host, items) {
   return { contacts, reviews, setReviews }
 }
 
-/** The other person's phone once a booking is accepted, and WhatsApp for the guest. */
-function Handover({ contact }) {
-  const { t } = useLang()
+/**
+ * The other person's phone once a booking is accepted, and for the guest a WhatsApp button
+ * to the host (or driver), with the message already written: who they are, what, and when.
+ */
+function Handover({ contact, item }) {
+  const { t, tr, lang } = useLang()
+  const { user } = useUser()
   if (!contact.phone) return <p className="note">{t.handNoPhone}</p>
-  const text = fill(t.handWaText, { ref: contact.reference })
+  const name = (n) => (n ?? '').replace(/\s*\(.*?\)\s*/g, ' ').trim()
+  const fields = { host: name(contact.name).split(' ')[0], guest: name(item?.for_name || user?.name), home: tr(item?.place_name ?? {}),
+    from: item ? dateText(item.check_in, lang) : '', to: item ? dateText(item.check_out, lang) : '' }
+  const text = item ? fill(item.service ? t.wa.serviceText : t.wa.hostText, fields) : fill(t.handWaText, { ref: contact.reference })
+  const label = ['transport', 'car_rental'].includes(item?.service) ? t.wa.driver : item?.service ? t.wa.provider : t.wa.host
   return (
     <div className="handover">
       <span>
@@ -32,16 +43,7 @@ function Handover({ contact }) {
         {contact.name && <> (<bdi>{contact.name}</bdi>)</>}:{' '}
         <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} dir="ltr">{contact.phone}</a>
       </span>
-      {contact.role === 'guest' && contact.whatsapp && (
-        <a
-          className="button whatsapp"
-          href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t.handWhatsApp}
-        </a>
-      )}
+      {contact.role === 'guest' && contact.whatsapp && <WhatsAppButton digits={contact.whatsapp} text={text}>{label}</WhatsAppButton>}
     </div>
   )
 }
@@ -105,7 +107,7 @@ export default function TripExtras({ item, host, extras }) {
   const reviewed = () => extras.setReviews((all) => ({ ...all, [item.reference]: { reference: item.reference, state: 'done' } }))
   return (
     <>
-      {contact && <Handover contact={contact} />}
+      {contact && <Handover contact={contact} item={item} />}
       {review?.state === 'can' && <ReviewForm reference={item.reference} onDone={reviewed} />}
       {review?.state === 'done' && <p className="muted">{t.reviewDone}</p>}
     </>

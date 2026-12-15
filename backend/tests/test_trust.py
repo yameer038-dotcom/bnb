@@ -190,6 +190,11 @@ def test_publishing_needs_a_verified_phone(client):
     set_phone(client)
     send_code(client)
     verify(client, last_code())
+    # A verified phone is one step; the verified tick is needed too (tests/test_verification.py).
+    assert client.post(url).json()["detail"] == "not_verified"
+    from tests.helpers import give_tick
+
+    give_tick("host@example.com")
     assert client.post(url).json()["status"] == "live"
 
 

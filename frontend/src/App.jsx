@@ -39,6 +39,7 @@ import FamilyTrips from './pages/FamilyTrips.jsx'
 import { GuestNav, GuestTabs, guestTab } from './components/GuestNav.jsx'
 import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
 import HostingHome, { BecomeHost, HostEarnings, HostingMenu } from './pages/HostingHome.jsx'
+import Verification from './pages/Verification.jsx'
 import { EventForm, ProviderEventList } from './pages/ProviderEvents.jsx'
 import HostingBar, { hostingTab } from './components/HostingBar.jsx'
 import Car from './pages/Car.jsx'
@@ -171,7 +172,7 @@ export default function App() {
   const guestTabs = !hosting && Boolean(user)
   const dashboard = (hosting && page === 'hosting') || page === 'family'
   if (page === 'feedback') content = <Feedback />
-  else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
+  else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
   else if (page === 'credits') content = <Credits />
   else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />

@@ -172,6 +172,9 @@ def set_phone(body: PhoneIn, db: Session = Depends(get_db), user: User = Depends
         if _taken(db, user, phone):
             raise HTTPException(409, "phone_taken")
         user.phone, user.phone_verified = phone, False
+        from .verification import recheck
+
+        recheck(db, user.id, "phone_changed")  # a verified host's new number is checked again
         db.commit()
     return _account(user)
 

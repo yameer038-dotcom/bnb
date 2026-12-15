@@ -87,6 +87,10 @@ def add_provider_routes(router: APIRouter, *, service: str, path: str, id_prefix
             raise HTTPException(400, "incomplete")
         if not host.phone_verified:
             raise HTTPException(400, "phone_not_verified")
+        if service in ("transport", "guides"):  # drivers and guides need the verified tick; event organizers don't yet
+            from ..verification import require_verified
+
+            require_verified(db, host)
         listing.status = "live"
         db.commit()
         return respond(db, listing)

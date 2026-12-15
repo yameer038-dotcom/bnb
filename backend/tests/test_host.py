@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from app.db import SessionLocal
 from app.models import Place
-from tests.helpers import verify_phone
+from tests.helpers import give_tick, verify_phone
 
 DRAFT = {
     "type": "chalet",
@@ -22,6 +22,7 @@ def account(client, email, role="host"):
     assert client.post("/api/auth/signup", json=body).status_code == 201
     if role == "host":
         verify_phone(email)
+        give_tick(email)
 
 
 def create(client, **overrides):

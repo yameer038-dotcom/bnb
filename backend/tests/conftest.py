@@ -8,6 +8,7 @@ import pytest
 _folder = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_folder.name, 'test.db').as_posix()}"
 os.environ["UPLOADS_DIR"] = str(Path(_folder.name, "uploads"))
+os.environ["PRIVATE_DIR"] = str(Path(_folder.name, "private"))
 # Never use a real AI key from backend/.env in tests.
 os.environ["BNB_SKIP_DOTENV"] = "1"
 for _name in ("GEMINI_API_KEY", "AI_PROVIDER", "GEMINI_MODEL"):

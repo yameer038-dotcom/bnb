@@ -8,6 +8,13 @@ const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
 const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
 const HEATING = ['none', 'electric', 'diesel', 'wood', 'gas']
 const POWER = { power_hours: '', generator: null, water_tank: null, heating: null, families_only: null }
+// House rules: needed to go live, so filled in to start (2 pm, 12 noon, Moderate).
+const RULES = { cancel_rule: 'moderate', check_in_time: '14:00', check_out_time: '12:00', smoking: false, parties: false, quiet_from: '', quiet_to: '', house_rules: {} }
+const CANCEL_RULES = ['flexible', 'moderate', 'firm']
+const rulesForm = (p) => {
+  const [from, to] = (p.quiet_hours ?? '').split('-')
+  return { ...RULES, ...Object.fromEntries(Object.keys(RULES).filter((k) => p[k] != null).map((k) => [k, p[k]])), quiet_from: from ?? '', quiet_to: to ?? '' }
+}
 
 function Stepper({ label, value, min, max, onChange }) {
   const { t } = useLang()
@@ -26,7 +33,7 @@ function Stepper({ label, value, min, max, onChange }) {
 /** Create a listing, or edit one when placeId is given. */
 export default function HostForm({ meta, placeId }) {
   const { lang, t, tr } = useLang()
-  const [form, setForm] = useState(placeId ? null : { ...EMPTY, ...POWER })
+  const [form, setForm] = useState(placeId ? null : { ...EMPTY, ...POWER, ...RULES })
   const [status, setStatus] = useState('draft')
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
@@ -37,7 +44,7 @@ export default function HostForm({ meta, placeId }) {
     api
       .hostPlace(placeId)
       .then((p) => {
-        setForm({ ...EMPTY, ...POWER, ...p, price: p.price ?? '', power_hours: p.power_hours ?? '', ...dayUseForm(p) })
+        setForm({ ...EMPTY, ...POWER, ...p, price: p.price ?? '', power_hours: p.power_hours ?? '', ...dayUseForm(p), ...rulesForm(p) })
         setStatus(p.status)
       })
       .catch((e) => setError(e.message))
@@ -57,6 +64,9 @@ export default function HostForm({ meta, placeId }) {
     const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price), ...dayUseBody(form) }
     const { generator, water_tank, heating, families_only } = form
     Object.assign(body, { generator, water_tank, heating, families_only, power_hours: form.power_hours === '' ? null : Number(form.power_hours) })
+    const { cancel_rule, check_in_time, check_out_time, smoking, parties, house_rules } = form
+    Object.assign(body, { cancel_rule, check_in_time, check_out_time, smoking, parties, house_rules,
+      quiet_hours: form.quiet_from && form.quiet_to ? `${form.quiet_from}-${form.quiet_to}` : null })
     try {
       const place = placeId ? await api.updatePlace(placeId, body) : await api.createPlace(body)
       window.location.hash = next === 'review' ? `#/host/review/${place.id}` : '#/host'
@@ -173,6 +183,39 @@ export default function HostForm({ meta, placeId }) {
           <label className="check">
             <input type="checkbox" checked={!!form.families_only} onChange={(e) => set('families_only', e.target.checked)} />
             <span>{t.familiesOnly} <span className="muted">· {t.familiesOnlyHint}</span></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="rules-form">
+        <legend><h2>{t.hr.form.title}</h2></legend>
+        <div className="stack">
+          <div role="radiogroup" aria-label={t.hr.form.cancelRule} className="stack-tight">
+            <span>{t.hr.form.cancelRule}</span>
+            {CANCEL_RULES.map((rule) => (
+              <label key={rule} className="rule-choice">
+                <input type="radio" name="cancel_rule" checked={form.cancel_rule === rule} onChange={() => set('cancel_rule', rule)} />
+                <span><strong>{t.hr.rules[rule]}</strong><span className="muted"> · {t.hr.explain[rule]}</span></span>
+              </label>
+            ))}
+          </div>
+          <div className="two">
+            <label>{t.hr.form.checkInTime}<input className="field" type="time" required value={form.check_in_time} onChange={(e) => set('check_in_time', e.target.value)} /></label>
+            <label>{t.hr.form.checkOutTime}<input className="field" type="time" required value={form.check_out_time} onChange={(e) => set('check_out_time', e.target.value)} /></label>
+          </div>
+          <div className="two">
+            <label className="check"><input type="checkbox" checked={!!form.smoking} onChange={(e) => set('smoking', e.target.checked)} />{t.hr.form.smoking}</label>
+            <label className="check"><input type="checkbox" checked={!!form.parties} onChange={(e) => set('parties', e.target.checked)} />{t.hr.form.parties}</label>
+          </div>
+          <fieldset>
+            <legend>{t.hr.form.quiet}</legend>
+            <div className="two">
+              <label>{t.hr.form.quietFrom}<input className="field" type="time" value={form.quiet_from} onChange={(e) => set('quiet_from', e.target.value)} /></label>
+              <label>{t.hr.form.quietTo}<input className="field" type="time" value={form.quiet_to} onChange={(e) => set('quiet_to', e.target.value)} /></label>
+            </div>
+          </fieldset>
+          <label>{t.hr.form.other}
+            <textarea className="field" lang={tab} dir={dir} rows={2} maxLength={500} value={form.house_rules?.[tab] ?? ''} onChange={(e) => setText('house_rules', e.target.value)} />
           </label>
         </div>
       </fieldset>

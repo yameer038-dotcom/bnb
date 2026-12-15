@@ -82,4 +82,4 @@ export const api = {
   unsave: (id) => send('DELETE', `/saved/${encodeURIComponent(id)}`),
 }
 
-export { send }
+export { request, send }

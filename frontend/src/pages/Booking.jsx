@@ -18,6 +18,7 @@ const stayBody = (placeId, { kind, check_in, check_out, guests }) =>
 
 import { ContactBox } from '../components/ContactHost.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
+import { HouseRules } from '../components/TrustParts.jsx'
 
 export default function Booking({ place }) {
   const { t, tr } = useLang()
@@ -151,6 +152,7 @@ export default function Booking({ place }) {
               <input className="field" inputMode="numeric" autoComplete="off" value={tx} onChange={(e) => { setTx(e.target.value); reset() }} />
             </label>
           )}
+          <HouseRules place={place} checkIn={stay.kind === 'day' ? null : stay.check_in} />
           <div className="cancel-rule">
             <h2>{t.cancelRuleTitle}</h2>
             <p className="muted">{t.cancelRule}</p>

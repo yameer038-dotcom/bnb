@@ -50,8 +50,13 @@ def get_place(place_id: str, db: Session = Depends(get_db), host: User = Depends
 @router.patch("/{place_id}", response_model=PlaceOut)
 def update_place(place_id: str, body: PlaceIn, db: Session = Depends(get_db), host: User = Depends(require_host)):
     place = own_place(place_id, db, host)
+    before = (place.city, dict(place.where or {}))
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(place, field, value)
+    if place.status == "live" and (place.city, dict(place.where or {})) != before:
+        from .features.verification import recheck
+
+        recheck(db, host.id, "address_changed")  # a new address is checked again
     if place.status == "live" and not is_complete(place):
         db.rollback()
         raise HTTPException(400, "incomplete")
@@ -68,6 +73,9 @@ def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Dep
         raise HTTPException(400, "incomplete")
     if not host.phone_verified:
         raise HTTPException(400, "phone_not_verified")
+    from .features.verification import require_verified
+
+    require_verified(db, host)  # a home goes live only once its host has the verified tick
     place.status = "live"
     db.commit()
     return place

@@ -8,6 +8,7 @@ import { LocationBox, NearbyPlaces, ReviewsBox } from '../components/PlaceSideBo
 import DayUseTag from '../components/DayUseTag.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import ReportListing from '../components/ReportListing.jsx'
+import { AskUs, HostSection, HouseRules } from '../components/TrustParts.jsx'
 import Cover from '../components/Cover.jsx'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { amenityIcons } from '../components/Icons.jsx'
@@ -85,6 +86,8 @@ export default function Place({ place, meta }) {
             </section>
           )}
           <PowerWater place={place} />
+          <HostSection place={place} />
+          <HouseRules place={place} checkIn={dates.check_in} />
           <CarsForStay place={place} dates={dates} meta={meta} />
           <EventsDuring city={place.city} start={dates.check_in} end={dates.check_out} meta={meta} />
           <div id="reviews"><PlaceReviews place={place} /></div>
@@ -106,6 +109,7 @@ export default function Place({ place, meta }) {
           <a className="button" href={bookHref}>{t.reserve}</a>
           <p className="muted">{t.feeNote}</p>
           <p className="muted">{t.payOptions}</p>
+          <AskUs place={place} checkIn={dates.check_in} checkOut={dates.check_out} />
           <ReportListing placeId={place.id} />
         </aside>
         <ReviewsBox place={place} />

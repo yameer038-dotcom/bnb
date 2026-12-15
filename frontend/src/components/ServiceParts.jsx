@@ -6,6 +6,7 @@ import { CarPicture, DriverLanguages } from './CarParts.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 import { EventCard } from './EventParts.jsx'
 import FamilyLink from './FamilyLink.jsx'
+import { VerifiedPill } from './TrustParts.jsx'
 
 // Shared pieces of the transport and guide pages: place names, the cards, the
 // server's quote, and the payment part of a request (as on the car and stay pages).
@@ -47,7 +48,7 @@ export function DriverCard({ driver, query = '' }) {
   return (
     <article className="card car-card">
       <a className="card-link" href={`#/ride/${driver.id}${query}`}>
-        <span className="card-photo"><DriverPicture vehicle={driver.vehicle} /></span>
+        <span className="card-photo"><DriverPicture vehicle={driver.vehicle} />{driver.verified && <VerifiedPill />}</span>
         <span className="card-head">
           <span className="card-title"><bdi className="wrap">{tr(driver.title)}</bdi></span>
           <span className="card-area">{tr(driver.area)}</span>
@@ -70,7 +71,8 @@ export function GuideCard({ guide, query = '' }) {
       <a className="card-link" href={`#/guide/${guide.id}${query}`}>
         <span className="card-photo">
           <GuidePicture name={tr(guide.title)} />
-          {guide.licensed && <span className="badge">{t.more.licensed}</span>}
+          {guide.verified && <VerifiedPill />}
+          {guide.licensed && <span className={`badge${guide.verified ? ' badge-bottom' : ''}`}>{t.more.licensed}</span>}
         </span>
         <span className="card-head">
           <span className="card-title"><bdi className="wrap">{tr(guide.title)}</bdi></span>

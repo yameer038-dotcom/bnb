@@ -78,6 +78,7 @@ class DriverOut(BaseModel):
     area: dict[str, str]
     city: str | None
     provider_name: str | None
+    verified: bool = False  # the provider has the verified tick
     status: str
     vehicle: str
     make_model: str
@@ -93,7 +94,7 @@ def driver_out(db: Session, driver: ServiceListing, price: int | None = None) ->
     owner = db.get(User, driver.owner_id) if driver.owner_id else None
     return DriverOut(
         id=driver.id, service=driver.service, title=driver.title, about=driver.about or {}, area=driver.area or {},
-        city=driver.city, provider_name=driver.provider_name or (owner.name if owner else None), status=driver.status,
+        city=driver.city, provider_name=driver.provider_name or (owner.name if owner else None), status=driver.status, verified=_verified(db, driver.owner_id),
         **TransportAttributes.model_validate(driver.attributes).model_dump(), ride_price=price,
     )
 
@@ -204,3 +205,9 @@ class DriverIn(TransportAttributes):
 add_provider_routes(router, service=SERVICE, path="transport", id_prefix="ride", body=DriverIn,
                     attributes=TransportAttributes, out=lambda db, row, draft=True: driver_out(db, row),
                     default_title=lambda data, host: f"{host.name}, {data['make_model']}")
+
+
+def _verified(db, owner_id) -> bool:
+    from ..verification import is_verified
+
+    return is_verified(db, owner_id)

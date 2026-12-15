@@ -22,6 +22,8 @@ ACCOUNTS = [
     ("host@demo.test", "Hiba (host)", "host", "+963911111111"),
     ("guest@demo.test", "Ghassan (guest)", "guest", "+963922222222"),
     ("admin@demo.test", "Admin", "admin", None),
+    # A host who sent their papers for the verified tick, so the admin's queue has one to review.
+    ("applicant@demo.test", "Samer (applicant)", "host", "+963966666666"),
 ]
 LISTING_ID = "p-demo-host"
 CAR_ID = "car-demo-host"
@@ -140,6 +142,74 @@ def add_trips(db, users, place) -> None:
     db.commit()
 
 
+def _sample_png(path, colour: tuple[int, int, int], face: bool) -> None:
+    """A plain drawn card (a sample, not a real document): a coloured card, a photo box, lines."""
+    import struct
+    import zlib
+
+    width, height = 480, 300
+    rows = []
+    for y in range(height):
+        row = bytearray([0])
+        for x in range(width):
+            pixel = (236, 229, 214)
+            if 20 <= x < 460 and 20 <= y < 280:
+                pixel = colour
+            if 40 <= x < 170 and 50 <= y < 230:
+                pixel = (210, 196, 170)
+                if face and ((x - 105) ** 2 + (y - 110) ** 2 < 900 or (40 < y - 150 < 80 and abs(x - 105) < 50)):
+                    pixel = (140, 112, 84)
+            if 200 <= x < 430 and any(abs(y - line) < 4 for line in (70, 110, 150, 190)):
+                pixel = (90, 90, 90)
+            row += bytes(pixel)
+        rows.append(bytes(row))
+    raw = zlib.compress(b"".join(rows))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
+
+
+def add_verification(db, users) -> None:
+    """The test host has the tick; the applicant waits for review with sample papers and a draft home."""
+    from datetime import datetime, timedelta, timezone
+
+    from .features.verification import Verification, free_slots, private_dir
+
+    now = datetime.now(timezone.utc)
+    host = db.get(Verification, users["host"].id) or Verification(user_id=users["host"].id)
+    host.status, host.offers, host.files = "verified", ["home", "car"], {}
+    host.verified_at, host.decided_at = now - timedelta(days=40), now - timedelta(days=40)
+    host.checked = ["name_matches", "face_matches", "proof_matches", "call_done"]
+    host.history = [{"at": (now - timedelta(days=40)).isoformat(), "by_name": "Admin", "action": "approve"}]
+    host.home_proof_type, host.offline = "utility_bill", []
+    db.add(host)
+
+    applicant = users["applicant"]
+    place = db.get(Place, "p-demo-applicant") or Place(id="p-demo-applicant", position=10_001)
+    place.owner_id, place.type, place.city, place.status = applicant.id, "house", "damascus", "draft"
+    place.price, place.max_guests, place.bedrooms = 45, 4, 2
+    place.name = {"en": "Applicant's courtyard house (not verified yet)", "ar": "بيت عربي لمضيف بانتظار التوثيق"}
+    place.where = {"en": "Bab Touma, Damascus", "ar": "باب توما، دمشق"}
+    place.about, place.amenities, place.photos = {"en": "A draft home whose host waits for the verified tick."}, ["wifi"], place.photos or []
+    db.add(place)
+    row = db.get(Verification, applicant.id) or Verification(user_id=applicant.id)
+    files = {}
+    for slot, colour, face in (("id_front", (199, 214, 202), True), ("id_back", (199, 214, 202), False),
+                               ("selfie", (226, 210, 186), True), ("home_proof", (238, 232, 220), False)):
+        name = f"demo-{slot}.png"
+        _sample_png(private_dir() / name, colour, face)
+        files[slot] = name
+    row.status, row.files, row.offers, row.home_proof_type = "waiting", files, ["home"], "utility_bill"
+    row.call_slot = row.call_slot or free_slots(db)[2]
+    row.sent_at, row.decided_at, row.reason, row.verified_at = now - timedelta(days=2), None, None, None
+    row.checked, row.offline, row.history = [], [], [{"at": (now - timedelta(days=2)).isoformat(), "by": applicant.id, "action": "sent"}]
+    db.add(row)
+    db.commit()
+
+
 def main() -> None:
     init_db()
     with SessionLocal() as db:
@@ -149,7 +219,7 @@ def main() -> None:
             user.name, user.role, user.password_hash = name, role, hash_password(PASSWORD)
             user.phone, user.phone_verified = phone, phone is not None
             db.add(user)
-            users[role] = user
+            users[role if email != "applicant@demo.test" else "applicant"] = user
         db.flush()
 
         place = db.get(Place, LISTING_ID) or Place(id=LISTING_ID, position=10_000)
@@ -168,6 +238,7 @@ def main() -> None:
         add_reviews(db, users["guest"], place)
         add_car(db, users["host"])
         add_trips(db, users, place)
+        add_verification(db, users)
     print("Ready. Password for all three: demo12345")
     for email, _, role, _ in ACCOUNTS:
         print(f"  {role:5}  {email}")

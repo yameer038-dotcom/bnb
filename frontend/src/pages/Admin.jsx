@@ -3,8 +3,9 @@ import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { CURRENCIES, loadRates, resetRates } from '../price.js'
+import { VerifyAdmin } from './Verification.jsx'
 
-const TABS = ['overview', 'places', 'bookings', 'reports', 'rate']
+const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
 
 function ErrorNote({ error }) {
@@ -290,7 +291,7 @@ export default function Admin() {
       <div className="admin-tabs" role="tablist">
         {TABS.map((name) => (
           <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} aria-pressed={tab === name} onClick={() => setTab(name)}>
-            {t.adminTabs[name]}
+            {name === 'verify' ? t.vf.admin.tab : t.adminTabs[name]}
           </button>
         ))}
       </div>
@@ -299,6 +300,7 @@ export default function Admin() {
       {tab === 'bookings' && <Bookings />}
       {tab === 'reports' && <Reports />}
       {tab === 'rate' && <Rate />}
+      {tab === 'verify' && <VerifyAdmin />}
     </section>
   )
 }

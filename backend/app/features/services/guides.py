@@ -59,6 +59,7 @@ class GuideOut(BaseModel):
     city: str | None
     price: int | None  # a full day
     provider_name: str | None
+    verified: bool = False  # the provider has the verified tick
     status: str
     languages: list[str]
     specialties: list[str]
@@ -74,7 +75,7 @@ def guide_out(db: Session, guide: ServiceListing) -> GuideOut:
     return GuideOut(
         id=guide.id, service=guide.service, title=guide.title, about=guide.about or {}, area=guide.area or {},
         city=guide.city, price=guide.price, provider_name=guide.provider_name or (owner.name if owner else None),
-        status=guide.status,
+        status=guide.status, verified=_verified(db, guide.owner_id),
         **GuideAttributes.model_validate(guide.attributes).model_dump(),
     )
 
@@ -195,3 +196,9 @@ class GuideIn(GuideAttributes):
 add_provider_routes(router, service=SERVICE, path="guides", id_prefix="guide", body=GuideIn,
                     attributes=GuideAttributes, out=lambda db, row, draft=True: guide_out(db, row),
                     default_title=lambda data, host: host.name, price=lambda data: data["price"])
+
+
+def _verified(db, owner_id) -> bool:
+    from ..verification import is_verified
+
+    return is_verified(db, owner_id)

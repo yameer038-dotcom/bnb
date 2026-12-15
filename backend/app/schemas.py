@@ -76,6 +76,22 @@ class PlaceOut(BaseModel):
     water_tank: bool | None = None
     heating: str | None = None
     families_only: bool | None = None
+    cancel_rule: str = "moderate"
+    check_in_time: str = "14:00"
+    check_out_time: str = "12:00"
+    smoking: bool = False
+    parties: bool = False
+    quiet_hours: str | None = None
+    house_rules: dict[str, str] = {}
+    host_tick: dict | None = None
+    host_first_name: str | None = None
+
+    @field_validator("cancel_rule", "check_in_time", "check_out_time", "smoking", "parties", "house_rules", mode="before")
+    @classmethod
+    def _house_defaults(cls, value, info):
+        defaults = {"cancel_rule": "moderate", "check_in_time": "14:00", "check_out_time": "12:00",
+                    "smoking": False, "parties": False, "house_rules": {}}
+        return defaults[info.field_name] if value is None else value
 
     @field_validator("photos")
     @classmethod
@@ -171,6 +187,15 @@ class PlaceIn(BaseModel):
     water_tank: bool | None = None
     heating: Heating | None = None
     families_only: bool | None = None
+    cancel_rule: Literal["flexible", "moderate", "firm"] = "moderate"
+    check_in_time: Hour = "14:00"
+    check_out_time: Hour = "12:00"
+    smoking: bool = False
+    parties: bool = False
+    quiet_hours: Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$")] | None = None
+    house_rules: _texts(500) = {}
+
+    _clean_rules = field_validator("house_rules")(lambda value: {k: v for k, v in value.items() if v and v.strip()})
 
     _clean = field_validator("name", "where", "about")(_drop_empty)
     _unique = field_validator("amenities")(lambda value: list(dict.fromkeys(value)))

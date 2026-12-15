@@ -1,6 +1,7 @@
 import { money, useLang } from '../i18n/index.js'
 import { CarPicture, carFacts, daysText } from './CarParts.jsx'
 import { Approx } from './Price.jsx'
+import { VerifiedPill } from './TrustParts.jsx'
 
 /** A car in the results: the drawn car, its facts, and the total for the dates or the price per day. */
 export default function CarCard({ car, query = '' }) {
@@ -11,7 +12,8 @@ export default function CarCard({ car, query = '' }) {
       <a className="card-link" href={`#/car/${car.id}${query}`}>
         <span className="card-photo">
           <CarPicture category={car.category} />
-          {car.driver_price ? <span className="badge">{t.svc.driverAvailable}</span> : null}
+          {car.verified && <VerifiedPill />}
+          {car.driver_price ? <span className={`badge${car.verified ? ' badge-bottom' : ''}`}>{t.svc.driverAvailable}</span> : null}
         </span>
         <span className="card-head">
           <span className="card-title"><bdi className="wrap">{title}</bdi> <span className="muted">· {car.year}</span></span>

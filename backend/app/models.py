@@ -40,6 +40,32 @@ class Place(Base):
     water_tank: Mapped[bool | None]
     heating: Mapped[str | None] = mapped_column(String(8))  # none, electric, diesel, wood or gas
     families_only: Mapped[bool | None]
+    # House rules: the cancellation rule the host picked, times, and rules for guests.
+    cancel_rule: Mapped[str | None] = mapped_column(String(10))  # flexible, moderate (the default) or firm
+    check_in_time: Mapped[str | None] = mapped_column(String(5))  # "14:00" by default
+    check_out_time: Mapped[str | None] = mapped_column(String(5))  # "12:00" by default
+    smoking: Mapped[bool | None]
+    parties: Mapped[bool | None]
+    quiet_hours: Mapped[str | None] = mapped_column(String(11))  # "23:00-08:00"
+    house_rules: Mapped[dict | None] = mapped_column(JSON)  # free text per language
+
+    @property
+    def host_tick(self) -> dict | None:
+        """The host's verified tick for guests: since when, what was checked. None when not verified."""
+        from sqlalchemy.orm import object_session
+
+        from .features.verification import public_tick
+
+        session = object_session(self)
+        return public_tick(session, self.owner_id) if session is not None and self.owner_id else None
+
+    @property
+    def host_first_name(self) -> str | None:
+        from sqlalchemy.orm import object_session
+
+        session = object_session(self)
+        owner = session.get(User, self.owner_id) if session is not None and self.owner_id else None
+        return owner.name.split("(")[0].strip().split(" ")[0] if owner and owner.name else None
 
     @property
     def location(self) -> tuple[float, float]:

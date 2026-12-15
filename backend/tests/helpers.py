@@ -9,6 +9,7 @@ def account(client, email, role="host", verified=True):
     assert response.status_code == 201
     if role == "host" and verified:
         verify_phone(email)
+        give_tick(email)
     return response.json()
 
 
@@ -20,6 +21,22 @@ def verify_phone(email):
     with SessionLocal() as db:
         user = db.query(User).filter(User.email == email).one()
         user.phone, user.phone_verified = f"+9639{user.id:08d}", True
+        db.commit()
+
+
+def give_tick(email):
+    """Give the host the verified tick directly (tests/test_verification.py checks the real way)."""
+    from datetime import datetime, timezone
+
+    from app.db import SessionLocal
+    from app.features.verification import Verification
+    from app.models import User
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).one()
+        row = db.get(Verification, user.id) or Verification(user_id=user.id, files={}, offers=["home"], checked=[], offline=[], history=[])
+        row.status, row.verified_at = "verified", datetime.now(timezone.utc)
+        db.add(row)
         db.commit()
 
 

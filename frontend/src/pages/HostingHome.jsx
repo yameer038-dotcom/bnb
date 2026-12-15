@@ -8,6 +8,7 @@ import { nightsText } from '../components/PlaceCard.jsx'
 import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import { VerifyCard } from './Verification.jsx'
 
 // The hosting side's home (#/hosting): requests to answer, what the host offers, and
 // what's coming up. Also the page that turns hosting on for a guest (#/become-host).
@@ -183,6 +184,7 @@ export default function HostingHome() {
 
       <div className="dash-grid">
         <div className="dash-main">
+          <VerifyCard />
           <section className="dash-section">
             <h2>{h.needsYou}</h2>
             {todo === 0 && <div className="dash-card dash-empty">{h.caughtUp}</div>}
@@ -308,7 +310,7 @@ export default function HostingHome() {
                   <li key={p.id}>
                     <a href={`#/host/edit/${p.id}`} className="home-row">
                       <span className="home-thumb"><Cover place={p} area={false} /></span>
-                      <span><strong><bdi>{tr(p.name)}</bdi></strong><span className={`home-status ${tone}`}>{label}</span></span>
+                      <span><strong><bdi className="wrap">{tr(p.name)}</bdi></strong><span className={`home-status ${tone}`}>{label}</span></span>
                     </a>
                   </li>
                 )

@@ -9,3 +9,4 @@ node_modules/
 dist/
 frontend/public/demo-data/
 frontend/dist-demo/
+backend/private/
