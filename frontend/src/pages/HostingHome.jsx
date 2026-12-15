@@ -324,7 +324,7 @@ export default function HostingHome() {
 
 /** #/hosting/earnings: accepted bookings by month, stays and services together. */
 export function HostEarnings() {
-  const { t, lang } = useLang()
+  const { t, lang, arrow } = useLang()
   const [data] = useHostData()
   if (!data) return <p>{t.loading}</p>
   const months = {}
@@ -337,6 +337,7 @@ export function HostEarnings() {
   const rows = Object.entries(months).sort(([a], [b]) => b.localeCompare(a))
   return (
     <div className="dash narrow">
+      <a className="back" href="#/hosting">{arrow === '→' ? '←' : '→'} {t.hd.nav.today}</a>
       <h1 className="dash-hello">{t.hd.earningsTitle}</h1>
       <p className="dash-sub">{t.hd.earningsIntro}</p>
       {rows.length === 0 ? <div className="dash-card dash-empty">{t.hd.noEarnings}</div> : (
