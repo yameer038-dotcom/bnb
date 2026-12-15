@@ -325,6 +325,7 @@ export default function Journey({ meta }) {
   const [note, setNote] = useState('')
   const [method, setMethod] = useState('card')
   const [tx, setTx] = useState('')
+  const [other, setOther] = useState({ on: false, name: '', phone: '' })
   const [sending, setSending] = useState(false)
   const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
 
@@ -436,7 +437,9 @@ export default function Journey({ meta }) {
 
   async function sendAll() {
     setSending(true)
-    const pay = { pay_method: method, transaction_number: method === 'card' ? '' : tx }
+    // Booking the whole trip for someone else: every host and provider sees who is coming.
+    const forOther = other.on ? { for_name: other.name.trim(), for_phone: other.phone.trim() } : {}
+    const pay = { pay_method: method, transaction_number: method === 'card' ? '' : tx, ...forOther }
     for (const [leg, pick, i] of toSend) {
       setJourney((j) => ({ ...j, results: { ...j.results, [i]: { sending: true } } }))
       try {
@@ -506,10 +509,26 @@ export default function Journey({ meta }) {
           </div>
         </fieldset>
         {method !== 'card' && <label>{t.tx}<input className="field" inputMode="numeric" value={tx} onChange={(e) => setTx(e.target.value)} /></label>}
+        <label className="check">
+          <input type="checkbox" checked={other.on} onChange={(e) => setOther((o) => ({ ...o, on: e.target.checked }))} /> {t.svc.forSomeoneElse}
+        </label>
+        {other.on && (
+          <>
+            <div className="two">
+              <label>{t.cal.theirName}
+                <input className="field" required maxLength={80} autoComplete="off" value={other.name} onChange={(e) => setOther((o) => ({ ...o, name: e.target.value }))} />
+              </label>
+              <label>{t.cal.theirPhone}
+                <input className="field" required type="tel" maxLength={32} dir="ltr" autoComplete="off" value={other.phone} onChange={(e) => setOther((o) => ({ ...o, phone: e.target.value }))} />
+              </label>
+            </div>
+            <p className="muted">{t.jr.forOtherHint}</p>
+          </>
+        )}
         {failed && <p className="note error" role="alert">{t.jr.someFailed}</p>}
         <div className="step-nav">
           <button type="button" className="outline" onClick={() => goStep(legs.length - 1)}>{t.jr.back}</button>
-          <button type="button" className="button" disabled={sending || !toSend.length} onClick={sendAll}>
+          <button type="button" className="button" disabled={sending || !toSend.length || (other.on && !(other.name.trim() && other.phone.trim()))} onClick={sendAll}>
             {sending ? t.jr.sending : fill(t.jr.sendAll, { n: toSend.length })}
           </button>
         </div>
