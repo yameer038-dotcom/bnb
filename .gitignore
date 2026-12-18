@@ -10,3 +10,4 @@ dist/
 frontend/public/demo-data/
 frontend/dist-demo/
 backend/private/
+docs/audits/scan-latest.json
