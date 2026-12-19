@@ -3,16 +3,31 @@
 // under /assets/) and icons: saved copy first. The API and uploads are never cached.
 // Registered only in production builds (see src/main.jsx).
 
-const CACHE = 'syriabnb-shell-v1'
+const CACHE = 'syriabnb-shell-v2'
 const SHELL = ['/', '/manifest.json', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 
-// The page plus the built scripts and styles it links to, so the first offline start works too.
+// The page plus every built script and style it needs: the ones it links to, and the page files those
+// load on demand (the app is split into one file per page, PERF-01). Saved once, so any page opens offline.
 async function saveShell() {
   const cache = await caches.open(CACHE)
   await cache.addAll(SHELL)
   const page = await (await cache.match('/')).text()
-  const assets = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
-  await cache.addAll([...new Set(assets)])
+  const todo = [...new Set([...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))]
+  const seen = new Set()
+  while (todo.length) {
+    const path = todo.pop()
+    if (seen.has(path)) continue
+    seen.add(path)
+    try {
+      await cache.add(path)
+      if (!/\.(js|css)$/.test(path)) continue
+      const text = await (await cache.match(path)).text()
+      for (const match of text.matchAll(/assets\/[A-Za-z0-9_.-]+\.(?:js|css)/g)) todo.push(`/${match[0]}`)
+      for (const match of text.matchAll(/\.\/([A-Za-z0-9_.-]+\.(?:js|css))/g)) todo.push(`/assets/${match[1]}`) // a sibling file
+    } catch {
+      // a file that cannot be saved now is saved when it is first used (cacheFirst below)
+    }
+  }
 }
 
 self.addEventListener('install', (event) => {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { areaPhotosFor } from '../areaPhotos.js'
 import { money, useLang } from '../i18n/index.js'
 import { panelCount } from '../search.js'
@@ -8,7 +8,8 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import { datesText } from '../stayDates.js'
 import { guestsText } from '../components/SearchBar.jsx'
 import { SunIcon, categoryIcons } from '../components/Icons.jsx'
-import { PriceMap } from '../components/MapView.jsx'
+// The map library is large: it loads only when the map is shown (PERF-01).
+const PriceMap = lazy(() => import('../components/MapView.jsx').then((m) => ({ default: m.PriceMap })))
 import BackLink from '../components/BackLink.jsx'
 
 const FiltersIcon = ({ size = 18 }) => (
@@ -223,7 +224,7 @@ export default function Home({ meta, search }) {
         </section>
         <div className="results-map">
           {shown && (
-            <PriceMap places={shown} label={t.mapLabel} activeId={activeId} onBounds={setBounds} popup={popup} onPinHover={setHoverId} onPinSelect={setSelectedId} cityLabel={(c) => tr(meta.cities[c]?.name ?? {})} />
+            <Suspense fallback={<p className="muted">{t.loading}</p>}><PriceMap places={shown} label={t.mapLabel} activeId={activeId} onBounds={setBounds} popup={popup} onPinHover={setHoverId} onPinSelect={setSelectedId} cityLabel={(c) => tr(meta.cities[c]?.name ?? {})} /></Suspense>
           )}
         </div>
       </div>

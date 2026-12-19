@@ -8,17 +8,17 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | ID | Title | Severity | Status | First seen | Last seen |
 |---|---|---|---|---|---|
 | OPS-01 | Nothing can send codes or messages (log only) | Critical | decision (D4) | 2026-12-19 | 2026-12-19 (2) |
-| OPS-02 | Demo data and a known-password script can reach production | High | open | 2026-12-19 | 2026-12-19 (2) |
-| OPS-03 | A failed alert turns a saved booking into an error 500 | High | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| OPS-04 | Docker image cannot write photo folders; they are outside the /data volume | High | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-04 | Trip-builder reader: no sign-in, no limit, paid AI | High | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| MON-03 | No maximum stay length: one request can pin the server | High | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| PRIV-04 | .dockerignore does not exclude backend/private (ID photos) | High | open | 2026-12-19 (2) | 2026-12-19 (2) |
+| OPS-02 | Demo data and a known-password script can reach production | High | fixed | 2026-12-19 | 2026-12-19 (2) |
+| OPS-03 | A failed alert turns a saved booking into an error 500 | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| OPS-04 | Docker image cannot write photo folders; they are outside the /data volume | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-04 | Trip-builder reader: no sign-in, no limit, paid AI | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-03 | No maximum stay length: one request can pin the server | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PRIV-04 | .dockerignore does not exclude backend/private (ID photos) | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | PROD-04 | Guests can book without an account and are then stuck | High | decision (D8) | 2026-12-19 (2) | 2026-12-19 (2) |
 | LEGAL-01 | No privacy policy or terms | High | decision (D7) | 2026-12-19 | 2026-12-19 (2) |
-| PRIV-01 | ID photo deletion runs only when an admin opens the queue (also: old sessions, codes, login failures never deleted) | High | open | 2026-12-19 | 2026-12-19 (2) |
+| PRIV-01 | ID photo deletion runs only when an admin opens the queue (also: old sessions, codes, login failures never deleted) | High | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-01 | Three different cancellation rules shown or applied | High | decision (D1) | 2026-12-19 | 2026-12-19 (2) |
-| PERF-01 | One 950 KB script file (273 KB gzip) | High | open | 2026-12-19 | 2026-12-19 (2) |
+| PERF-01 | One 950 KB script file (273 KB gzip) | High | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-02 | Unanswered ticket requests hold seats forever | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-04 | Pending requests never close; hosts can accept past dates | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | MON-05 | A retry after a lost answer makes a duplicate booking | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
@@ -109,5 +109,19 @@ The Medium batch (2026-12-19):
 - **PERF-02** (partly) answers over 1 KB are compressed. Not done: the map still loads every place. **PERF-05** the font is served by us (`@fontsource/readex-pro`), no request to Google. **PERF-06** (partly) new photos get a 1600 px and a 400 px copy and are cached for a year; photos uploaded before this change stay as they were.
 - **OPS-05** one memory of AI failures (60 seconds) shared by the assistant, smart search and the trip reader, a 20 second budget per assistant answer, and the browser stops waiting after 25 seconds.
 - `pillow==13.0.0` is now a Python requirement; `@fontsource/readex-pro` a frontend dependency.
+
+The High batch (2026-12-20):
+
+- **MON-03** a stay is at most 90 nights (`stay_too_long`) and starts at most two years ahead (`too_far_ahead`), in quotes, bookings and dated searches; a year-9999 date now answers in milliseconds.
+- **SEC-04** the trip reader allows 10 requests an hour per address, 30 a day per account and 500 a day for the whole site (then it says "build it by hand"); it also honours the shared AI cool-down.
+- **OPS-02** `APP_ENV=production` starts the database empty (no example places, cars, drivers, guides, events) and makes `demo_accounts`, `load_demo_places`, `load_demo_cars` and `load_demo_services` refuse to run (removing demo data is still allowed).
+- **PRIV-04** `.dockerignore` excludes `**/private`, database side files, `.env.*` and `dist-demo`; a test checks it.
+- **PRIV-01** one background job (start and every 30 minutes) deletes ID photos 30 days after the decision, finished sessions, expired codes and old login failures; no screen has to be opened.
+- **OPS-03** (partly) a failed alert is logged and never raised, so a saved booking is never turned into an error; with a real provider alerts are sent in the background so the guest does not wait. Not done: an outbox table with retries, and nothing can be sent at all until OPS-01 (D4).
+- **OPS-04** (partly) the image keeps place photos in `/data/uploads` and ID photos in `/data/private` (inside the volume, owned by the app user); `docs/deploy.md` lists the settings and the backup rule; a new CI job builds the image, checks that it holds no ID photos or database, starts it with an empty volume and checks it answers. **The image has still never been built here (no Docker on this machine): the CI job will be its first test.**
+- **PERF-01** (partly) every page loads when first visited and the map library loads with the map: the first script went from 969 KB (280 KB compressed) to 607 KB (185 KB). The service worker now saves every page file at install so the app still opens offline. Not done: the four languages are still all in the first script (about a third of it); loading only the chosen language changes how every screen gets its text and needs a browser test.
+- Tests now use Syria's date, like the app (they failed in the hours when this computer's date and Syria's differ).
+
+Not touched, waiting for decisions: OPS-01 (D4), PROD-04 (D8), LEGAL-01 (D7), MON-01 (D1).
 
 Closed question: the filter panel does close with Escape.

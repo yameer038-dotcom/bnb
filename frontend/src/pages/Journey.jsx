@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { KEY, emptyJourney } from '../journeyLink.js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, send } from '../api.js'
@@ -21,11 +22,9 @@ import BackLink from '../components/BackLink.jsx'
 // for its dates; then a review sends every request at once; then a goodbye.
 // The trip is kept in the browser, so it survives a look at a place and a reload.
 
-const KEY = 'journey'
 const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide' }
 const AIRPORT_SPOTS = { airport_damascus: [33.411, 36.516], airport_aleppo: [36.181, 37.224], airport_latakia: [35.401, 35.949] }
 
-export const emptyJourney = () => ({ text: '', start: addDays(today(), 7), travellers: 2, legs: [], picks: {}, step: 'plan', times: {}, results: {} })
 
 function loadJourney() {
   try {
@@ -38,28 +37,6 @@ function loadJourney() {
   } catch {
     return emptyJourney()
   }
-}
-
-/** From "People you book for": a new trip, already booked for that person. */
-export function openJourneyFor(person) {
-  const journey = { ...emptyJourney(), forPerson: { name: person.name ?? '', phone: person.phone ?? '' } }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(journey))
-  } catch {
-    // Not saved: the page starts empty.
-  }
-  window.location.hash = '#/journey'
-}
-
-/** Used by the assistant: hand a laid-out trip to the builder and open it. */
-export function openJourney(trip) {
-  const journey = { ...emptyJourney(), legs: trip.legs, travellers: trip.travellers ?? 2, start: trip.start_date ?? addDays(today(), 7) }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(journey))
-  } catch {
-    // Not saved: the page starts empty.
-  }
-  window.location.hash = '#/journey'
 }
 
 function point(meta, key) {

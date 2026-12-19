@@ -9,7 +9,7 @@ import Cover from '../components/Cover.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { Chip, firstName, isoToday, waDigits } from './HostingHome.jsx'
-import { openJourneyFor } from './Journey.jsx'
+import { openJourneyFor } from '../journeyLink.js'
 import BackLink from '../components/BackLink.jsx'
 
 // #/family: the guest's "Family trips", for people abroad who book for family in Syria.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
@@ -8,49 +8,59 @@ import Assistant, { resetAssistant } from './pages/Assistant.jsx'
 import { clearPrivateData } from './privacy.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { DEMO } from './demo.js'
-import Place from './pages/Place.jsx'
-import Booking from './pages/Booking.jsx'
-import Feedback from './pages/Feedback.jsx'
-import Account from './pages/Account.jsx'
-import HostGate from './pages/HostGate.jsx'
-import HostListings from './pages/HostListings.jsx'
-import HostForm from './pages/HostForm.jsx'
-import HostReview from './pages/HostReview.jsx'
-import Requests from './pages/Requests.jsx'
-import Credits from './pages/Credits.jsx'
-import AccountSettings from './pages/AccountSettings.jsx'
-import ForgotPassword from './pages/ForgotPassword.jsx'
-import Admin from './pages/Admin.jsx'
-import HostCalendar from './pages/HostCalendar.jsx'
-import Messages from './pages/Messages.jsx'
-import Thread from './pages/Thread.jsx'
-import Saved from './pages/Saved.jsx'
-import Bookings from './pages/Bookings.jsx'
-import Services from './pages/Services.jsx'
-import Cars from './pages/Cars.jsx'
-import Transport from './pages/Transport.jsx'
-import Ride from './pages/Ride.jsx'
-import Guides from './pages/Guides.jsx'
-import Guide from './pages/Guide.jsx'
-import TripPlanner from './pages/TripPlanner.jsx'
-import Journey from './pages/Journey.jsx'
-import Events from './pages/Events.jsx'
-import Event from './pages/Event.jsx'
-import FirstTime from './pages/FirstTime.jsx'
-import FamilyTrips from './pages/FamilyTrips.jsx'
 import { GuestNav, GuestTabs, guestTab } from './components/GuestNav.jsx'
-import { ProviderForm, ProviderHub, ProviderList } from './pages/ProviderServices.jsx'
-import HostingHome, { BecomeHost, HostEarnings, HostingMenu } from './pages/HostingHome.jsx'
-import Verification from './pages/Verification.jsx'
-import { EventForm, ProviderEventList } from './pages/ProviderEvents.jsx'
 import HostingBar, { hostingTab } from './components/HostingBar.jsx'
-import Car from './pages/Car.jsx'
-import CarBooking from './pages/CarBooking.jsx'
-import ProviderCars, { CarForm } from './pages/ProviderCars.jsx'
 import SearchBar from './components/SearchBar.jsx'
 import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
+
+// Pages load when they are first visited, so the first screen does not download the whole app (PERF-01).
+const lazyNamed = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })))
+const Place = lazy(() => import('./pages/Place.jsx'))
+const Booking = lazy(() => import('./pages/Booking.jsx'))
+const Feedback = lazy(() => import('./pages/Feedback.jsx'))
+const Account = lazy(() => import('./pages/Account.jsx'))
+const HostGate = lazy(() => import('./pages/HostGate.jsx'))
+const HostListings = lazy(() => import('./pages/HostListings.jsx'))
+const HostForm = lazy(() => import('./pages/HostForm.jsx'))
+const HostReview = lazy(() => import('./pages/HostReview.jsx'))
+const Requests = lazy(() => import('./pages/Requests.jsx'))
+const Credits = lazy(() => import('./pages/Credits.jsx'))
+const AccountSettings = lazy(() => import('./pages/AccountSettings.jsx'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
+const Admin = lazy(() => import('./pages/Admin.jsx'))
+const HostCalendar = lazy(() => import('./pages/HostCalendar.jsx'))
+const Messages = lazy(() => import('./pages/Messages.jsx'))
+const Thread = lazy(() => import('./pages/Thread.jsx'))
+const Saved = lazy(() => import('./pages/Saved.jsx'))
+const Bookings = lazy(() => import('./pages/Bookings.jsx'))
+const Services = lazy(() => import('./pages/Services.jsx'))
+const Cars = lazy(() => import('./pages/Cars.jsx'))
+const Transport = lazy(() => import('./pages/Transport.jsx'))
+const Ride = lazy(() => import('./pages/Ride.jsx'))
+const Guides = lazy(() => import('./pages/Guides.jsx'))
+const Guide = lazy(() => import('./pages/Guide.jsx'))
+const TripPlanner = lazy(() => import('./pages/TripPlanner.jsx'))
+const Journey = lazy(() => import('./pages/Journey.jsx'))
+const Events = lazy(() => import('./pages/Events.jsx'))
+const Event = lazy(() => import('./pages/Event.jsx'))
+const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
+const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
+const Verification = lazy(() => import('./pages/Verification.jsx'))
+const Car = lazy(() => import('./pages/Car.jsx'))
+const CarBooking = lazy(() => import('./pages/CarBooking.jsx'))
+const ProviderForm = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderForm')
+const ProviderHub = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderHub')
+const ProviderList = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderList')
+const HostingHome = lazy(() => import('./pages/HostingHome.jsx'))
+const BecomeHost = lazyNamed(() => import('./pages/HostingHome.jsx'), 'BecomeHost')
+const HostEarnings = lazyNamed(() => import('./pages/HostingHome.jsx'), 'HostEarnings')
+const HostingMenu = lazyNamed(() => import('./pages/HostingHome.jsx'), 'HostingMenu')
+const EventForm = lazyNamed(() => import('./pages/ProviderEvents.jsx'), 'EventForm')
+const ProviderEventList = lazyNamed(() => import('./pages/ProviderEvents.jsx'), 'ProviderEventList')
+const ProviderCars = lazy(() => import('./pages/ProviderCars.jsx'))
+const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 
 // Hash routes: #/  #/place/:id  #/book/:id  #/feedback  #/signin  #/signup
 //   #/host  #/host/new  #/host/edit/:id  #/host/review/:id  #/host/requests  #/trips  #/account  #/forgot
@@ -267,7 +277,7 @@ export default function App() {
         </header>
         )}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
-        <main><ErrorBoundary key={`${page}/${id}`}>{content}</ErrorBoundary></main>
+        <main><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
