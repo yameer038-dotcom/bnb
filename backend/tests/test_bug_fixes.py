@@ -449,3 +449,94 @@ def test_a_failed_ai_call_starts_the_cool_down(monkeypatch):  # OPS-05
             pass
     assert gemini.cooling_down()
     gemini.reset_failure()
+
+
+def test_a_person_can_change_their_password_and_other_browsers_are_signed_out(client):  # LEGAL-02
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    account(client, "guest@example.com", role="guest")
+    other = TestClient(app)
+    assert other.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"}).status_code == 200
+    assert other.get("/api/auth/me").json()["email"] == "guest@example.com"
+    wrong = client.post("/api/account/password", json={"old_password": "nope nope", "new_password": "a brand new one"})
+    assert (wrong.status_code, wrong.json()["detail"]) == (403, "wrong_password")
+    assert client.post("/api/account/password", json={"old_password": "long enough", "new_password": "short"}).status_code == 422
+    assert client.post("/api/account/password", json={"old_password": "long enough", "new_password": "a brand new one"}).status_code == 200
+    assert client.get("/api/auth/me").status_code == 200  # this browser stays signed in
+    assert other.get("/api/auth/me").status_code == 401  # the other one is signed out
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "guest@example.com", "password": "a brand new one"}).status_code == 200
+
+
+def test_the_data_export_has_my_things_and_nobody_elses(client):  # LEGAL-02
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    reference = book(client, place_id).json()["reference"]
+    account(client, "other@example.com", role="guest")
+    client.put(f"/api/saved/{place_id}")
+    mine = client.get("/api/account/export")
+    assert mine.status_code == 200 and "attachment" in mine.headers["content-disposition"]
+    data = mine.json()
+    assert data["account"]["email"] == "other@example.com" and data["stay_bookings"] == []
+    assert [s["place_id"] for s in data["saved_places"]] == [place_id]
+    assert reference not in mine.text  # another guest's booking is not in it
+    client.cookies.clear()
+    assert client.get("/api/account/export").status_code == 401
+
+
+def test_deleting_an_account_removes_the_person_and_keeps_the_money_records(client):  # LEGAL-02
+    from datetime import date
+
+    from app.db import SessionLocal
+    from app.models import BookingRecord, User
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    reference = book(client, place_id, start_in_days=10).json()["reference"]
+    client.put(f"/api/saved/{place_id}")
+
+    blocked = client.request("DELETE", "/api/account", json={"password": "long enough"})
+    assert (blocked.status_code, blocked.json()["detail"]) == (409, "open_bookings")  # an open request first
+    assert client.post(f"/api/trips/{reference}/cancel").status_code == 200
+    wrong = client.request("DELETE", "/api/account", json={"password": "wrong wrong"})
+    assert (wrong.status_code, wrong.json()["detail"]) == (403, "wrong_password")
+    assert client.request("DELETE", "/api/account", json={"password": "long enough"}).status_code == 200
+
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"}).status_code == 401
+    with SessionLocal() as db:
+        gone = db.query(User).filter(User.name == "Deleted user").one()
+        assert gone.email.endswith("@deleted.invalid") and gone.phone is None
+        booking = db.get(BookingRecord, reference)
+        assert booking.guest_id == gone.id and booking.total > 0 and booking.status == "cancelled"  # the record stays
+    sign_in(client, "host@example.com")
+    [request] = client.get("/api/host/requests").json()
+    assert request["guest_name"] == "Deleted user"
+
+
+def test_a_host_who_deletes_their_account_loses_unbooked_listings_only(client):  # LEGAL-02
+    from app.db import SessionLocal
+    from app.models import Place
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    unused = live_place(client)
+    booked = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    reference = book(client, booked, start_in_days=10).json()["reference"]
+    client.post(f"/api/trips/{reference}/cancel")
+    from tests.helpers import sign_in
+
+    sign_in(client, "host@example.com")
+    assert client.request("DELETE", "/api/account", json={"password": "long enough"}).status_code == 200
+    with SessionLocal() as db:
+        assert db.get(Place, unused) is None
+        assert db.get(Place, booked).status == "draft"

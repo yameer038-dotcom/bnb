@@ -996,3 +996,7 @@ bdi.wrap { white-space: normal; }
 @media (max-width: 760px) {
   .hero-inner { padding: 48px 16px 52px; }
 }
+
+/* Account settings: a link that looks like a button, and the delete button */
+.button-link { display: inline-block; text-align: center; text-decoration: none; }
+.danger-button { background: #a3281b; border-color: #a3281b; }

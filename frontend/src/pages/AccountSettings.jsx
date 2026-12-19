@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { DEMO } from '../demo.js'
+import { clearPrivateData } from '../privacy.js'
 import { useLang } from '../i18n/index.js'
 import BackLink from '../components/BackLink.jsx'
 
@@ -109,7 +111,85 @@ export default function AccountSettings() {
       )}
       {account.phone_verified && <p className="note" role="status">{t.phoneDone}</p>}
       {errorNote}
+      {!DEMO && <DataControls />}
     </section>
+  )
+}
+
+/** Change the password, download my data, delete my account (LEGAL-02). Not in the static demo. */
+function DataControls() {
+  const { t } = useLang()
+  const [form, setForm] = useState({ old: '', next: '' })
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const note = error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
+
+  async function changePassword(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setDone(false)
+    try {
+      await api.changePassword(form.old, form.next)
+      setForm({ old: '', next: '' })
+      setDone(true)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function deleteAccount(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api.deleteAccount(password)
+      clearPrivateData()
+      window.location.hash = '#/'
+      window.location.reload()
+    } catch (e) {
+      setError(e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h2>{t.acctPasswordTitle}</h2>
+      <form className="stack" onSubmit={changePassword}>
+        <label>{t.acctOldPassword}
+          <input className="field" type="password" required autoComplete="current-password" maxLength={200} value={form.old} onChange={(e) => setForm({ ...form, old: e.target.value })} />
+        </label>
+        <label>{t.acctNewPassword}
+          <input className="field" type="password" required minLength={8} maxLength={200} autoComplete="new-password" value={form.next} onChange={(e) => setForm({ ...form, next: e.target.value })} />
+        </label>
+        <button className="outline" disabled={busy}>{t.acctPasswordButton}</button>
+        {done && <p className="note" role="status">{t.acctPasswordDone}</p>}
+      </form>
+
+      <h2>{t.acctDataTitle}</h2>
+      <p className="muted">{t.acctDataText}</p>
+      <a className="outline button-link" href="/api/account/export" download>{t.acctDataButton}</a>
+
+      <h2>{t.acctDeleteTitle}</h2>
+      <p className="muted">{t.acctDeleteText}</p>
+      {!asking ? (
+        <button type="button" className="link danger" onClick={() => setAsking(true)}>{t.acctDeleteAsk}</button>
+      ) : (
+        <form className="stack" onSubmit={deleteAccount}>
+          <label>{t.acctDeletePassword}
+            <input className="field" type="password" required autoComplete="current-password" maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <button className="button danger-button" disabled={busy}>{t.acctDeleteConfirm}</button>
+        </form>
+      )}
+      {note}
+    </>
   )
 }
 
