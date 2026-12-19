@@ -1,6 +1,6 @@
 """Regression tests for the bugs found by the 2026-12-20 bug hunt (docs/audits/BUGS-2026-12-20-*.md)."""
-from datetime import date, timedelta
 
+from app.clock import syria_today
 from app import ai_search
 from app.features.trust import normalize_phone
 from tests.helpers import account
@@ -166,7 +166,7 @@ def test_a_host_cannot_book_or_review_their_own_listing(client):  # MON-06
 
 
 def test_a_transfer_number_cannot_be_borrowed_but_its_owner_can_reuse_it(client):  # MON-07
-    from tests.helpers import live_place, sign_in, wallet_book
+    from tests.helpers import live_place, wallet_book
 
     account(client, "host@example.com")
     place_id = live_place(client)
@@ -220,7 +220,7 @@ def test_an_unanswered_request_expires_after_48_hours(client):  # MON-04
 
 
 def test_a_request_whose_day_has_passed_cannot_be_accepted(client):  # MON-04
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     from tests.helpers import book, live_place
 
@@ -228,7 +228,7 @@ def test_a_request_whose_day_has_passed_cannot_be_accepted(client):  # MON-04
     place_id = live_place(client)
     account(client, "guest@example.com", role="guest")
     book(client, place_id, start_in_days=3)
-    assert _expire(today=date.today() + timedelta(days=4)) == 1
+    assert _expire(today=syria_today() + timedelta(days=4)) == 1
     assert client.get("/api/trips").json()[0]["status"] == "expired"
 
 
@@ -491,7 +491,6 @@ def test_the_data_export_has_my_things_and_nobody_elses(client):  # LEGAL-02
 
 
 def test_deleting_an_account_removes_the_person_and_keeps_the_money_records(client):  # LEGAL-02
-    from datetime import date
 
     from app.db import SessionLocal
     from app.models import BookingRecord, User
@@ -540,3 +539,56 @@ def test_a_host_who_deletes_their_account_loses_unbooked_listings_only(client): 
     with SessionLocal() as db:
         assert db.get(Place, unused) is None
         assert db.get(Place, booked).status == "draft"
+
+
+def test_a_stay_has_a_longest_length_and_a_furthest_date(client):  # MON-03
+    import time
+    from datetime import timedelta
+
+    from tests.helpers import live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    start = syria_today() + timedelta(days=5)
+
+    def quote(nights, first=start):
+        body = {"place_id": place_id, "check_in": str(first), "check_out": str(first + timedelta(days=nights)), "guests": 2}
+        return client.post("/api/quotes", json=body)
+
+    assert quote(90).status_code == 200
+    long_stay = quote(91)
+    assert (long_stay.status_code, long_stay.json()["detail"]) == (400, "stay_too_long")
+    far = quote(2, first=syria_today() + timedelta(days=800))
+    assert (far.status_code, far.json()["detail"]) == (400, "too_far_ahead")
+    # an absurd date comes back quickly, and so does a dated search with one
+    began = time.monotonic()
+    assert client.post("/api/quotes", json={"place_id": place_id, "check_in": str(start), "check_out": "9999-12-31", "guests": 2}).status_code == 400
+    assert client.get(f"/api/places?check_in={start}&check_out=9999-12-31").json()["detail"] == "stay_too_long"
+    assert time.monotonic() - began < 2
+
+
+def test_the_trip_reader_is_limited_per_visitor_and_for_everybody(client, monkeypatch):  # SEC-04
+    from app.features import trip_builder
+
+    calls = []
+    monkeypatch.setattr(trip_builder, "ask_model", lambda text: calls.append(text) or {"legs": []})
+    codes = [client.post("/api/trip-builder/parse", json={"message": "three nights in Hama"}).status_code for _ in range(12)]
+    assert codes[:10] == [422] * 10  # reached the reader (it understood nothing in this test)
+    assert codes[10:] == [429, 429] and len(calls) == 10
+    # the AI was not called for the refused ones, and another address still gets through
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    other = TestClient(app, client=("198.51.100.7", 4000))
+    assert other.post("/api/trip-builder/parse", json={"message": "three nights in Hama"}).status_code == 422
+    # the total for the whole site
+    from app import ratelimit
+
+    ratelimit.reset()
+    monkeypatch.setattr(trip_builder, "PARSE_ALL_DAY", 3)
+    codes = []
+    for n in range(5):
+        visitor = TestClient(app, client=(f"192.0.2.{n + 1}", 4000))
+        codes.append(visitor.post("/api/trip-builder/parse", json={"message": "three nights in Hama"}).status_code)
+    assert codes == [422, 422, 422, 503, 503]

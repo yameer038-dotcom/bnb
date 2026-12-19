@@ -1,10 +1,11 @@
 from datetime import date, timedelta
 
+from app.clock import syria_today
 from tests.helpers import account, book, live_place, sign_in
 
 
 def next_monday(after_days=14) -> date:
-    day = date.today() + timedelta(days=after_days)
+    day = syria_today() + timedelta(days=after_days)
     return day + timedelta(days=(7 - day.weekday()) % 7)
 
 
@@ -22,7 +23,7 @@ def calendar(client, place_id, day: date):
 def test_host_blocks_and_unblocks_dates(client):
     account(client, "host@example.com")
     place_id = live_place(client)
-    day = date.today() + timedelta(days=10)
+    day = syria_today() + timedelta(days=10)
     assert client.post(f"/api/host/places/{place_id}/block", json={"dates": [str(day)]}).status_code == 204
     assert calendar(client, place_id, day)[str(day)]["status"] == "blocked"
 
@@ -40,7 +41,7 @@ def test_host_blocks_and_unblocks_dates(client):
 def test_cannot_block_past_dates(client):
     account(client, "host@example.com")
     place_id = live_place(client)
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = syria_today() - timedelta(days=1)
     response = client.post(f"/api/host/places/{place_id}/block", json={"dates": [str(yesterday)]})
     assert response.status_code == 400 and response.json()["detail"] == "past_date"
 
@@ -48,7 +49,7 @@ def test_cannot_block_past_dates(client):
 def test_only_the_owner_can_block_or_see_the_calendar(client):
     account(client, "host@example.com")
     place_id = live_place(client)
-    day = str(date.today() + timedelta(days=5))
+    day = str(syria_today() + timedelta(days=5))
     account(client, "other@example.com")
     assert client.post(f"/api/host/places/{place_id}/block", json={"dates": [day]}).json()["detail"] == "not_yours"
     assert client.post(f"/api/host/places/{place_id}/unblock", json={"dates": [day]}).status_code == 403
@@ -68,12 +69,12 @@ def test_calendar_shows_booked_pending_blocked_and_free(client):
     book(client, place_id, start_in_days=5, nights=1)
     sign_in(client, "host@example.com")
     client.post(f"/api/host/requests/{accepted}/accept")
-    blocked = date.today() + timedelta(days=7)
+    blocked = syria_today() + timedelta(days=7)
     client.post(f"/api/host/places/{place_id}/block", json={"dates": [str(blocked)]})
 
     statuses = {}
     for offset in (3, 4, 5, 7):
-        day = date.today() + timedelta(days=offset)
+        day = syria_today() + timedelta(days=offset)
         statuses[offset] = calendar(client, place_id, day)[str(day)]["status"]
     assert statuses == {3: "booked", 4: "free", 5: "pending", 7: "blocked"}
 
@@ -125,7 +126,7 @@ def test_minimum_nights(client):
     account(client, "host@example.com")
     place_id = live_place(client)
     client.patch(f"/api/host/places/{place_id}", json={"min_nights": 3})
-    start = date.today() + timedelta(days=5)
+    start = syria_today() + timedelta(days=5)
     response = quote(client, place_id, start, 2)
     assert response.status_code == 400 and response.json()["detail"] == "min_nights"
     assert quote(client, place_id, start, 3).status_code == 200
@@ -135,10 +136,10 @@ def test_minimum_nights(client):
 def test_existing_rules_still_apply(client):
     account(client, "host@example.com")
     place_id = live_place(client)
-    assert quote(client, place_id, date.today() - timedelta(days=1), 2).json()["detail"] == "past_date"
-    assert quote(client, place_id, date.today() + timedelta(days=3), 0).json()["detail"] == "bad_dates"
-    assert quote(client, place_id, date.today() + timedelta(days=3), 2, guests=7).json()["detail"] == "too_many_guests"
-    no_check_out = {"place_id": place_id, "check_in": str(date.today() + timedelta(days=3)), "guests": 2}
+    assert quote(client, place_id, syria_today() - timedelta(days=1), 2).json()["detail"] == "past_date"
+    assert quote(client, place_id, syria_today() + timedelta(days=3), 0).json()["detail"] == "bad_dates"
+    assert quote(client, place_id, syria_today() + timedelta(days=3), 2, guests=7).json()["detail"] == "too_many_guests"
+    no_check_out = {"place_id": place_id, "check_in": str(syria_today() + timedelta(days=3)), "guests": 2}
     assert client.post("/api/quotes", json=no_check_out).json()["detail"] == "bad_dates"
 
 
@@ -147,8 +148,8 @@ def test_bad_pricing_values_are_refused(client):
     place_id = live_place(client)
     assert client.patch(f"/api/host/places/{place_id}", json={"weekend_price": 0}).status_code == 422
     assert client.patch(f"/api/host/places/{place_id}", json={"min_nights": 0}).status_code == 422
-    day = str(date.today() + timedelta(days=5))
-    late = str(date.today() + timedelta(days=4))
+    day = str(syria_today() + timedelta(days=5))
+    late = str(syria_today() + timedelta(days=4))
     assert client.post(f"/api/host/places/{place_id}/seasons", json={"start": day, "end": late, "price": 5}).json()["detail"] == "bad_dates"
 
 
@@ -158,7 +159,7 @@ def test_deleting_a_place_removes_its_blocks_and_seasons(client):
 
     account(client, "host@example.com")
     place_id = live_place(client)
-    day = str(date.today() + timedelta(days=5))
+    day = str(syria_today() + timedelta(days=5))
     client.post(f"/api/host/places/{place_id}/block", json={"dates": [day]})
     client.post(f"/api/host/places/{place_id}/seasons", json={"start": day, "end": day, "price": 5})
     assert client.delete(f"/api/host/places/{place_id}").status_code == 204

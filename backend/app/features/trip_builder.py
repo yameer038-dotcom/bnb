@@ -15,10 +15,13 @@ assistant's plan_trip tool uses the same legs (LEG_SCHEMA, clean_legs).
 import logging
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ..auth import optional_user
 from ..clock import syria_today
+from ..models import User
+from ..ratelimit import allow, require
 from ..data import CITIES, TYPES
 
 log = logging.getLogger(__name__)
@@ -132,8 +135,17 @@ def ask_model(text: str) -> dict:
     return ask_json(RULES, f"[Today is {today.isoformat()} ({today.strftime('%A')})]\n{text}", TRIP_SCHEMA)
 
 
+PARSE_PER_IP_HOUR = 10
+PARSE_PER_USER_DAY = 30
+PARSE_ALL_DAY = 500  # everybody together: one script must not use up the AI allowance of the whole site (SEC-04)
+
+
 @router.post("/parse")
-def parse(body: Parse):
+def parse(body: Parse, user: User | None = Depends(optional_user)):
+    require("trip_parse", user, per_ip=PARSE_PER_IP_HOUR)  # 429 too_many_requests
+    require("trip_parse_day", user, per_user=PARSE_PER_USER_DAY, seconds=86400)
+    if not allow("trip_parse_all", "all", PARSE_ALL_DAY, 86400):
+        raise HTTPException(503, "ai_unavailable")  # the page offers to build the trip by hand
     try:
         trip = clean_trip(ask_model(body.message))
     except Exception as error:  # no AI, the network, a bad answer: the person builds the trip by hand

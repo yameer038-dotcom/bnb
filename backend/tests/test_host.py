@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from app.db import SessionLocal
 from app.models import Place
 from tests.helpers import account, give_tick, sign_in, verify_phone
@@ -32,7 +33,7 @@ def create(client, **overrides):
 
 
 def stay(place_id):
-    start = date.today() + timedelta(days=7)
+    start = syria_today() + timedelta(days=7)
     return {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=2)), "guests": 2}
 
 

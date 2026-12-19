@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from tests.helpers import account, book, live_place, sign_in
 
 DAY_USE = {"day_use_price": 40, "day_start": "10:00", "day_end": "20:00"}
@@ -13,7 +14,7 @@ def day_place(client):
 
 
 def in_days(n: int) -> str:
-    return str(date.today() + timedelta(days=n))
+    return str(syria_today() + timedelta(days=n))
 
 
 def day_quote(client, place_id, day, guests=4):
@@ -105,7 +106,7 @@ def test_host_sees_day_use_requests(client):
     sign_in(client, "host@example.com")
     request = client.get("/api/host/requests").json()[0]
     assert request["kind"] == "day" and request["check_in"] == in_days(5) and request["guests"] == 4
-    day = date.today() + timedelta(days=5)
+    day = syria_today() + timedelta(days=5)
     days = client.get(f"/api/host/places/{place_id}/calendar", params={"month": day.strftime("%Y-%m")}).json()["days"]
     assert next(d for d in days if d["date"] == in_days(5))["status"] == "pending"
 
@@ -131,7 +132,7 @@ def test_booking_for_someone_else(client):
     account(client, "host@example.com")
     place_id = live_place(client)
     account(client, "booker@example.com", role="guest")
-    start = date.today() + timedelta(days=7)
+    start = syria_today() + timedelta(days=7)
     body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=2)),
             "guests": 2, "pay_method": "card"}
 

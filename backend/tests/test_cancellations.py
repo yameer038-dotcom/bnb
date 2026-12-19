@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from app.clock import syria_today
 from app.features.cancellations import guest_fee_refundable
 from tests.helpers import account, book, live_place, sign_in
 
@@ -63,7 +64,7 @@ def test_host_cancels_accepted_bookings_only_and_fee_is_refundable(client):
 def test_cancelled_bookings_free_the_dates(client):
     place_id, reference = setup(client)
     accept(client, reference)
-    start = date.today() + timedelta(days=20)
+    start = syria_today() + timedelta(days=20)
     stay = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=2)), "guests": 2}
     assert client.post("/api/quotes", json=stay).json()["detail"] == "dates_taken"
 

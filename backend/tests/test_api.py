@@ -1,13 +1,14 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
+from app.clock import syria_today
 from app.db import SessionLocal, init_db
 from app.models import BookingRecord, Place
 
 
 def stay(**overrides):
-    start = date.today() + timedelta(days=7)
+    start = syria_today() + timedelta(days=7)
     body = {
         "place_id": "courtyard-house",
         "check_in": str(start),

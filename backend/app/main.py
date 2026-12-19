@@ -108,11 +108,23 @@ def find_place(db: Session, place_id: str) -> Place:
     return place
 
 
+MAX_NIGHTS = 90  # one stay; the server builds a price for every night, so an endless stay would pin it (MON-03)
+MAX_DAYS_AHEAD = 730  # about two years
+
+
+def refuse_unreasonable_dates(start: date, end: date | None = None) -> None:
+    if start > syria_today() + timedelta(days=MAX_DAYS_AHEAD):
+        raise HTTPException(400, "too_far_ahead")
+    if end is not None and (end - start).days > MAX_NIGHTS:
+        raise HTTPException(400, "stay_too_long")
+
+
 def make_quote(db: Session, stay: Stay) -> Quote:
     """Prices are always computed here, never taken from the browser."""
     place = find_place(db, stay.place_id)
     if stay.check_in < syria_today():
         raise HTTPException(400, "past_date")
+    refuse_unreasonable_dates(stay.check_in, stay.check_out if stay.kind != "day" else None)
     if stay.guests > place.max_guests:
         raise HTTPException(400, "too_many_guests")
     if stay.kind == "day":
@@ -176,6 +188,7 @@ def with_totals(db: Session, places: list[Place], params: dict) -> list[Place]:
         raise HTTPException(400, "past_date")
     if end <= start:
         raise HTTPException(400, "bad_dates")
+    refuse_unreasonable_dates(start, end)
     guests = number(params, "guests") or 1
     priced = []
     for place in places:

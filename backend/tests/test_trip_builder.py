@@ -1,7 +1,8 @@
 """The trip builder: plain words to ordered legs."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from app.features import trip_builder
 
 EXAMPLE = {
@@ -47,9 +48,9 @@ def test_many_cities_are_fine():
 
 
 def test_past_start_dates_are_dropped():
-    yesterday = str(date.today() - timedelta(days=1))
+    yesterday = str(syria_today() - timedelta(days=1))
     assert trip_builder.clean_trip({**EXAMPLE, "start_date": yesterday})["start_date"] is None
-    soon = str(date.today() + timedelta(days=9))
+    soon = str(syria_today() + timedelta(days=9))
     assert trip_builder.clean_trip({**EXAMPLE, "start_date": soon})["start_date"] == soon
 
 

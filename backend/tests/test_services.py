@@ -1,7 +1,8 @@
 """The services core (registry, generic listings and bookings) and car rental."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from tests.helpers import account, admin, book, live_place, sign_in
 
 CAR = {
@@ -14,7 +15,7 @@ CAR = {
 
 
 def day(n):
-    return str(date.today() + timedelta(days=n))
+    return str(syria_today() + timedelta(days=n))
 
 
 def live_car(client, **changes):

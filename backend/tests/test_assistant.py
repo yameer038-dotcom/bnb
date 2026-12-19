@@ -1,9 +1,10 @@
 import json
-from datetime import date, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 
+from app.clock import syria_today
 from app.features import assistant
 
 
@@ -70,7 +71,7 @@ def test_search_and_show_places(client, scripted):
 
 
 def test_dates_keep_only_bookable_places_with_totals(client, scripted):
-    start = date.today() + timedelta(days=20)
+    start = syria_today() + timedelta(days=20)
     search = tool("search_stays", city="damascus", type=None, guests=2, max_price_usd=None, min_bedrooms=None, amenities=[],
                   families_only=False, power_all_day=False, day_use=False, kind="night",
                   check_in=str(start), check_out=str(start + timedelta(days=2)))
@@ -81,7 +82,7 @@ def test_dates_keep_only_bookable_places_with_totals(client, scripted):
 
 
 def test_propose_booking_returns_a_checked_draft(client, scripted):
-    start = date.today() + timedelta(days=30)
+    start = syria_today() + timedelta(days=30)
     args = dict(place_id="courtyard-house", check_in=str(start), check_out=str(start + timedelta(days=3)), guests=2, kind="night")
     scripted(reply(tool("propose_booking", **args), stop="tool_use"), reply(text("Press Review and book.")))
     body = ask(client, "book the courtyard house")
@@ -89,7 +90,7 @@ def test_propose_booking_returns_a_checked_draft(client, scripted):
 
 
 def test_impossible_booking_is_not_proposed(client, scripted):
-    start = date.today() + timedelta(days=30)
+    start = syria_today() + timedelta(days=30)
     args = dict(place_id="courtyard-house", check_in=str(start), check_out=str(start + timedelta(days=3)), guests=40, kind="night")
     sent = scripted(reply(tool("propose_booking", **args), stop="tool_use"), reply(text("Too many guests.")))
     body = ask(client, "book it for 40")
@@ -204,7 +205,7 @@ def test_gemini_searches_shows_places_and_keeps_signatures(client, gemini_script
 
 
 def test_gemini_booking_draft_is_checked(client, gemini_scripted):
-    start = date.today() + timedelta(days=30)
+    start = syria_today() + timedelta(days=30)
     args = dict(place_id="courtyard-house", check_in=str(start), check_out=str(start + timedelta(days=3)), guests=2, kind="night")
     gemini_scripted(gemini_reply(g_call("propose_booking", **args)), gemini_reply(g_text("Press Review and book.")))
     body = ask(client, "book the courtyard house")

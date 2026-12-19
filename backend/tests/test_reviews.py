@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from app.db import SessionLocal
 from app.models import BookingRecord
 from tests.helpers import account, book, live_place, sign_in
@@ -11,7 +12,7 @@ def move_to_past(reference, days_ago=1):
     """Make a booking's check-out lie in the past (or today with days_ago=0)."""
     with SessionLocal() as db:
         booking = db.get(BookingRecord, reference)
-        booking.check_out = date.today() - timedelta(days=days_ago)
+        booking.check_out = syria_today() - timedelta(days=days_ago)
         booking.check_in = booking.check_out - timedelta(days=2)
         db.commit()
 

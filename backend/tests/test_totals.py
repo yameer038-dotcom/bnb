@@ -1,11 +1,12 @@
 from datetime import date, timedelta
 
+from app.clock import syria_today
 from app.db import SessionLocal
 from app.models import BookingRecord, Place
 
 
 def stay(days_ahead=30, nights=3):
-    start = date.today() + timedelta(days=days_ahead)
+    start = syria_today() + timedelta(days=days_ahead)
     return {"check_in": str(start), "check_out": str(start + timedelta(days=nights))}
 
 

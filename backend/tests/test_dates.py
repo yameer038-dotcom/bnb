@@ -1,10 +1,11 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from tests.helpers import account, book, live_place, sign_in
 
 
 def quote(client, place_id, start_in_days, nights):
-    start = date.today() + timedelta(days=start_in_days)
+    start = syria_today() + timedelta(days=start_in_days)
     body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=nights)), "guests": 2}
     return client.post("/api/quotes", json=body)
 

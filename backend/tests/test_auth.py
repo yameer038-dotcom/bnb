@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from app.db import SessionLocal
 from app.models import AuthSession, BookingRecord, User
 
@@ -71,7 +72,7 @@ def test_expired_session_is_rejected(client):
 
 
 def test_booking_remembers_the_signed_in_guest(client):
-    start = date.today() + timedelta(days=7)
+    start = syria_today() + timedelta(days=7)
     body = {"place_id": "courtyard-house", "check_in": str(start), "check_out": str(start + timedelta(days=2)),
             "guests": 2, "pay_method": "card"}
     anonymous = client.post("/api/bookings", json=body).json()["reference"]

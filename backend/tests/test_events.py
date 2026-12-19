@@ -1,7 +1,8 @@
 """Events: dates or every week, tickets, seats per date."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.clock import syria_today
 from tests.helpers import account, sign_in
 from tests.test_more_services import host_id, listing
 
@@ -10,7 +11,7 @@ EVENT = {"category": "music", "time": "20:00", "hours": 3, "dates": [], "weekday
 
 
 def next_friday(after=1):
-    day = date.today() + timedelta(days=after)
+    day = syria_today() + timedelta(days=after)
     while day.weekday() != 4:
         day += timedelta(days=1)
     return day
@@ -19,7 +20,7 @@ def next_friday(after=1):
 def test_example_events_have_upcoming_dates(client):
     events = client.get("/api/events").json()
     assert len(events) >= 10
-    assert all(e["upcoming"] and e["upcoming"][0]["date"] >= str(date.today()) for e in events)
+    assert all(e["upcoming"] and e["upcoming"][0]["date"] >= str(syria_today()) for e in events)
     firsts = [e["upcoming"][0]["date"] for e in events]
     assert firsts == sorted(firsts)  # soonest first
     assert all(set(e["title"]) == {"en", "ar", "fr", "de"} for e in events)
@@ -62,7 +63,7 @@ def test_ticket_errors(client):
     assert client.post("/api/events/quote", json={**base, "date": str(friday + timedelta(days=1))}).json()["detail"] == "not_on_that_day"
     assert client.post("/api/events/quote", json={**base, "tickets": {"child": 1}}).json()["detail"] == "no_such_ticket"
     assert client.post("/api/events/quote", json={**base, "tickets": {"standard": 0}}).status_code == 422
-    assert client.post("/api/events/quote", json={**base, "date": str(date.today() - timedelta(days=7))}).json()["detail"] == "past_date"
+    assert client.post("/api/events/quote", json={**base, "date": str(syria_today() - timedelta(days=7))}).json()["detail"] == "past_date"
 
 
 def test_an_event_needs_dates_and_a_standard_ticket(client):

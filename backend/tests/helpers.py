@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import timedelta
+from app.clock import syria_today
 
 
 def account(client, email, role="host", verified=True):
@@ -55,7 +56,7 @@ def live_place(client, price=50):
 
 
 def book(client, place_id, start_in_days=7, nights=2):
-    start = date.today() + timedelta(days=start_in_days)
+    start = syria_today() + timedelta(days=start_in_days)
     body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=nights)),
             "guests": 2, "pay_method": "card"}
     return client.post("/api/bookings", json=body)
@@ -73,7 +74,7 @@ def admin(client, email="admin@example.com"):
 
 
 def wallet_book(client, place_id, start_in_days=7, nights=2, number="12345"):
-    start = date.today() + timedelta(days=start_in_days)
+    start = syria_today() + timedelta(days=start_in_days)
     body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=nights)),
             "guests": 2, "pay_method": "shamcash", "transaction_number": number}
     return client.post("/api/bookings", json=body)

@@ -1,8 +1,9 @@
 """Transport, tourist guides and the trip planner."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
-from tests.helpers import account, live_place, sign_in
+from app.clock import syria_today
+from tests.helpers import account, sign_in
 
 DRIVER = {"vehicle": "sedan", "make_model": "Kia Rio", "seats": 4, "languages": ["ar", "en"],
           "airport_prices": {"damascus": 25}, "city_prices": {"homs": 60}, "in_city_price": 6}
@@ -11,7 +12,7 @@ GUIDE = {"languages": ["ar", "en"], "specialties": ["old_cities"], "cities": ["p
 
 
 def day(n):
-    return str(date.today() + timedelta(days=n))
+    return str(syria_today() + timedelta(days=n))
 
 
 def listing(service, attributes, city="damascus", price=None, owner=None):
