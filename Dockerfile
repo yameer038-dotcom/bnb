@@ -16,6 +16,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000 \
     API_DOCS=off \
     DATABASE_URL=sqlite:////data/bnb.db \
+    UPLOADS_DIR=/data/uploads \
+    PRIVATE_DIR=/data/private \
     FRONTEND_DIST=/app/frontend/dist
 
 WORKDIR /app/backend
@@ -27,11 +29,12 @@ COPY --from=frontend /src/frontend/dist /app/frontend/dist
 
 # A non-root user that owns only the data folder.
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /data \
-    && chown app:app /data
+    && mkdir -p /data/uploads /data/private \
+    && chown -R app:app /data
 USER app
 
-# The SQLite file lives here: mount a persistent volume or disk on /data.
+# The database, the place photos (/data/uploads) and the ID photos (/data/private) live here:
+# mount a persistent volume or disk on /data. Back up /data/private separately and keep it private.
 VOLUME ["/data"]
 EXPOSE 8000
 

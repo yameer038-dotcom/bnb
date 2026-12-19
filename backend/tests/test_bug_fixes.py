@@ -592,3 +592,39 @@ def test_the_trip_reader_is_limited_per_visitor_and_for_everybody(client, monkey
         visitor = TestClient(app, client=(f"192.0.2.{n + 1}", 4000))
         codes.append(visitor.post("/api/trip-builder/parse", json={"message": "three nights in Hama"}).status_code)
     assert codes == [422, 422, 422, 503, 503]
+
+
+def _run(code, tmp_path, **env):
+    import os
+    import subprocess
+    import sys
+
+    full = {**os.environ, "DATABASE_URL": f"sqlite:///{(tmp_path / 'x.db').as_posix()}", "UPLOADS_DIR": str(tmp_path / "up"),
+            "PRIVATE_DIR": str(tmp_path / "pr"), "BNB_SKIP_DOTENV": "1", **env}
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=full, cwd=os.getcwd(), timeout=90)
+
+
+def test_a_live_server_starts_empty_and_a_development_one_has_the_examples(tmp_path):  # OPS-02
+    count = ("from app.db import init_db, SessionLocal; from app.models import Place; from app.features.services.models import ServiceListing; "
+             "init_db(); db = SessionLocal(); print(db.query(Place).count(), db.query(ServiceListing).count())")
+    live_folder = tmp_path / "live"
+    live_folder.mkdir()
+    live = _run(count, live_folder, APP_ENV="production", SECURE_COOKIES="1")
+    assert live.stdout.split() == ["0", "0"], live.stderr[-400:]
+    dev_folder = tmp_path / "dev"
+    dev_folder.mkdir()
+    dev = _run(count, dev_folder)
+    places, listings = (int(n) for n in dev.stdout.split())
+    assert places > 0 and listings > 0, dev.stderr[-400:]
+
+
+def test_scripts_that_make_demo_accounts_and_data_refuse_to_run_on_a_live_server(tmp_path):  # OPS-02
+    for module, args in (("app.demo_accounts", ""), ("app.load_demo_places", ""), ("app.load_demo_cars", ""), ("app.load_demo_services", "")):
+        out = _run(f"import sys; sys.argv = ['x'{args}]; import runpy; runpy.run_module('{module}', run_name='__main__')", tmp_path,
+                   APP_ENV="production", SECURE_COOKIES="1")
+        assert out.returncode != 0 and "APP_ENV=production" in (out.stderr + out.stdout), module
+    from pathlib import Path
+
+    ignore = (Path(__file__).resolve().parents[2] / ".dockerignore").read_text(encoding="utf-8")  # PRIV-04
+    for pattern in ("**/private", "**/*.db-*", "**/.env"):
+        assert pattern in ignore.splitlines()

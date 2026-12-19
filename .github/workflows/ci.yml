@@ -34,6 +34,25 @@ jobs:
       - name: Run tests
         run: pytest
 
+  docker:
+    name: Docker image starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t bnb-ci .
+      - name: No ID photos or database in the image
+        run: |
+          docker run --rm --entrypoint sh bnb-ci -c 'test -z "$(ls -A /app/backend/private 2>/dev/null)" && ! ls /app/backend/*.db 2>/dev/null'
+      - name: Start it with an empty volume and ask for the home page data
+        run: |
+          docker volume create bnb-ci-data
+          docker run -d --name bnb-ci -p 8000:8000 -e APP_ENV=production -e SECURE_COOKIES=1 -v bnb-ci-data:/data bnb-ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/api/health && break; sleep 2; done
+          curl -fs http://localhost:8000/api/health
+          docker exec bnb-ci sh -c 'test -d /data/uploads -a -w /data/uploads -a -w /data/private'
+          docker logs bnb-ci
+
   frontend:
     name: Frontend tests and build
     runs-on: ubuntu-latest

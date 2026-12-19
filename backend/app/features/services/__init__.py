@@ -44,8 +44,11 @@ router.include_router(trips.router)
 def _example_cars(table, connection, **_):
     """A new database (no places yet) starts with the example cars, drivers and guides, like the example places."""
     from ...models import Place
+    from ...settings import production
     from .demo_services import make_demo_services
 
+    if production():
+        return  # the live site starts empty (OPS-02)
     if inspect(connection).has_table("places") and connection.scalar(select(func.count()).select_from(Place)):
         return
     connection.execute(table.insert(), make_demo_services())

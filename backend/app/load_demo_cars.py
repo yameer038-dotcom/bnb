@@ -9,10 +9,13 @@ Uses the database from DATABASE_URL (backend/bnb.db by default). A new database 
 import sys
 
 from .db import SessionLocal, init_db
+from .settings import refuse_in_production
 from .features.services.demo_cars import add_demo_cars, remove_demo_cars
 
 
 def main(argv: list[str]) -> None:
+    if "--remove" not in argv:
+        refuse_in_production("add example cars")
     init_db()
     with SessionLocal() as db:
         if "--remove" in argv:

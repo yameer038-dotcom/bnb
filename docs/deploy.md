@@ -35,6 +35,11 @@ cd ../backend && uvicorn app.main:app --port 8000
 | `DATABASE_URL` | `sqlite:////data/bnb.db` | Where the database is. Four slashes mean the absolute path `/data/bnb.db`. Outside the image the default is `backend/bnb.db`. |
 | `FRONTEND_DIST` | `/app/frontend/dist` | Folder of the built frontend. Outside the image the default is `../frontend/dist`, taken from `backend/`. If the folder has no `index.html`, only the API is served. |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated list of other sites allowed to call the API from a browser. With one container the page and the API share an address, so this is only needed for a separately hosted frontend or for local development. |
+| `UPLOADS_DIR` | `/data/uploads` | Place photos. Inside the volume, so a redeploy keeps them. |
+| `PRIVATE_DIR` | `/data/private` | ID photos and proof papers. Inside the volume. **Private:** never serve it, never copy it into an image (`.dockerignore` excludes `**/private`), back it up separately and encrypted. |
+| `APP_ENV` | not set | Set to `production` on the live site. The database then starts empty (no example places, cars, drivers, guides or events), the demo-account and example-data scripts refuse to run, and the app refuses to start unless `SECURE_COOKIES=1`. |
+| `API_DOCS` | `off` | `/docs` and `/openapi.json` are hidden. Set to `on` to show them. |
+| `GEMINI_API_KEY` | not set | The AI key for the assistant and smart search. Set it in the host's secret settings, never in a file in the repository. Without it the free rules answer. |
 | `SECURE_COOKIES` | not set | Set to `1` when the site is served over HTTPS, so login cookies are only sent over HTTPS. This setting comes with the accounts work on another branch; it has no effect until that is merged. |
 
 ## SQLite needs a persistent disk
@@ -42,7 +47,7 @@ cd ../backend && uvicorn app.main:app --port 8000
 The database is a single file. Container file systems are wiped on every redeploy or
 restart, so the host **must** mount a persistent volume or disk on `/data`, and the app must
 run as a **single instance** (SQLite cannot be shared between several machines). Take regular
-backups of `/data/bnb.db`.
+backups of `/data/bnb.db` and `/data/uploads`, and a separate, encrypted backup of `/data/private`.
 
 The image runs as user `app` (uid 10001), which owns `/data`. Some hosts mount their volume
 owned by root, which would hide that ownership and make the database read-only for the app.

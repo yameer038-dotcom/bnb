@@ -15,6 +15,7 @@ For trying the app on your own computer only.
 
 from .auth import hash_password
 from .db import SessionLocal, init_db
+from .settings import refuse_in_production
 from .models import Place, User
 
 PASSWORD = "demo12345"
@@ -211,6 +212,7 @@ def add_verification(db, users) -> None:
 
 
 def main() -> None:
+    refuse_in_production("create demo accounts with a published password")
     init_db()
     with SessionLocal() as db:
         users = {}

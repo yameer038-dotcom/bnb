@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .db import SessionLocal, init_db
+from .settings import refuse_in_production
 from .demo_places import make_demo_places
 from .models import BookingRecord, Place
 
@@ -48,6 +49,8 @@ def remove_demo_places(db: Session) -> tuple[int, int]:
 
 
 def main(argv: list[str]) -> None:
+    if "--remove" not in argv:
+        refuse_in_production("add example places")
     init_db()
     with SessionLocal() as db:
         if "--remove" in argv:

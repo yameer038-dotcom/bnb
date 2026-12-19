@@ -21,4 +21,16 @@ def load_env_file(path: Path = ENV_FILE) -> None:
         os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
 
 
+
+def production() -> bool:
+    """APP_ENV=production on the live site: no example data, no demo accounts, secure cookies required."""
+    return os.environ.get("APP_ENV", "").lower() == "production"
+
+
+def refuse_in_production(what: str) -> None:
+    """For scripts that make example data or accounts with a published password (OPS-02)."""
+    if production():
+        raise SystemExit(f"Refusing to {what}: APP_ENV=production. This script is for development and the demo only.")
+
+
 load_env_file()

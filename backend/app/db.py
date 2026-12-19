@@ -52,8 +52,9 @@ def init_db() -> None:
     Base.metadata.create_all(engine)
     add_missing_columns()
     from .demo_backfill import fill_details
+    from .settings import production
     with SessionLocal() as db:
-        if db.query(Place).first() is None:
+        if db.query(Place).first() is None and not production():
             db.add_all(
                 Place(position=i, status="live", amenities=["solar", "wifi", "hot_water", "ac"], **place)
                 for i, place in enumerate(PLACES)

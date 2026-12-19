@@ -9,5 +9,11 @@
 **/*.db
 **/dist
 **/uploads
+**/private
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+**/.env.*
+**/dist-demo
 **/.env
 **/.pytest_cache
