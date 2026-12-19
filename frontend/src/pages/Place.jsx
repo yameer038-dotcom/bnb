@@ -48,7 +48,7 @@ export default function Place({ place, meta }) {
 
       <div className="gallery-wrap">
         <div className={`gallery-grid count-${extra.length}`}>
-          <Cover place={place} />
+          <Cover place={place} full />
           {extra.map((url, i) => <img key={url} src={url} alt={`${t.photoOf} ${i + 2}`} loading="lazy" />)}
         </div>
         <SaveButton placeId={place.id} name={tr(place.name)} />

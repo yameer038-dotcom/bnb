@@ -1,11 +1,20 @@
 import os
 from pathlib import Path
 
+from io import BytesIO
+
+from PIL import ExifTags, Image
+
 from tests.helpers import account, live_place
 
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
-WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 100
+
+def make(fmt, size=(64, 48), **save):
+    out = BytesIO()
+    Image.new("RGB", size, "green").save(out, fmt, **save)
+    return out.getvalue()
+
+
+JPEG, PNG, WEBP = make("JPEG"), make("PNG"), make("WEBP")
 UPLOADS = Path(os.environ["UPLOADS_DIR"])
 
 
@@ -19,11 +28,14 @@ def test_upload_and_serve_photos(client):
     for data in (JPEG, PNG, WEBP):
         assert upload(client, place_id, data).status_code == 201
     photos = client.get(f"/api/places/{place_id}").json()["photos"]
-    assert len(photos) == 3 and [p.rsplit(".", 1)[1] for p in photos] == ["jpg", "png", "webp"]
+    assert len(photos) == 3 and all(p.endswith(".webp") for p in photos)  # every upload is saved again as WebP
     assert all(p.startswith("/uploads/") for p in photos)
     served = client.get(photos[1])
-    assert served.status_code == 200 and served.content == PNG
-    assert served.headers["content-type"] == "image/png"
+    assert served.status_code == 200 and served.headers["content-type"] == "image/webp"
+    assert Image.open(BytesIO(served.content)).format == "WEBP"
+    assert "immutable" in served.headers["cache-control"]
+    small = client.get(photos[1].replace(".webp", "-sm.webp"))  # the list-size copy
+    assert small.status_code == 200
 
 
 def test_type_is_checked_by_content_not_by_header(client):
@@ -85,3 +97,44 @@ def test_deleting_a_place_deletes_its_photos(client):
 
 def test_examples_have_no_photos(client):
     assert client.get("/api/places/courtyard-house").json()["photos"] == []
+
+
+def test_hidden_location_data_is_removed_and_big_photos_are_made_smaller():  # PRIV-05, PERF-06
+    exif = Image.Exif()
+    gps = exif.get_ifd(ExifTags.IFD.GPSInfo)
+    gps[ExifTags.GPS.GPSLatitudeRef] = "N"
+    gps[ExifTags.GPS.GPSLatitude] = (33.0, 30.0, 0.0)
+    exif[ExifTags.Base.Make] = "SomePhone"
+    original = make("JPEG", size=(3000, 2000), exif=exif)
+    assert Image.open(BytesIO(original)).getexif().get_ifd(ExifTags.IFD.GPSInfo)  # the test photo does carry a position
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as client:
+        account(client, "host@example.com")
+        place_id = live_place(client)
+        assert upload(client, place_id, original).status_code == 201
+        [url] = client.get(f"/api/places/{place_id}").json()["photos"]
+        big = Image.open(BytesIO(client.get(url).content))
+        small = Image.open(BytesIO(client.get(url.replace(".webp", "-sm.webp")).content))
+    assert not big.getexif() and not small.getexif()
+    assert max(big.size) == 1600 and max(small.size) == 400
+
+
+def test_a_file_that_only_starts_like_an_image_is_refused(client):
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    fake = upload(client, place_id, b"\xff\xd8\xff\xe0" + b"\x00" * 100)
+    assert (fake.status_code, fake.json()["detail"]) == (415, "bad_photo")
+
+
+def test_a_photo_that_is_turned_by_its_orientation_is_stored_upright(client):
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6  # the phone was held sideways
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    assert upload(client, place_id, make("JPEG", size=(64, 48), exif=exif)).status_code == 201
+    [url] = client.get(f"/api/places/{place_id}").json()["photos"]
+    assert Image.open(BytesIO(client.get(url).content)).size == (48, 64)

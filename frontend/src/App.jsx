@@ -5,6 +5,7 @@ import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Assistant, { resetAssistant } from './pages/Assistant.jsx'
+import { clearPrivateData } from './privacy.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { DEMO } from './demo.js'
 import Place from './pages/Place.jsx'
@@ -153,6 +154,7 @@ export default function App() {
       return
     }
     resetAssistant()
+    clearPrivateData()
     setUser(null)
     window.location.hash = '#/'
   }

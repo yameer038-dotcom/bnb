@@ -40,7 +40,7 @@ export default function HostReview({ placeId }) {
       <span className="muted">{t.stepReview}</span>
       <h1>{t.reviewTitle}</h1>
       <div className="card boxed">
-        <Cover place={place} area={false} />
+        <Cover place={place} area={false} full />
         <span className="between">
           <strong>{tr(place.name) || t.untitled}</strong>
           {place.price && <span><strong>{money(place.price)}</strong> <span className="muted">{t.night}</span></span>}

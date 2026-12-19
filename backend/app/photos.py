@@ -1,6 +1,14 @@
-"""Photos of places, uploaded by their hosts."""
+"""Photos of places, uploaded by their hosts.
+
+Every upload is opened and saved again as WebP instead of being stored as sent. That removes the hidden
+data phones put in photos (the exact GPS position, the time, the phone model: PRIV-05), turns the
+picture upright, and makes two sizes: 1600 px for the page of a place and 400 px for lists (PERF-06).
+"""
 
 import secrets
+from io import BytesIO
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -10,10 +18,12 @@ from .db import get_db
 from .host import own_place
 from .models import User
 from .schemas import PlaceOut
-from .storage import remove_files, uploads_dir
+from .storage import remove_files, thumb_name, uploads_dir
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PHOTOS = 10
+FULL_SIDE = 1600
+SMALL_SIDE = 400
 
 router = APIRouter(prefix="/api/host/places/{place_id}/photos")
 
@@ -27,6 +37,31 @@ def sniff(data: bytes) -> str | None:
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "webp"
     return None
+
+
+def clean_copies(data: bytes) -> tuple[bytes, bytes]:
+    """(full size, small size) as WebP, with no metadata. 415 bad_photo when the bytes are not a real image."""
+    try:
+        with Image.open(BytesIO(data)) as opened:
+            opened.load()
+            image = ImageOps.exif_transpose(opened)
+            if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+                rgba = image.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, "white")
+                flat.paste(rgba, mask=rgba.getchannel("A"))
+                image = flat
+            else:
+                image = image.convert("RGB")
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(415, "bad_photo")
+    copies = []
+    for side in (FULL_SIDE, SMALL_SIDE):
+        copy = image.copy()
+        copy.thumbnail((side, side))
+        out = BytesIO()
+        copy.save(out, "WEBP", quality=82)  # nothing but pixels is written
+        copies.append(out.getvalue())
+    return copies[0], copies[1]
 
 
 async def _read_limited(request: Request) -> bytes:
@@ -47,8 +82,10 @@ async def add_photo(place_id: str, request: Request, db: Session = Depends(get_d
     extension = sniff(data)
     if extension is None:
         raise HTTPException(415, "bad_photo")
-    name = f"{secrets.token_hex(16)}.{extension}"
-    (uploads_dir() / name).write_bytes(data)
+    full, small = clean_copies(data)
+    name = f"{secrets.token_hex(16)}.webp"
+    (uploads_dir() / name).write_bytes(full)
+    (uploads_dir() / thumb_name(name)).write_bytes(small)
     place.photos = [*place.photos, name]
     db.commit()
     return place

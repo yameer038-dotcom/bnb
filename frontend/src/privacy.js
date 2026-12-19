@@ -1,0 +1,15 @@
+// What the browser keeps about other people (PRIV-02): relatives the user books for, and the trip being
+// planned. It is removed when the user signs out, so the next person on a shared phone or an internet
+// café computer does not see it. Language, currency and the data saver are not personal and stay.
+
+export const PRIVATE_LOCAL_KEYS = ['family-people', 'journey']
+export const PRIVATE_SESSION_KEYS = ['assistant-ask']
+
+export function clearPrivateData(local = globalThis.localStorage, session = globalThis.sessionStorage) {
+  for (const key of PRIVATE_LOCAL_KEYS) {
+    try { local?.removeItem(key) } catch { /* storage is blocked: nothing was kept */ }
+  }
+  for (const key of PRIVATE_SESSION_KEYS) {
+    try { session?.removeItem(key) } catch { /* storage is blocked: nothing was kept */ }
+  }
+}
