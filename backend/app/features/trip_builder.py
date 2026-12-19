@@ -18,6 +18,7 @@ from datetime import date
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ..clock import syria_today
 from ..data import CITIES, TYPES
 
 log = logging.getLogger(__name__)
@@ -115,7 +116,7 @@ def clean_legs(legs: list[dict]) -> list[dict]:
 def clean_trip(data: dict) -> dict:
     start = data.get("start_date")
     try:
-        start = date.fromisoformat(start).isoformat() if start and date.fromisoformat(start) >= date.today() else None
+        start = date.fromisoformat(start).isoformat() if start and date.fromisoformat(start) >= syria_today() else None
     except ValueError:
         start = None
     travellers = data.get("travellers")
@@ -127,7 +128,7 @@ def ask_model(text: str) -> dict:
     """Tests replace this."""
     from ..ai_json import ask_json
 
-    today = date.today()
+    today = syria_today()
     return ask_json(RULES, f"[Today is {today.isoformat()} ({today.strftime('%A')})]\n{text}", TRIP_SCHEMA)
 
 

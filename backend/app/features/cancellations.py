@@ -11,6 +11,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from ..clock import syria_today
 from ..auth import require_host, require_user
 from ..db import get_db
 from ..models import BookingRecord, Place, User
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/api")
 
 
 def guest_fee_refundable(check_in: date, today: date | None = None) -> bool:
-    return (check_in - (today or date.today())).days > FREE_DAYS
+    return (check_in - (today or syria_today())).days > FREE_DAYS
 
 
 def _booking(db: Session, reference: str) -> tuple[BookingRecord, Place]:
@@ -33,7 +34,7 @@ def _booking(db: Session, reference: str) -> tuple[BookingRecord, Place]:
 
 
 def _cancel(db: Session, booking: BookingRecord, place: Place, by: str, refundable: bool) -> RequestOut:
-    if booking.check_in < date.today():
+    if booking.check_in < syria_today():
         raise HTTPException(409, "too_late")
     booking.status = "cancelled"
     booking.cancelled_by = by

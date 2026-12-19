@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...auth import optional_user
 from ...db import get_db
 from ...models import User
@@ -133,8 +134,8 @@ class EventOut(BaseModel):
 def event_out(db: Session, event: ServiceListing, start: date | None = None, end: date | None = None, limit: int = 8) -> EventOut:
     owner = db.get(User, event.owner_id) if event.owner_id else None
     a = EventAttributes.model_validate(event.attributes)
-    start = max(start or date.today(), date.today())
-    end = min(end or date.today() + timedelta(days=AHEAD), date.today() + timedelta(days=AHEAD * 3))
+    start = max(start or syria_today(), syria_today())
+    end = min(end or syria_today() + timedelta(days=AHEAD), syria_today() + timedelta(days=AHEAD * 3))
     days = occurrences(event.attributes, start, end)[:limit]
     taken = seats_taken(db, event.id, days)
     return EventOut(
@@ -217,9 +218,9 @@ class TicketBooking(TicketQuote):
 def make_ticket_quote(db: Session, order: Tickets) -> TicketQuote:
     event = find_event(db, order.event_id)
     a = event.attributes
-    if order.date < date.today():
+    if order.date < syria_today():
         raise HTTPException(400, "past_date")
-    if order.date not in occurrences(a, order.date, order.date) or order.date > date.today() + timedelta(days=AHEAD * 3):
+    if order.date not in occurrences(a, order.date, order.date) or order.date > syria_today() + timedelta(days=AHEAD * 3):
         raise HTTPException(400, "not_on_that_day")
     lines = []
     for kind, count in order.tickets.items():

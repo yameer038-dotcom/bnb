@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .clock import syria_today
 from .availability import is_taken
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
@@ -60,7 +61,7 @@ def find_place(db: Session, place_id: str) -> Place:
 def make_quote(db: Session, stay: Stay) -> Quote:
     """Prices are always computed here, never taken from the browser."""
     place = find_place(db, stay.place_id)
-    if stay.check_in < date.today():
+    if stay.check_in < syria_today():
         raise HTTPException(400, "past_date")
     if stay.guests > place.max_guests:
         raise HTTPException(400, "too_many_guests")
@@ -121,7 +122,7 @@ def with_totals(db: Session, places: list[Place], params: dict) -> list[Place]:
         start, end = date.fromisoformat(check_in), date.fromisoformat(check_out)
     except ValueError:
         raise HTTPException(400, "bad_dates")
-    if start < date.today():
+    if start < syria_today():
         raise HTTPException(400, "past_date")
     if end <= start:
         raise HTTPException(400, "bad_dates")

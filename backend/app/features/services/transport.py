@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...auth import optional_user
 from ...data import CITIES
 from ...db import get_db
@@ -165,9 +166,9 @@ class RideBooking(RideQuote):
 
 def make_ride_quote(db: Session, ride: Ride) -> RideQuote:
     driver = find_driver(db, ride.driver_id)
-    if ride.date < date.today():
+    if ride.date < syria_today():
         raise HTTPException(400, "past_date")
-    if ride.date > date.today() + timedelta(days=365):
+    if ride.date > syria_today() + timedelta(days=365):
         raise HTTPException(400, "too_far")
     if ride.passengers > driver.attributes["seats"]:
         raise HTTPException(400, "too_many_passengers")

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...db import get_db
 from ...models import Place
 from ...schemas import City, PlaceOut
@@ -29,7 +30,7 @@ def plan_trip(db: Session, city: str, start: date, end: date, guests: int = 2, c
               guide: str = "", language: str = "") -> dict:
     from ...main import with_totals
 
-    if start < date.today():
+    if start < syria_today():
         raise HTTPException(400, "past_date")
     if end <= start or (end - start).days > 30:
         raise HTTPException(400, "bad_dates")

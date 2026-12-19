@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import DateTime, ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..clock import syria_today
 from ..auth import optional_user, require_user
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
@@ -24,7 +25,7 @@ def _now() -> datetime:
 
 
 def today() -> date:
-    return date.today()
+    return syria_today()
 
 
 class Review(Base):

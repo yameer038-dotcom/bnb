@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
@@ -174,7 +175,7 @@ def decline(reference: str, db: Session = Depends(get_db), host: User = Depends(
 
 
 def _cancel(db: Session, booking: ServiceBooking, listing: ServiceListing, by: str, refundable: bool) -> ServiceRequestOut:
-    if booking.start_date < date.today():
+    if booking.start_date < syria_today():
         raise HTTPException(409, "too_late")
     booking.status, booking.cancelled_by = "cancelled", by
     booking.cancelled_at, booking.fee_refundable = datetime.now(timezone.utc), refundable

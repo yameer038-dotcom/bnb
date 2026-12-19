@@ -24,6 +24,7 @@ from sqlalchemy import JSON, DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .. import gemini
+from ..clock import syria_today
 from ..ai_search import has_credentials, understand
 from ..auth import optional_user
 from ..data import AMENITIES, CITIES, TYPES
@@ -602,7 +603,7 @@ _day, _calls = "", 0
 def _allowed_today() -> bool:
     global _day, _calls
     limit = int(os.environ.get("ASSISTANT_DAILY_LIMIT", "2000"))
-    today = date.today().isoformat()
+    today = syria_today().isoformat()
     with _lock:
         if _day != today:
             _day, _calls = today, 0
@@ -732,7 +733,7 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
 
 
 def _intro(message: str, lang: str) -> str:
-    today = date.today()
+    today = syria_today()
     return f"[Today is {today.isoformat()} ({today.strftime('%A')}). Site language: {lang}]\n{message}"
 
 

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...auth import optional_user
 from ...db import get_db
 from ...models import User
@@ -149,9 +150,9 @@ class TourBooking(TourQuote):
 
 def make_tour_quote(db: Session, tour: Tour) -> TourQuote:
     guide = find_guide(db, tour.guide_id)
-    if tour.date < date.today():
+    if tour.date < syria_today():
         raise HTTPException(400, "past_date")
-    if tour.date > date.today() + timedelta(days=365):
+    if tour.date > syria_today() + timedelta(days=365):
         raise HTTPException(400, "too_far")
     city = tour.city or guide.city
     if city not in guide_cities(guide):

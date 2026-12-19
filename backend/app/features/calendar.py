@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Date, ForeignKey, String, delete, event, exists, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..clock import syria_today
 from ..auth import require_host
 from ..db import Base, get_db
 from ..host import own_place
@@ -117,7 +118,7 @@ class Calendar(BaseModel):
 
 def _month(value: str | None) -> date:
     if not value:
-        return date.today().replace(day=1)
+        return syria_today().replace(day=1)
     try:
         year, month = (int(part) for part in value.split("-"))
         return date(year, month, 1)
@@ -147,7 +148,7 @@ def calendar(place_id: str, month: str | None = None, db: Session = Depends(get_
         )
     ).all()
     prices = {n.date: n for n in nightly_prices(db, place, first, after)} if place.price else {}
-    today = date.today()
+    today = syria_today()
     result = []
     for day in days(first, after):
         covering = [b for b in bookings if b.check_in <= day < b.check_out]
@@ -176,7 +177,7 @@ def calendar(place_id: str, month: str | None = None, db: Session = Depends(get_
 @router.post("/{place_id}/block", status_code=204)
 def block(place_id: str, body: Dates, db: Session = Depends(get_db), host: User = Depends(require_host)):
     place = own_place(place_id, db, host)
-    if min(body.dates) < date.today():
+    if min(body.dates) < syria_today():
         raise HTTPException(400, "past_date")
     for day in set(body.dates):
         if db.get(BlockedDate, (place.id, day)) is None:
@@ -201,7 +202,7 @@ def add_season(place_id: str, body: SeasonIn, db: Session = Depends(get_db), hos
     place = own_place(place_id, db, host)
     if body.end < body.start:
         raise HTTPException(400, "bad_dates")
-    if body.end < date.today():
+    if body.end < syria_today():
         raise HTTPException(400, "past_date")
     overlap = select(exists().where(SeasonPrice.place_id == place.id, SeasonPrice.start <= body.end, SeasonPrice.end >= body.start))
     if db.scalar(overlap):

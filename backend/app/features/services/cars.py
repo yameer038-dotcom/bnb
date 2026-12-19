@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ...clock import syria_today
 from ...auth import optional_user, require_host, require_user
 from ...db import get_db
 from ...locations import approx_location
@@ -127,7 +128,7 @@ def find_car(db: Session, car_id: str) -> ServiceListing:
 
 
 def rental_days(start: date, end: date) -> int:
-    if start < date.today():
+    if start < syria_today():
         raise HTTPException(400, "past_date")
     if end <= start:
         raise HTTPException(400, "bad_dates")
@@ -243,7 +244,7 @@ def my_stays(start: date | None = None, end: date | None = None, db: Session = D
     """The user's upcoming pending or accepted stays (overlapping the rental, with dates): a car can be delivered there."""
     query = (select(BookingRecord, Place).join(Place, BookingRecord.place_id == Place.id)
              .where(BookingRecord.guest_id == user.id, BookingRecord.status.in_(("pending", "accepted")),
-                    BookingRecord.check_out >= date.today())
+                    BookingRecord.check_out >= syria_today())
              .order_by(BookingRecord.check_in))
     if start and end:
         query = query.where(BookingRecord.check_in < end, BookingRecord.check_out > start)
