@@ -71,8 +71,26 @@ def purge_old_chats(db: Session, now: datetime | None = None) -> int:
     return deleted
 
 
+def purge_old_data(db: Session) -> dict:
+    """PRIV-01: what the app promised to forget, forgotten on time and not only when someone opens a screen.
+    ID photos 30 days after the decision, finished sessions, used or expired codes and old login failures."""
+    from .features.trust import LoginFailure, OneTimeCode
+    from .features.verification import purge_old_photos
+    from .models import AuthSession
+
+    purge_old_photos(db)
+    now = AuthSession.now()  # naive UTC, as these tables store it
+    gone = {
+        "sessions": db.query(AuthSession).filter(AuthSession.expires_at <= now).delete(),
+        "codes": db.query(OneTimeCode).filter(OneTimeCode.expires_at <= now - timedelta(days=1)).delete(),
+        "login_failures": db.query(LoginFailure).filter(LoginFailure.at <= now - timedelta(days=1)).delete(),
+    }
+    db.commit()
+    return gone
+
+
 async def run_forever(every_seconds: int = 1800) -> None:
-    """Background loop started with the server (see main.lifespan): closes old requests, deletes old chats."""
+    """Background loop started with the server (see main.lifespan): closes old requests, deletes old chats, ID photos and expired sessions and codes."""
     from .db import SessionLocal
 
     def once() -> None:
@@ -83,6 +101,9 @@ async def run_forever(every_seconds: int = 1800) -> None:
             chats = purge_old_chats(db)
             if chats:
                 log.info("deleted %s old assistant chats", chats)
+            gone = purge_old_data(db)
+            if any(gone.values()):
+                log.info("deleted old data: %s", gone)
 
     while True:
         try:

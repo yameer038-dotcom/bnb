@@ -673,3 +673,37 @@ def test_a_slow_provider_does_not_make_the_guest_wait(client, monkeypatch):  # O
     began = time.monotonic()
     assert book(client, place_id).status_code == 201
     assert time.monotonic() - began < 2
+
+
+def test_the_scheduled_job_deletes_old_id_photos_sessions_and_codes_without_any_screen(client):  # PRIV-01
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.expiry import purge_old_data
+    from app.features.trust import LoginFailure, OneTimeCode
+    from app.features.verification import Verification, private_dir
+    from app.models import AuthSession
+    from tests.test_verification import do_steps, new_host
+
+    new_host(client)
+    do_steps(client)
+    me = client.get("/api/auth/me").json()["id"]
+    naive_now = AuthSession.now()
+    with SessionLocal() as db:
+        row = db.get(Verification, me)
+        names = list(row.files.values())
+        assert all((private_dir() / n).exists() for n in names)
+        row.status, row.decided_at = "verified", datetime.now(timezone.utc) - timedelta(days=31)
+        db.add_all([
+            AuthSession(token_hash="old" * 21 + "x", user_id=me, expires_at=naive_now - timedelta(days=1)),
+            OneTimeCode(purpose="phone", user_id=me, target="+963", code_hash="x", created_at=naive_now - timedelta(days=3),
+                        expires_at=naive_now - timedelta(days=2)),
+            LoginFailure(email="a@b.c", at=naive_now - timedelta(days=2)),
+            LoginFailure(email="a@b.c", at=naive_now),
+        ])
+        db.commit()
+        gone = purge_old_data(db)  # nobody opened the admin queue
+        assert (gone["sessions"], gone["codes"], gone["login_failures"]) == (1, 1, 1)
+        assert db.get(Verification, me).files == {}
+        assert db.query(AuthSession).filter(AuthSession.user_id == me).count() >= 1  # the live session stays
+    assert not any((private_dir() / n).exists() for n in names)
