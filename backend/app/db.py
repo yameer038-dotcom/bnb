@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 _default_file = Path(__file__).resolve().parent.parent / "bnb.db"
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{_default_file.as_posix()}")

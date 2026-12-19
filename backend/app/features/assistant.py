@@ -25,7 +25,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .. import gemini
 from ..clock import syria_today
-from ..ai_search import has_credentials, understand
+from ..ai_search import has_credentials
 from ..auth import optional_user
 from ..data import AMENITIES, CITIES, TYPES
 from ..db import Base, get_db

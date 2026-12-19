@@ -1,6 +1,6 @@
 """Admin dashboard: overview counts, listings (suspend and restore), bookings and wallet payments."""
 
-from datetime import date, datetime
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel

@@ -47,16 +47,16 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | TEST-01 | No tests of screens or journeys | Medium | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-01 | Shared links show no preview | Medium | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-02 | Only stays can be reviewed | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| MON-08 | Two simultaneous accepts could double-book (suspected) | Low | open (suspected) | 2026-12-19 (2) | 2026-12-19 (2) |
-| MON-09 | "Today" is the server's date, not Syria's | Low | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-07 | /docs and /openapi.json are public | Low | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-08 | Listing text reaches the assistant as if instructions (suspected) | Low | open (suspected) | 2026-12-19 (2) | 2026-12-19 (2) |
-| A11Y-01 | Filter panel: no focus trap or focus return (Escape works) | Low | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| UX-04 | Duplicate price rows, lost assistant text, "Is the server running?", admin count misses services | Low | open | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-08 | Two simultaneous accepts could double-book (suspected) | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-09 | "Today" is the server's date, not Syria's | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-07 | /docs and /openapi.json are public | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-08 | Listing text reaches the assistant as if instructions (suspected) | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| A11Y-01 | Filter panel: no focus trap or focus return (Escape works) | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| UX-04 | Duplicate price rows, lost assistant text, "Is the server running?", admin count misses services | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | SEC-03 | ID photos unencrypted at rest | Low | open (suspected) | 2026-12-19 | 2026-12-19 (2) |
-| PERF-03 | Extra queries per host when building lists | Low | open | 2026-12-19 | 2026-12-19 (2) |
-| PERF-04 | 22 list endpoints with no limit | Low | open | 2026-12-19 | 2026-12-19 (2) |
-| DEP-01 | Packages not pinned; no security audit in CI | Low | open | 2026-12-19 | 2026-12-19 (2) |
+| PERF-03 | Extra queries per host when building lists | Low | fixed | 2026-12-19 | 2026-12-19 (2) |
+| PERF-04 | 22 list endpoints with no limit | Low | fixed | 2026-12-19 | 2026-12-19 (2) |
+| DEP-01 | Packages not pinned; no security audit in CI | Low | fixed | 2026-12-19 | 2026-12-19 (2) |
 | CODE-01 | Long files; "for someone else" written four times | Low | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-03 | No calendar (iCal) sync | Low | open | 2026-12-19 | 2026-12-19 (2) |
 
@@ -80,4 +80,16 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 
 ## Fixed
 
-Nothing fixed yet. Closed question: the filter panel does close with Escape (only the focus trap is left, A11Y-01).
+The 2026-12-20 bug hunt (BE1, BE2, FE1, FE2) found 37 bugs; all were fixed in `57f41e3` (see `docs/HANDOFF-2026-12-20.md`). Audit items fixed since:
+
+- **MON-09** `backend/app/clock.py`: `syria_today()` (UTC+3) replaces the server's date everywhere.
+- **MON-08** accepting a request now checks the dates and saves under one lock (`availability.accept_lock`) plus a row lock; test with two simultaneous accepts.
+- **SEC-07** `API_DOCS=off` hides `/docs`, `/redoc`, `/openapi.json`; the Dockerfile sets it.
+- **SEC-08** tool results go to the assistant inside a notice that listing text is data, with texts cut at 600 characters.
+- **A11Y-01** the filter panel keeps Tab inside and returns focus to its button (`frontend/src/focusTrap.js`, tested).
+- **UX-04** duplicate price rows removed, assistant text restored on failure, calmer generic error in four languages, admin "payments to check" counts services.
+- **PERF-03** a host's tick and first name are looked up once per request, not once per place.
+- **PERF-04** every list endpoint is capped at `MAX_ROWS` (500, `backend/app/limits.py`); `/api/places` is left as it is (PERF-02).
+- **DEP-01** direct Python packages pinned to the tested versions; weekly `.github/workflows/audit.yml` (npm blocks on high, pip-audit only warns). Not done: pinning packages that the direct ones pull in.
+
+Closed question: the filter panel does close with Escape.

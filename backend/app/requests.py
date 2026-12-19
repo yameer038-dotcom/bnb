@@ -1,6 +1,6 @@
 """Booking requests: hosts answer them, guests follow them."""
 
-from datetime import datetime, date
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
