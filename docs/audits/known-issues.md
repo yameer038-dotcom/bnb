@@ -80,7 +80,7 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 
 ## Fixed
 
-The 2026-12-20 bug hunt (BE1, BE2, FE1, FE2) found 37 bugs; all were fixed in `57f41e3` (see `docs/HANDOFF-2026-12-20.md`). Audit items fixed since:
+The 2026-12-20 bug hunt (BE1, BE2, FE1, FE2) confirmed 42 bugs (8 + 12 + 11 + 11); the handoff says all were fixed in `57f41e3` (see `docs/HANDOFF-2026-12-20.md`). Audit items fixed since:
 
 - **MON-09** `backend/app/clock.py`: `syria_today()` (UTC+3) replaces the server's date everywhere.
 - **MON-08** accepting a request now checks the dates and saves under one lock (`availability.accept_lock`) plus a row lock; test with two simultaneous accepts.
