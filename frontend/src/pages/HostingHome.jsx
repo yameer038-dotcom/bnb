@@ -76,14 +76,16 @@ function useHostData() {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let stale = false
+    let failed = false
+    const list = (call) => call.catch(() => { failed = true; return [] }) // a failed load must not look like "nothing here"
     Promise.all([
-      api.hostRequests().catch(() => []),
-      servicesApi.requests().catch(() => []),
-      talkApi.conversations().catch(() => []),
-      api.hostPlaces().catch(() => []),
-      talkApi.handover().catch(() => []),
+      list(api.hostRequests()),
+      list(servicesApi.requests()),
+      list(talkApi.conversations()),
+      list(api.hostPlaces()),
+      list(talkApi.handover()),
     ]).then(([stays, services, conversations, places, contacts]) => {
-      if (!stale) setData({ stays, services, conversations, places, contacts })
+      if (!stale) setData({ stays, services, conversations, places, contacts, failed })
     })
     return () => { stale = true }
   }, [tick])
@@ -186,6 +188,7 @@ export default function HostingHome() {
       <div className="dash-grid">
         <div className="dash-main">
           <VerifyCard />
+          {data.failed && <p className="note error" role="alert">{t.errors.server}</p>}
           <section className="dash-section">
             <h2>{h.needsYou}</h2>
             {todo === 0 && <div className="dash-card dash-empty">{h.caughtUp}</div>}
@@ -346,6 +349,7 @@ export function HostEarnings() {
     <div className="dash narrow">
       <a className="back" href="#/hosting">{arrow === '→' ? '←' : '→'} {t.hd.nav.today}</a>
       <h1 className="dash-hello">{t.hd.earningsTitle}</h1>
+      {data.failed && <p className="note error" role="alert">{t.errors.server}</p>}
       <p className="dash-sub">{t.hd.earningsIntro}</p>
       {rows.length === 0 ? <div className="dash-card dash-empty">{t.hd.noEarnings}</div> : (
         <div className="dash-card">

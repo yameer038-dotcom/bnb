@@ -41,7 +41,8 @@ function GuideDetails({ guide, meta }) {
     window.history.replaceState(null, '', `#/guide/${guide.id}${tourQuery(next)}`)
   }
   const body = { guide_id: guide.id, ...tour, people: Number(tour.people) || 1 }
-  const { quote, error } = useQuote(servicesApi.tourQuote, body)
+  const { meeting: _meeting, ...priced } = body // free text is not priced
+  const { quote, error } = useQuote(servicesApi.tourQuote, priced)
 
   return (
     <article className="place car-page">
@@ -102,7 +103,7 @@ function GuideDetails({ guide, meta }) {
               <input className="field" maxLength={160} value={tour.meeting} onChange={(e) => set({ meeting: e.target.value })} />
             </label>
             {quote && <QuoteLines quote={quote} laterLabel={t.more.payOnTour} later={quote.pay_on_tour} />}
-            <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(body)}
+            <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(priced)}
               send={(pay) => servicesApi.bookTour({ ...body, ...pay })} />
           </aside>
         </div>

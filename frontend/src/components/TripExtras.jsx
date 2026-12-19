@@ -17,7 +17,10 @@ export function useTripExtras(host, items) {
     if (!items) return
     const byRef = (list) => Object.fromEntries(list.map((x) => [x.reference, x]))
     // Stays and services (cars) each have their own handover list.
-    Promise.all([talkApi.handover(), servicesApi.handover().catch(() => [])]).then(([a, b]) => setContacts(byRef([...a, ...b]))).catch(() => {})
+    // One list failing must not hide the other (stays and services each have their own).
+    Promise.allSettled([talkApi.handover(), servicesApi.handover()]).then((lists) => {
+      setContacts(byRef(lists.flatMap((l) => (l.status === 'fulfilled' ? l.value : []))))
+    })
     if (!host) talkApi.tripReviews().then((list) => setReviews(byRef(list))).catch(() => {})
   }, [host, items])
   return { contacts, reviews, setReviews }

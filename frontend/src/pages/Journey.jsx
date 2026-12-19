@@ -29,7 +29,12 @@ export const emptyJourney = () => ({ text: '', start: addDays(today(), 7), trave
 
 function loadJourney() {
   try {
-    return { ...emptyJourney(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const saved = { ...emptyJourney(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    // A saved trip with a missing, broken or past start date comes back with fresh dates: its prices are old too.
+    if (!/^\d{4}-\d\d-\d\d$/.test(saved.start) || saved.start < today()) {
+      return { ...saved, start: addDays(today(), 7), picks: {}, results: {}, step: 'plan' }
+    }
+    return saved
   } catch {
     return emptyJourney()
   }
@@ -249,6 +254,8 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
   const leg = legs[index]
   const { items, error, fallback } = useChoices(leg, journey.travellers)
   const [flash, setFlash] = useState('')
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
   const picked = journey.picks[index]
   const total = legs.length
   const titles = {
@@ -262,7 +269,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
 
   function choose(item) {
     setFlash(item.id)
-    setTimeout(() => onPick(index, { item, price: priceOf(leg, item) }), 650)
+    timer.current = setTimeout(() => onPick(index, { item, price: priceOf(leg, item) }), 650)
   }
 
   function card(item) {
@@ -305,8 +312,8 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
           })}
         </div>
         <div className="step-nav">
-          <button type="button" className="outline" onClick={onBack}>{t.jr.back}</button>
-          <button type="button" className="link" onClick={() => onSkip(index)}>{t.jr.skip}</button>
+          <button type="button" className="outline" onClick={onBack} disabled={Boolean(flash)}>{t.jr.back}</button>
+          <button type="button" className="link" onClick={() => onSkip(index)} disabled={Boolean(flash)}>{t.jr.skip}</button>
         </div>
         {leg.kind === 'stay' && <EventsDuring city={leg.city} start={leg.check_in} end={leg.check_out} meta={meta} />}
       </section>
@@ -356,7 +363,9 @@ export default function Journey({ meta }) {
 
   // Changing the plan clears picks made for other dates.
   const setLegs = (next) => update({ legs: next, picks: {}, results: {} })
-  const setStart = (start) => update({ start, picks: {}, results: {} })
+  const setStart = (start) => {
+    if (/^\d{4}-\d\d-\d\d$/.test(start)) update({ start, picks: {}, results: {} })  // ignore a cleared date
+  }
 
   async function layOut() {
     setReading(true)

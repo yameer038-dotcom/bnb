@@ -119,7 +119,7 @@ _NUMBER_WORDS = {
     12: "twelve douze zwölf",
 }
 _WORD_TO_NUMBER = {normalize(w): n for n, words in _NUMBER_WORDS.items() for w in words.split()}
-_NUM = r"(\d+|" + "|".join(sorted((re.escape(w) for w in _WORD_TO_NUMBER), key=len, reverse=True)) + r")"
+_NUM = r"([0-9]{1,3}|" + "|".join(sorted((re.escape(w) for w in _WORD_TO_NUMBER), key=len, reverse=True)) + r")"
 
 _PEOPLE = (r"(?:people|ppl|persons?|guests?|adults?|pax|of us|peeps|folks|personnes?|pers|adultes|personen|leute|gaste|gäste"
            r"|اشخاص|شخص|اشخاص|ضيوف|ضيف|نفر|انفار|عالم|ash5as|ashkhas|ashkas|nafar|anfar|shakhs|ash5as)")
@@ -131,9 +131,9 @@ _GUEST_PATTERNS = [
 _PRICE_PATTERNS = [
     re.compile(r"(?:under|below|max|maximum|less than|up to|not more than|budget(?: of)?|moins de|jusqu'a|unter|bis|hochstens"
                r"|اقل من|تحت|حتى|بحدود|حدود|مش اكتر من|ما بدي ادفع اكتر من|ما بدي ادفع اكثر من|ma bdi edfa3 aktar men|a2al men|ta7t|bi 7dud)"
-               r"\s*(?:ال\s*)?\$?\s*(\d+)"),
-    re.compile(r"\$\s*(\d+)"),
-    re.compile(r"(\d+)\s*(?:\$|usd|dollars?|dolar|دولار|dollar)"),
+               r"\s*(?:ال\s*)?\$?\s*([0-9]{1,7})(?!\s*(?:\S+\s+)?" + _PEOPLE + r"\b)"),
+    re.compile(r"\$\s*([0-9]{1,7})"),
+    re.compile(r"([0-9]{1,7})\s*(?:\$|usd|dollars?|dolar|دولار|dollar)"),
 ]
 _CHEAP_WORDS = ["cheap", "budget", "affordable", "low cost", "not expensive", "pas cher", "gunstig", "billig",
                 "رخيص", "رخيصه", "ارخص", "مش غالي", "مو غالي", "ra5ees", "rkhis", "r5is", "rakhis", "ra5is"]
@@ -148,7 +148,7 @@ _AMENITY_WORDS = {
 
 
 def _number(token: str) -> int:
-    return int(token) if token.isdigit() else _WORD_TO_NUMBER[token]
+    return int(token) if token.isascii() and token.isdigit() else _WORD_TO_NUMBER[token]
 
 
 def rules(text: str) -> StayFilters:

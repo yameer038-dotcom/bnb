@@ -35,5 +35,6 @@ def send(channel: str, to: str | None, text: str) -> bool:
     if backend != "log":
         raise RuntimeError(f"notify backend {backend!r} is not set up yet")
     outbox.append(Message(channel, to, text))
+    del outbox[:-200]  # keep the latest only: the log is the record
     log.warning("[%s to %s] %s", channel, to, text)
     return True

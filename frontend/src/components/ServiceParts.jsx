@@ -31,7 +31,7 @@ export function DriverPicture({ vehicle, label }) {
 
 /** A guide's card picture: their initials over a drawn arch. */
 export function GuidePicture({ name = '' }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('')
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]).join('')
   return (
     <svg className="picture guide-picture" viewBox="0 0 320 180" aria-hidden="true">
       <rect x="-1000" y="-1000" width="2320" height="2320" style={{ fill: 'var(--sky)' }} />
@@ -144,6 +144,10 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
 
   async function submit() {
     reset()
+    if (other.on && (!other.name.trim() || !other.phone.trim())) {
+      setSendError('need_guest_details')
+      return
+    }
     setSending(true)
     try {
       const forOther = other.on ? { for_name: other.name, for_phone: other.phone } : {}

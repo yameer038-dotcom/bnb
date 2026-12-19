@@ -126,7 +126,7 @@ export default {
       hostText: 'Hello {host}, this is {guest}. I booked {home} from {from} to {to}.',
       serviceText: 'Hello {host}, this is {guest}. I booked {home} on {from}.',
     },
-    errors: { not_verified: 'Your listing goes live once you have the verified tick.', steps_missing: 'Finish all 4 steps first.', already_sent: 'Already sent: we are checking it.', slot_taken: 'That time was just taken. Pick another.', bad_file: 'Send a photo (JPG, PNG, WebP) or a PDF.', file_too_big: 'That file is too big (8 MB at most).', checklist_incomplete: 'Tick every check first.', reason_needed: 'Write a reason for the host.', not_waiting: 'This one was already decided.' },
+    errors: { not_verified: 'Your listing goes live once you have the verified tick.', steps_missing: 'Finish all 4 steps first.', already_sent: 'Already sent: we are checking it.', slot_taken: 'That time was just taken. Pick another.', bad_file: 'Send a photo (JPG, PNG, WebP) or a PDF.', file_too_big: 'That file is too big (8 MB at most).', checklist_incomplete: 'Tick every check first.', reason_needed: 'Write a reason for the host.', not_waiting: 'This one was already decided.', no_such_slot: 'That time is not available. Pick another.', not_found: 'We could not find that.', removed: 'Your verified tick was removed. Contact support.' },
   },
   ar: {
     vf: {
@@ -254,7 +254,7 @@ export default {
       hostText: 'مرحباً {host}، أنا {guest}، حجزت {home} من {from} إلى {to}.',
       serviceText: 'مرحباً {host}، أنا {guest}، حجزت {home} يوم {from}.',
     },
-    errors: { not_verified: 'بيظهر إعلانك للضيوف بعد ما تاخد علامة التوثيق.', steps_missing: 'كمّل الخطوات الأربعة أول.', already_sent: 'انبعتت: عم نراجعها.', slot_taken: 'هالموعد انحجز هلأ. اختار غيره.', bad_file: 'ابعت صورة (JPG أو PNG أو WebP) أو ملف PDF.', file_too_big: 'الملف كبير كتير (٨ ميغا كحد أقصى).', checklist_incomplete: 'علّم على كل التحققات أول.', reason_needed: 'اكتب سبب للمضيف.', not_waiting: 'هالطلب صار عليه قرار.' },
+    errors: { not_verified: 'بيظهر إعلانك للضيوف بعد ما تاخد علامة التوثيق.', steps_missing: 'كمّل الخطوات الأربعة أول.', already_sent: 'انبعتت: عم نراجعها.', slot_taken: 'هالموعد انحجز هلأ. اختار غيره.', bad_file: 'ابعت صورة (JPG أو PNG أو WebP) أو ملف PDF.', file_too_big: 'الملف كبير كتير (٨ ميغا كحد أقصى).', checklist_incomplete: 'علّم على كل التحققات أول.', reason_needed: 'اكتب سبب للمضيف.', not_waiting: 'هالطلب صار عليه قرار.', no_such_slot: 'هالموعد مو متاح. اختار غيره.', not_found: 'ما لقينا هالشي.', removed: 'انشالت علامة التوثيق عندك. تواصل مع الدعم.' },
   },
   fr: {
     vf: {
@@ -382,7 +382,7 @@ export default {
       hostText: 'Bonjour {host}, c’est {guest}. J’ai réservé {home} du {from} au {to}.',
       serviceText: 'Bonjour {host}, c’est {guest}. J’ai réservé {home} le {from}.',
     },
-    errors: { not_verified: 'Votre annonce est publiée une fois votre badge vérifié obtenu.', steps_missing: 'Terminez d’abord les 4 étapes.', already_sent: 'Déjà envoyé : nous le vérifions.', slot_taken: 'Ce créneau vient d’être pris. Choisissez-en un autre.', bad_file: 'Envoyez une photo (JPG, PNG, WebP) ou un PDF.', file_too_big: 'Fichier trop gros (8 Mo maximum).', checklist_incomplete: 'Cochez d’abord chaque vérification.', reason_needed: 'Écrivez une raison pour l’hôte.', not_waiting: 'Une décision a déjà été prise.' },
+    errors: { not_verified: 'Votre annonce est publiée une fois votre badge vérifié obtenu.', steps_missing: 'Terminez d’abord les 4 étapes.', already_sent: 'Déjà envoyé : nous le vérifions.', slot_taken: 'Ce créneau vient d’être pris. Choisissez-en un autre.', bad_file: 'Envoyez une photo (JPG, PNG, WebP) ou un PDF.', file_too_big: 'Fichier trop gros (8 Mo maximum).', checklist_incomplete: 'Cochez d’abord chaque vérification.', reason_needed: 'Écrivez une raison pour l’hôte.', not_waiting: 'Une décision a déjà été prise.', no_such_slot: 'Ce créneau n’est pas disponible. Choisissez-en un autre.', not_found: 'Introuvable.', removed: 'Votre badge vérifié a été retiré. Contactez le support.' },
   },
   de: {
     vf: {
@@ -510,6 +510,6 @@ export default {
       hostText: 'Hallo {host}, hier ist {guest}. Ich habe {home} vom {from} bis {to} gebucht.',
       serviceText: 'Hallo {host}, hier ist {guest}. Ich habe {home} am {from} gebucht.',
     },
-    errors: { not_verified: 'Ihr Angebot geht online, sobald Sie das Verifiziert-Häkchen haben.', steps_missing: 'Bitte zuerst alle 4 Schritte erledigen.', already_sent: 'Schon gesendet: Wir prüfen es.', slot_taken: 'Diese Zeit wurde gerade vergeben. Bitte eine andere wählen.', bad_file: 'Senden Sie ein Foto (JPG, PNG, WebP) oder ein PDF.', file_too_big: 'Die Datei ist zu groß (höchstens 8 MB).', checklist_incomplete: 'Bitte zuerst alle Prüfungen abhaken.', reason_needed: 'Bitte einen Grund für den Gastgeber angeben.', not_waiting: 'Hier wurde schon entschieden.' },
+    errors: { not_verified: 'Ihr Angebot geht online, sobald Sie das Verifiziert-Häkchen haben.', steps_missing: 'Bitte zuerst alle 4 Schritte erledigen.', already_sent: 'Schon gesendet: Wir prüfen es.', slot_taken: 'Diese Zeit wurde gerade vergeben. Bitte eine andere wählen.', bad_file: 'Senden Sie ein Foto (JPG, PNG, WebP) oder ein PDF.', file_too_big: 'Die Datei ist zu groß (höchstens 8 MB).', checklist_incomplete: 'Bitte zuerst alle Prüfungen abhaken.', reason_needed: 'Bitte einen Grund für den Gastgeber angeben.', not_waiting: 'Hier wurde schon entschieden.', no_such_slot: 'Diese Zeit ist nicht verfügbar. Bitte eine andere wählen.', not_found: 'Nicht gefunden.', removed: 'Ihr Verifiziert-Häkchen wurde entfernt. Bitte den Support kontaktieren.' },
   },
 }

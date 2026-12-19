@@ -153,8 +153,9 @@ def decide(db: Session, host: User, reference: str, status: str) -> ServiceReque
             raise HTTPException(400, "payment_not_confirmed")
         from .registry import SERVICES
 
-        # A driver can take several rides a day; other services hold their dates.
-        if SERVICES[listing.service].pattern != "ride" and \
+        # A driver can take several rides a day and an event sells many tickets a day (seats are
+        # counted when ordering); other services hold their dates.
+        if SERVICES[listing.service].pattern not in ("ride", "ticket") and \
                 is_listing_taken(db, listing.id, booking.start_date, booking.end_date, ignore=booking.reference):
             raise HTTPException(409, "dates_taken")
     booking.status = status

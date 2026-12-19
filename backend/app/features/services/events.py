@@ -134,7 +134,7 @@ def event_out(db: Session, event: ServiceListing, start: date | None = None, end
     owner = db.get(User, event.owner_id) if event.owner_id else None
     a = EventAttributes.model_validate(event.attributes)
     start = max(start or date.today(), date.today())
-    end = end or date.today() + timedelta(days=AHEAD)
+    end = min(end or date.today() + timedelta(days=AHEAD), date.today() + timedelta(days=AHEAD * 3))
     days = occurrences(event.attributes, start, end)[:limit]
     taken = seats_taken(db, event.id, days)
     return EventOut(
@@ -158,6 +158,8 @@ def find_event(db: Session, event_id: str) -> ServiceListing:
 def events(city: City | None = None, category: Category | None = None, start: date | None = None, end: date | None = None,
            family: bool = False, limit: int = 0, db: Session = Depends(get_db)):
     """Live events with a date between start and end (the next months by default), soonest first."""
+    if start and end and end < start:
+        raise HTTPException(400, "bad_dates")
     query = select(ServiceListing).where(ServiceListing.service == SERVICE, ServiceListing.status == "live")
     if city:
         query = query.where(ServiceListing.city == city)

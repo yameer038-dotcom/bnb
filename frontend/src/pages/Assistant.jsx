@@ -15,7 +15,14 @@ import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
 
 // The conversation survives page changes (for example a look at a place and back).
-let saved = { messages: [], conversationId: null }
+// It also keeps the answer of a question asked just before leaving the page, and is emptied on sign-out.
+let saved = { messages: [], conversationId: null, busy: false, request: 0 }
+let show = null // the open page's way to show `saved`
+
+export function resetAssistant() {
+  saved = { messages: [], conversationId: null, busy: false, request: saved.request + 1 }
+  show?.()
+}
 
 function bookHref(b) {
   const query = new URLSearchParams({ check_in: b.check_in, guests: String(b.guests), kind: b.kind })
@@ -141,14 +148,22 @@ export default function Assistant({ meta }) {
   const [messages, setMessages] = useState(saved.messages)
   const [conversationId, setConversationId] = useState(saved.conversationId)
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(saved.busy)
   const [hover, setHover] = useState(null)
   const [heroCity, setHeroCity] = useState('hama')
   const end = useRef(null)
   const input = useRef(null)
 
   useEffect(() => {
-    saved = { messages, conversationId }
+    show = () => {
+      setMessages(saved.messages)
+      setConversationId(saved.conversationId)
+      setBusy(saved.busy)
+    }
+    return () => { show = null }
+  }, [])
+
+  useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, conversationId])
 
@@ -156,18 +171,23 @@ export default function Assistant({ meta }) {
     const clean = message.trim()
     if (!clean || busy) return
     setText('')
-    setBusy(true)
-    setMessages((m) => [...m, { role: 'user', text: clean }])
+    const mine = saved.request
+    saved.busy = true
+    saved.messages = [...saved.messages, { role: 'user', text: clean }]
+    show?.()
+    let reply
     try {
-      const out = await send('POST', '/assistant', { message: clean, conversation_id: conversationId, lang })
-      if (out.conversation_id) setConversationId(out.conversation_id)
-      setMessages((m) => [...m, { role: 'assistant', ...out }])
+      const out = await send('POST', '/assistant', { message: clean, conversation_id: saved.conversationId, lang })
+      reply = { role: 'assistant', ...out }
+      if (saved.request === mine && out.conversation_id) saved.conversationId = out.conversation_id
     } catch (e) {
-      setMessages((m) => [...m, { role: 'assistant', error: e.message }])
-    } finally {
-      setBusy(false)
-      input.current?.focus()
+      reply = { role: 'assistant', error: e.message }
     }
+    if (saved.request !== mine) return // a new chat or a sign-out came first: this answer is not wanted
+    saved.messages = [...saved.messages, reply]
+    saved.busy = false
+    show?.()
+    input.current?.focus()
   }
 
   // A question sent from elsewhere (for example "Plan something for your family").
@@ -183,8 +203,7 @@ export default function Assistant({ meta }) {
   }, [])
 
   function restart() {
-    setMessages([])
-    setConversationId(null)
+    resetAssistant()
     input.current?.focus()
   }
 

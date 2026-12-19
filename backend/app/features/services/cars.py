@@ -412,7 +412,7 @@ def publish_car(car_id: str, db: Session = Depends(get_db), host: User = Depends
         raise HTTPException(400, "phone_not_verified")
     from ..verification import require_verified
 
-    require_verified(db, host)
+    require_verified(db, host, "car")
     car.status = "live"
     db.commit()
     return car_out(db, car)

@@ -114,9 +114,12 @@ export default function Verification() {
   if (v === false) return <p className="note error">{t.errors.server}</p>
   const editable = ['not_started', 'needs_fix'].includes(v.status)
   const have = new Set(v.have)
-  const run = async (call) => {
+  const run = async (call, reloadSlots) => {
     setError('')
-    try { setV(await call()) } catch (e) { setError(e.message) }
+    try { setV(await call()) } catch (e) {
+      setError(e.message)
+      if (reloadSlots) trustApi.slots().then((list) => setSlots(list)).catch(() => {}) // the list was out of date
+    }
   }
   const days = slots ? [...new Set(slots.map((s) => s.slice(0, 10)))] : []
   const home = v.offers.includes('home')
@@ -174,7 +177,7 @@ export default function Verification() {
                   <div className="slot-grid">
                     {slots.filter((s) => s.slice(0, 10) === day).map((s) => (
                       <button key={s} type="button" className={`slot${v.call_slot && new Date(v.call_slot).getTime() === new Date(s).getTime() ? ' on' : ''}`}
-                        onClick={() => run(() => trustApi.pickCall(s))}>
+                        onClick={() => run(() => trustApi.pickCall(s), true)}>
                         {new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-arab' : lang, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Damascus' }).format(new Date(s))}
                       </button>
                     ))}
@@ -340,8 +343,10 @@ export function VerifyAdmin() {
   const [queue, setQueue] = useState(null)
   const [verified, setVerified] = useState([])
   const [open, setOpen] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const load = () => {
-    trustApi.queue().then((q) => { setQueue(q); setOpen((o) => o ?? q[0]?.user_id ?? null) }).catch(() => setQueue([]))
+    setLoadFailed(false)
+    trustApi.queue().then((q) => { setQueue(q); setOpen((o) => o ?? q[0]?.user_id ?? null) }).catch(() => { setLoadFailed(true); setQueue([]) })
     trustApi.verified().then(setVerified).catch(() => {})
   }
   useEffect(load, [])
@@ -357,7 +362,8 @@ export function VerifyAdmin() {
     <div className="verify-admin">
       <div className="verify-queue">
         <h2>{fill(a.queue, { n: queue.length })}</h2>
-        {queue.length === 0 && <p className="muted-line">{a.nothing}</p>}
+        {loadFailed && <p className="note error" role="alert">{t.errors.server}</p>}
+        {queue.length === 0 && !loadFailed && <p className="muted-line">{a.nothing}</p>}
         {queue.map(item)}
         <h2>{a.verifiedList}</h2>
         {verified.map(item)}

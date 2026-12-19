@@ -10,7 +10,7 @@ A ride doesn't hold the driver's day: they can take several, and accept or decli
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -92,10 +92,13 @@ class DriverOut(BaseModel):
 
 def driver_out(db: Session, driver: ServiceListing, price: int | None = None) -> DriverOut:
     owner = db.get(User, driver.owner_id) if driver.owner_id else None
+    attributes = TransportAttributes.model_validate(driver.attributes).model_dump()
+    # A price from the driver's own city to itself is a left-over from changing the base city: it is not a route.
+    attributes["city_prices"] = {c: p for c, p in attributes["city_prices"].items() if c != driver.city}
     return DriverOut(
         id=driver.id, service=driver.service, title=driver.title, about=driver.about or {}, area=driver.area or {},
         city=driver.city, provider_name=driver.provider_name or (owner.name if owner else None), status=driver.status, verified=_verified(db, driver.owner_id),
-        **TransportAttributes.model_validate(driver.attributes).model_dump(), ride_price=price,
+        **attributes, ride_price=price,
     )
 
 
@@ -108,7 +111,7 @@ def find_driver(db: Session, driver_id: str) -> ServiceListing:
 
 @router.get("/transport", response_model=list[DriverOut])
 def drivers(start: Point | None = None, end: Point | None = None, passengers: int = 0, vehicle: Vehicle | None = None,
-            city: City | None = None, limit: int = 0, db: Session = Depends(get_db)):
+            city: City | None = None, limit: int = Query(0, ge=0, le=100), db: Session = Depends(get_db)):
     """Live drivers. With start and end, only those who drive that route, cheapest first."""
     query = select(ServiceListing).where(ServiceListing.service == SERVICE, ServiceListing.status == "live")
     if city:

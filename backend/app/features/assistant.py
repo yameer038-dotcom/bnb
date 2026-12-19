@@ -115,9 +115,8 @@ def tool_search(db: Session, args: dict, lang: str) -> dict:
                 unavailable += 1
                 continue
         results.append(item)
-        if len(results) >= 12:
-            break
     results.sort(key=lambda r: (-(r["rating"] or 0), r["price_per_night_usd"] or 0))
+    results = results[:12]
     return {"found": len(results), "unavailable_for_dates": unavailable, "places": results}
 
 
@@ -184,7 +183,7 @@ def tool_car_quote(db: Session, args: dict, lang: str) -> dict:
         q = make_car_quote(db, _car_rental(args), None)
     except HTTPException as error:
         return {"error": error.detail}
-    except (ValidationError, ValueError):
+    except (ValidationError, ValueError, KeyError, TypeError):
         return {"error": "bad_dates"}
     return {"days": q.days, "total_usd": q.total, "pay_now_usd": q.pay_now, "pay_on_pickup_usd": q.pay_on_pickup,
             "driver_total_usd": q.driver_total, "delivery_fee_usd": q.delivery_fee, "cash_deposit_usd": q.deposit}
@@ -202,7 +201,7 @@ def _call(fn, *args):
         return fn(*args)
     except HTTPException as error:
         return {"error": error.detail}
-    except (ValidationError, ValueError):
+    except (ValidationError, ValueError, KeyError, TypeError):
         return {"error": "bad_request"}
 
 
@@ -677,7 +676,10 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
         draft = _call({"propose_ride": _ride_draft, "propose_tour": _tour_draft, "propose_tickets": _tickets_draft}[name], db, args)
         if "error" in draft:
             return draft
-        state["drafts"] = [d for d in state["drafts"] if d["listing_id"] != draft["listing_id"]] + [draft]
+        def same(d):
+            return tuple(d.get(k) for k in ("listing_id", "date", "time", "length"))
+
+        state["drafts"] = [d for d in state["drafts"] if same(d) != same(draft)] + [draft]
         return {"total_usd": draft["total_usd"], "pay_now_usd": draft["pay_now_usd"], "ready": True}
     if name == "show_services":
         from .services.models import ServiceListing
@@ -707,11 +709,11 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
             out = {**out, "ready": True}
         return out
     if name == "search_stays":
-        return tool_search(db, args, lang)
+        return _call(tool_search, db, args, lang)
     if name == "place_details":
         return tool_details(db, args, lang)
     if name == "price_quote":
-        return tool_quote(db, args, lang)
+        return _call(tool_quote, db, args, lang)
     if name == "show_places":
         for pid in args.get("place_ids") or []:
             p = db.get(Place, pid)
@@ -719,7 +721,7 @@ def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict
                 shown.append(pid)
         return {"shown": shown}
     if name == "propose_booking":
-        out = tool_quote(db, args, lang)
+        out = _call(tool_quote, db, args, lang)
         if "error" not in out:
             state["booking"] = {**{k: args.get(k) for k in ("place_id", "check_in", "check_out", "guests", "kind")}, **out}
             out = {**out, "ready": True}

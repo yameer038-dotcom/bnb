@@ -4,7 +4,8 @@ import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
-import Assistant from './pages/Assistant.jsx'
+import Assistant, { resetAssistant } from './pages/Assistant.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { DEMO } from './demo.js'
 import Place from './pages/Place.jsx'
 import Booking from './pages/Booking.jsx'
@@ -144,7 +145,14 @@ export default function App() {
   }, [])
 
   async function signOut() {
-    await api.logout().catch(() => {})
+    try {
+      await api.logout()
+    } catch {
+      // The session cookie is still valid: stay signed in and say so, rather than look signed out.
+      window.alert(t.errors.server)
+      return
+    }
+    resetAssistant()
     setUser(null)
     window.location.hash = '#/'
   }
@@ -257,7 +265,7 @@ export default function App() {
         </header>
         )}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
-        <main>{content}</main>
+        <main><ErrorBoundary key={`${page}/${id}`}>{content}</ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>

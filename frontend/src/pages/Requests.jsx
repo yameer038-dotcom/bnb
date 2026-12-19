@@ -76,13 +76,14 @@ export default function Requests({ host, embedded }) {
   const { t } = useLang()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
+  const [partial, setPartial] = useState(false) // the services list failed to load
   const [busy, setBusy] = useState('')
   const extras = useTripExtras(host, items)
 
   useEffect(() => {
     // Stays, then the same list for services (cars), newest services first.
     const [stays, services] = host ? [api.hostRequests, servicesApi.requests] : [api.trips, servicesApi.trips]
-    Promise.all([stays(), services().catch(() => [])])
+    Promise.all([stays(), services().then((list) => { setPartial(false); return list }).catch(() => { setPartial(true); return [] })])
       .then(([a, b]) => setItems([...b, ...a]))
       .catch((e) => setError(e.message))
   }, [host])
@@ -115,6 +116,7 @@ export default function Requests({ host, embedded }) {
       {!host && !embedded && <BackLink />}
       {!embedded && <h1>{host ? t.requests : t.trips}</h1>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+      {partial && !error && <p className="note error" role="alert">{t.errors.server}</p>}
       {!error && items === null && <p>{t.loading}</p>}
       {items?.length === 0 && <p className="note">{host ? t.noRequests : t.noTrips}</p>}
       {items?.map((item) => (

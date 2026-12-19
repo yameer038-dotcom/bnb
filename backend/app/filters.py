@@ -41,4 +41,4 @@ def flag(params: dict, name: str) -> bool:
 
 def number(params: dict, name: str) -> int | None:
     value = params.get(name, "")
-    return int(value) if value.isdigit() else None
+    return int(value) if value.isascii() and value.isdigit() and len(value) <= 6 else None

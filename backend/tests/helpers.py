@@ -36,6 +36,7 @@ def give_tick(email):
         user = db.query(User).filter(User.email == email).one()
         row = db.get(Verification, user.id) or Verification(user_id=user.id, files={}, offers=["home"], checked=[], offline=[], history=[])
         row.status, row.verified_at = "verified", datetime.now(timezone.utc)
+        row.offers = ["home", "car", "driver", "guide"]  # checked for everything a test host may publish
         db.add(row)
         db.commit()
 

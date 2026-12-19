@@ -75,7 +75,7 @@ def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Dep
         raise HTTPException(400, "phone_not_verified")
     from .features.verification import require_verified
 
-    require_verified(db, host)  # a home goes live only once its host has the verified tick
+    require_verified(db, host, "home")  # a home goes live only once its host has the verified tick
     place.status = "live"
     db.commit()
     return place
@@ -87,6 +87,10 @@ def delete_place(place_id: str, db: Session = Depends(get_db), host: User = Depe
     if db.scalar(select(func.count()).where(BookingRecord.place_id == place.id)):
         raise HTTPException(409, "has_bookings")
     photos = list(place.photos)
+    from .features.reports import Report
+
+    for report in db.scalars(select(Report).where(Report.place_id == place.id)):
+        db.delete(report)
     db.delete(place)
     db.commit()
     remove_files(photos)

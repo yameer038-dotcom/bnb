@@ -52,7 +52,9 @@ function RideDetails({ driver, meta }) {
     window.history.replaceState(null, '', `#/ride/${driver.id}${rideQuery(next)}`)
   }
   const body = { driver_id: driver.id, ...ride, passengers: Number(ride.passengers) || 1 }
-  const { quote, error } = useQuote(servicesApi.rideQuote, body)
+  // Free text is not priced: typing it must not ask for a new quote or reset a sent request.
+  const { note: _note, flight: _flight, ...priced } = body
+  const { quote, error } = useQuote(servicesApi.rideQuote, priced)
   const toAirport = ride.start.startsWith('airport_')
 
   return (
@@ -125,7 +127,7 @@ function RideDetails({ driver, meta }) {
               <input className="field" maxLength={160} value={ride.note} onChange={(e) => set({ note: e.target.value })} />
             </label>
             {quote && <QuoteLines quote={quote} laterLabel={t.more.payOnRide} later={quote.pay_on_ride} />}
-            <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(body)}
+            <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(priced)}
               send={(pay) => servicesApi.bookRide({ ...body, ...pay })} />
           </aside>
         </div>

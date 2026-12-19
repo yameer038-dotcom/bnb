@@ -13,6 +13,7 @@ from ..db import get_db
 from ..host import is_complete
 from ..models import BookingRecord, Place, User
 from ..requests import payment_status
+from .messages import UtcDatetime
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
@@ -78,7 +79,12 @@ def set_suspended(db: Session, place_id: str, suspended: bool) -> Place:
     if suspended:
         place.status = "suspended"
     elif place.status == "suspended":
-        place.status = "live" if is_complete(place) else "draft"
+        from .verification import is_verified
+
+        owner = db.get(User, place.owner_id) if place.owner_id else None
+        # Back to live only if it could be published today: complete, phone checked and the tick held.
+        ok = is_complete(place) and owner is not None and owner.phone_verified and is_verified(db, owner.id)
+        place.status = "live" if ok else "draft"
     return place
 
 
@@ -110,7 +116,7 @@ class AdminBooking(BaseModel):
     payment_status: str
     status: str
     guest_email: str | None
-    created_at: datetime
+    created_at: UtcDatetime
     cancelled_by: str | None
     fee_refundable: bool | None
 
@@ -144,10 +150,14 @@ def bookings(status: str = "", payment: str = "", pay_method: str = "", q: str =
     if q.strip():
         needle = f"%{q.strip()}%"
         query = query.where(or_(BookingRecord.reference.ilike(needle), BookingRecord.place_id.ilike(needle)))
-    rows = [booking_out(*row) for row in db.execute(query.limit(500)).all()]
-    if payment:
-        rows = [row for row in rows if row.payment_status == payment]
-    return rows
+    if payment == "card":
+        query = query.where(BookingRecord.pay_method == "card")
+    elif payment == "unpaid":
+        query = query.where(BookingRecord.pay_method != "card",
+                            or_(BookingRecord.payment_status.is_(None), BookingRecord.payment_status == "unpaid"))
+    elif payment:
+        query = query.where(BookingRecord.pay_method != "card", BookingRecord.payment_status == payment)
+    return [booking_out(*row) for row in db.execute(query.limit(500)).all()]
 
 
 class PaymentDecision(BaseModel):

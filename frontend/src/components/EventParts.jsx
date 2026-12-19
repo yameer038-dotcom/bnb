@@ -79,7 +79,7 @@ export function EventPicture({ category = 'festival', label }) {
 /** "Every Thursday and Friday", in the page's language. */
 export function weeklyText(t, lang, weekdays) {
   if (!weekdays?.length) return ''
-  const names = weekdays.map((d) => new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(Date.UTC(2024, 0, 1 + d))))
+  const names = weekdays.map((d) => new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + d))))
   const list = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(names)
   return fill(t.ev.every, { days: list })
 }
@@ -122,6 +122,7 @@ export function EventsDuring({ city, start, end, meta }) {
   const { t, tr } = useLang()
   const [events, setEvents] = useState([])
   useEffect(() => {
+    setEvents([])
     if (!city || !start || !end) return
     let stale = false
     servicesApi.events({ city, start, end, limit: 3 }).then((list) => !stale && setEvents(list)).catch(() => !stale && setEvents([]))

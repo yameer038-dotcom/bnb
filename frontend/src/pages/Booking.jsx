@@ -180,7 +180,7 @@ export default function Booking({ place }) {
           <h2>{t.priceDetails}</h2>
           {quote ? (
             <dl>
-              <div className="between"><dt>{t.nights}: {quote.nights} × {money(quote.price)}</dt><dd><Price amount={quote.total} rate={rate} /></dd></div>
+              <div className="between"><dt>{t.total}</dt><dd><Price amount={quote.total} rate={rate} /></dd></div>
               <div className="between"><dt>{t.payLater}</dt><dd><Price amount={quote.pay_on_arrival} rate={rate} /></dd></div>
               <div className="between total"><dt>{t.payNow}</dt><dd><Price amount={quote.pay_now} rate={rate} /></dd></div>
               <PriceBreakdown quote={quote} />

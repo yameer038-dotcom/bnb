@@ -3,7 +3,8 @@ import { DEMO, demoRequest } from './demo.js'
 async function request(path, options) {
   if (DEMO) return demoRequest(path, options)
   const res = await fetch(`/api${path}`, options)
-  const body = res.status === 204 ? {} : await res.json().catch(() => ({}))
+  // An error answer may have no readable body; a good answer that cannot be read is an error, not an empty result.
+  const body = res.status === 204 ? {} : await res.json().catch((e) => (res.ok ? Promise.reject(e.name === 'AbortError' ? e : new Error('server')) : {}))
   if (!res.ok) {
     if (typeof body.detail === 'string') throw new Error(body.detail)
     throw new Error(res.status === 422 ? 'invalid' : 'server')

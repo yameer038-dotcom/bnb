@@ -119,7 +119,7 @@ function Bookings() {
   const [filters, setFilters] = useState({ status: '', payment: '', pay_method: '', q: '' })
   const [stays, setStays, error, setError] = useAdmin('bookings', filters)
   // Bookings of services (cars) come from their own list, with the same filters and payment check.
-  const [services, setServices] = useAdmin('service-bookings', filters)
+  const [services, setServices, servicesError] = useAdmin('service-bookings', filters)
   const bookings = stays && [...(services ?? []), ...stays].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   const [busy, setBusy] = useState('')
   const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
@@ -157,7 +157,7 @@ function Bookings() {
         </select>
         <input className="field" type="search" aria-label={t.adminSearchBookings} placeholder={t.adminSearchBookings} value={filters.q} onChange={set('q')} />
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error || servicesError} />
       {bookings === null && !error && <p>{t.loading}</p>}
       {bookings?.length === 0 && <p className="note">{t.adminNothing}</p>}
       {bookings?.map((b) => {

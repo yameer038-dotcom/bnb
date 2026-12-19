@@ -88,7 +88,7 @@ export function EventForm({ meta, itemId }) {
   const field = (name) => (e) => set({ [name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const setText = (name, value) => set({ [name]: { ...form[name], [tab]: value } })
   const { dir } = LANGUAGES[tab]
-  const dayName = (d) => new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(Date.UTC(2024, 0, 1 + d)))
+  const dayName = (d) => new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + d)))
 
   async function run(action) {
     setBusy(true)

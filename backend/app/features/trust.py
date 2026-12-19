@@ -63,18 +63,22 @@ now = AuthSession.now  # naive UTC, as SQLite gives it back
 
 # Phone numbers
 
+_ASCII_DIGITS = {**{0x660 + i: ord("0") + i for i in range(10)}, **{0x6F0 + i: ord("0") + i for i in range(10)}}
+
+
 def normalize_phone(raw: str) -> str | None:
     """E.164 form (+9639xxxxxxxx), or None. Local Syrian 09xxxxxxxx becomes +9639xxxxxxxx."""
     text = re.sub(r"[\s\-().]", "", raw or "")
+    text = text.translate(_ASCII_DIGITS)  # Arabic-keyboard digits (٠-٩, ۰-۹) become 0-9
     if text.startswith("00"):
         text = "+" + text[2:]
-    elif re.fullmatch(r"09\d{8}", text):
+    elif re.fullmatch(r"09[0-9]{8}", text):
         text = "+963" + text[1:]
-    elif re.fullmatch(r"9639\d{8}", text):
+    elif re.fullmatch(r"9639[0-9]{8}", text):
         text = "+" + text
-    if not re.fullmatch(r"\+[1-9]\d{7,14}", text):
+    if not re.fullmatch(r"\+[1-9][0-9]{7,14}", text):
         return None
-    if text.startswith("+963") and not re.fullmatch(r"\+9639\d{8}", text):
+    if text.startswith("+963") and not re.fullmatch(r"\+9639[0-9]{8}", text):
         return None  # Syrian numbers must be mobile numbers
     return text
 

@@ -25,7 +25,7 @@ from .search import normalize, parse_query
 from .ai_search import understand
 from .static_site import mount_frontend
 from .features import load_features
-from .filters import apply_list, apply_query
+from .filters import apply_list, apply_query, number
 from .features.calendar import is_blocked, nightly_prices
 from .features.day_use import offers_day_use
 
@@ -125,7 +125,7 @@ def with_totals(db: Session, places: list[Place], params: dict) -> list[Place]:
         raise HTTPException(400, "past_date")
     if end <= start:
         raise HTTPException(400, "bad_dates")
-    guests = int(params["guests"]) if params.get("guests", "").isdigit() else 1
+    guests = number(params, "guests") or 1
     priced = []
     for place in places:
         try:

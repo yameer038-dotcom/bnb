@@ -14,9 +14,9 @@ let ratePromise = null
 /** The current rate, fetched once per page load. */
 export function loadRate() {
   ratePromise ??= fetch('/api/settings/rate')
-    .then((res) => (res.ok ? res.json() : { rate: null }))
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('rate'))))
     .then((body) => body.rate ?? null)
-    .catch(() => null)
+    .catch(() => { ratePromise = null; return null }) // a failed fetch is tried again by the next component
   return ratePromise
 }
 
@@ -34,8 +34,8 @@ let ratesPromise = null
 /** How much of each currency one dollar buys ({syp, eur, try, aed, sar}; null when not set), once per page load. */
 export function loadRates() {
   ratesPromise ??= fetch('/api/settings/rates')
-    .then((res) => (res.ok ? res.json() : {}))
-    .catch(() => ({}))
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('rates'))))
+    .catch(() => { ratesPromise = null; return {} }) // try again next time
   return ratesPromise
 }
 

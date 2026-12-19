@@ -11,6 +11,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from ..auth import require_admin, require_user
 from ..db import Base, get_db
 from ..models import Place, User
+from .messages import UtcDatetime
 
 REASONS = ("wrong_info", "fake", "unsafe", "offensive", "other")
 
@@ -45,7 +46,7 @@ class ReportOut(BaseModel):
     reason: str
     text: str
     status: str
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 def _out(report: Report, place: Place, user: User) -> ReportOut:

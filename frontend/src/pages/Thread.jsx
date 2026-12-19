@@ -24,7 +24,19 @@ export default function Thread({ id }) {
   useEffect(() => {
     let stale = false
     const load = () =>
-      talkApi.thread(id).then((r) => !stale && setThread(r)).catch((e) => !stale && setError(e.message))
+      talkApi.thread(id).then((r) => {
+        if (stale) return
+        // Keep a message sent a moment ago that this answer (asked for before it) does not hold yet.
+        setThread((th) => {
+          const last = Math.max(0, ...r.messages.map((m) => m.id))
+          const local = (th?.messages ?? []).filter((m) => m.id > last)
+          return local.length ? { ...r, messages: [...r.messages, ...local] } : r
+        })
+        setError('')
+      }).catch((e) => {
+        // One failed check must not replace a chat that is already on screen.
+        if (!stale) setThread((th) => { if (!th) setError(e.message); return th })
+      })
     load()
     const timer = setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS)
     return () => {
@@ -43,7 +55,7 @@ export default function Thread({ id }) {
     setSendError('')
     try {
       const message = await talkApi.sendMessage(id, text)
-      setThread((th) => ({ ...th, messages: [...th.messages, message] }))
+      setThread((th) => ({ ...th, messages: th.messages.some((m) => m.id === message.id) ? th.messages : [...th.messages, message] }))
       setText('')
     } catch (err) {
       setSendError(err.message)

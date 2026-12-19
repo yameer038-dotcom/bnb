@@ -11,6 +11,7 @@ from .auth import require_host, require_user
 from .availability import is_taken
 from .db import get_db
 from .models import BookingRecord, Place, User
+from .features.messages import UtcDatetime
 
 router = APIRouter(prefix="/api")
 
@@ -34,7 +35,7 @@ class RequestOut(BaseModel):
     kind: str = "night"  # "day" for day use: check_in is the date
     for_name: str | None = None  # booked for someone else
     for_phone: str | None = None
-    created_at: datetime | None = None  # when the request was sent: hosts are asked to answer within a day
+    created_at: UtcDatetime | None = None  # when the request was sent: hosts are asked to answer within a day
 
 
 def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut:

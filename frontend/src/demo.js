@@ -46,18 +46,23 @@ function filter(places, p) {
 }
 
 /** Like the server: each night at its price (Friday and Saturday at the weekend price). */
+/** What the nights cost: the weekend price (Friday and Saturday nights) when the place has one. */
+function nightsTotal(place, start, nights) {
+  let total = 0
+  for (let i = 0; i < nights; i++) {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getDay() // calendar days: a clock change is not a day of 23 or 25 hours
+    total += (day === 5 || day === 6) && place.weekend_price ? place.weekend_price : place.price
+  }
+  return total
+}
+
 function withTotals(places, p) {
   if (!p.check_in || !p.check_out) return places
   const start = new Date(`${p.check_in}T00:00:00`)
   const nights = Math.round((new Date(`${p.check_out}T00:00:00`) - start) / 86400000)
   if (nights < 1) return places
   return places.filter((x) => !x.min_nights || nights >= x.min_nights).map((x) => {
-    let total = 0
-    for (let i = 0; i < nights; i++) {
-      const day = new Date(start.getTime() + i * 86400000).getDay()
-      total += (day === 5 || day === 6) && x.weekend_price ? x.weekend_price : x.price
-    }
-    return { ...x, stay_total: total, stay_nights: nights }
+    return { ...x, stay_total: nightsTotal(x, start, nights), stay_nights: nights }
   })
 }
 
@@ -256,12 +261,15 @@ export async function demoRequest(path, options = {}) {
     const stay = JSON.parse(options.body)
     const place = places.find((x) => x.id === stay.place_id) ?? fail('place_not_found')
     const day = stay.kind === 'day'
-    const nights = day ? 1 : Math.round((new Date(stay.check_out) - new Date(stay.check_in)) / 86400000)
-    if (nights < 1) fail('bad_dates')
+    const from = new Date(`${stay.check_in}T00:00:00`)
+    const nights = day ? 1 : Math.round((new Date(`${stay.check_out}T00:00:00`) - from) / 86400000)
+    if (!(nights >= 1)) fail('bad_dates')
+    notPast(stay.check_in)
+    if (!day && place.min_nights && nights < place.min_nights) fail('min_nights')
     if (stay.guests > place.max_guests) fail('too_many_guests')
-    const total = day ? place.day_use_price ?? fail('no_day_use') : nights * place.price
+    const total = day ? place.day_use_price ?? fail('no_day_use') : nightsTotal(place, from, nights)
     const pay_now = Math.round(total * 10) / 100
-    return { nights, price: day ? total : place.price, total, pay_now, pay_on_arrival: total - pay_now, kind: stay.kind ?? 'night', breakdown: [] }
+    return { nights, price: day ? total : Math.round(total / nights), total, pay_now, pay_on_arrival: total - pay_now, kind: stay.kind ?? 'night', breakdown: [] }
   }
   if (method === 'POST' && route === '/assistant') {
     const message = JSON.parse(options.body).message

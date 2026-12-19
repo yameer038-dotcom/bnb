@@ -106,7 +106,7 @@ const texts = (f) => ({ title: f.title, area: f.area, about: f.about, city: f.ci
 
 const toBody = {
   rides: (f) => ({ ...texts(f), vehicle: f.vehicle, make_model: f.make_model, seats: Number(f.seats), languages: f.languages,
-    airport_prices: prices(f.airport_prices), city_prices: prices(f.city_prices), in_city_price: number(f.in_city_price) }),
+    airport_prices: prices(f.airport_prices), city_prices: prices(Object.fromEntries(Object.entries(f.city_prices).filter(([c]) => c !== f.city))), in_city_price: number(f.in_city_price) }),
   guides: (f) => ({ ...texts(f), languages: f.languages, specialties: f.specialties, cities: f.cities.filter((c) => c !== f.city),
     half_day_price: Number(f.half_day_price), price: Number(f.price), max_group: Number(f.max_group), licensed: f.licensed, years: Number(f.years) }),
 }

@@ -1,11 +1,27 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
+import { usePointName } from './ServiceParts.jsx'
+
+let metaPromise = null
+/** The city names, fetched once, for cards shown on pages that were not given the app's meta. */
+function useMeta() {
+  const [meta, setMeta] = useState(null)
+  useEffect(() => {
+    let stale = false
+    metaPromise ??= api.meta().catch(() => { metaPromise = null; return null })
+    metaPromise.then((m) => !stale && setMeta(m))
+    return () => { stale = true }
+  }, [])
+  return meta
+}
 
 /** What a service booking includes, on request cards: for cars the driver and the delivery (with the stay's area). */
 export function ServiceDetails({ item }) {
   const { t, tr, arrow } = useLang()
   const d = item.details ?? {}
+  const point = usePointName(useMeta())
   if (item.service === 'transport') {
-    const point = (key) => (key?.startsWith('airport_') ? t.more.airports[key.slice(8)] : key)
     return (
       <span className="service-details">
         <bdi dir="ltr">{d.time}</bdi> · {point(d.start)} {arrow} {point(d.end)} · {t.more.passengersN.replace('{n}', d.passengers)}
@@ -23,7 +39,7 @@ export function ServiceDetails({ item }) {
   if (item.service === 'guides') {
     return (
       <span className="service-details">
-        {d.length === 'half' ? t.more.halfDay : t.more.fullDay} · {d.city} · {t.assistant.guestsN.replace('{n}', d.people)}
+        {d.length === 'half' ? t.more.halfDay : t.more.fullDay} · {point(d.city)} · {t.assistant.guestsN.replace('{n}', d.people)}
         {d.meeting && <> · <bdi>{d.meeting}</bdi></>}
       </span>
     )

@@ -1,0 +1,55 @@
+"""Regression tests for the bugs found by the 2026-12-20 bug hunt (docs/audits/BUGS-2026-12-20-*.md)."""
+from datetime import date, timedelta
+
+from app import ai_search
+from app.features.trust import normalize_phone
+from tests.helpers import account
+from tests.test_services import CAR
+
+
+def test_a_guest_count_is_not_a_price():  # BE1-03, BE2-03
+    for text in ("chalet in latakia for up to 6 people", "house damascus max 4 guests", "farm in homs bis 8 personen"):
+        assert ai_search.rules(text).max_price is None, text
+    assert ai_search.rules("house in hama under 80 dollars").max_price == 80
+
+
+def test_huge_or_odd_digits_do_not_crash_the_search(client):  # BE1-02
+    for query in ("max_price=99999999999999999999", "guests=%C2%B2", "min_bedrooms=%C2%B2"):
+        assert client.get(f"/api/search?q=house&{query}").status_code < 500, query
+    assert ai_search.rules("house for 99999999999999999999 people").guests != 99999999999999999999
+
+
+def test_a_name_of_only_spaces_is_refused(client):  # BE1-05
+    body = {"email": "x@example.com", "password": "long enough", "name": "   ", "role": "guest"}
+    assert client.post("/api/auth/signup", json=body).status_code == 422
+
+
+def test_arabic_digits_in_a_phone_become_ordinary_digits():  # BE1-07
+    assert normalize_phone("09\u0663\u0663\u0661\u0662\u0663\u0664\u0665\u0666") == normalize_phone("0933123456") == "+963933123456"
+
+
+def test_the_events_range_is_capped_and_checked(client):  # BE2-02
+    assert client.get("/api/events?end=9999-12-31").status_code == 200
+    assert client.get("/api/events?start=2030-01-02&end=2030-01-01").status_code == 400
+
+
+def test_a_negative_limit_is_refused(client):  # BE2-11
+    assert client.get("/api/transport?limit=-1").status_code == 422
+    assert client.get("/api/guides?limit=-1").status_code == 422
+
+
+def test_a_home_tick_does_not_cover_a_car(client):  # BE2-06
+    from app.db import SessionLocal
+    from app.features.verification import Verification
+    from app.models import User
+
+    account(client, "host@example.com")
+    with SessionLocal() as db:
+        row = db.get(Verification, db.query(User).filter(User.email == "host@example.com").one().id)
+        row.offers = ["home"]  # what a home-only verification stores
+        db.commit()
+    car = client.post("/api/provider/cars", json=CAR).json()
+    response = client.post(f"/api/provider/cars/{car['id']}/publish")
+    assert response.status_code == 400 and response.json()["detail"] == "not_verified"
+    with SessionLocal() as db:
+        assert db.query(Verification).one().status == "needs_fix"

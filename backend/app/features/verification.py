@@ -112,9 +112,16 @@ def is_verified(db: Session, user_id: int | None) -> bool:
     return bool(row and row.status == "verified" and not expired(row))
 
 
-def require_verified(db: Session, user: User) -> None:
-    """Homes, cars, drivers and guides go live only once their host is verified."""
+def require_verified(db: Session, user: User, offer: str | None = None) -> None:
+    """Homes, cars, drivers and guides go live only once their host is verified for that kind of offer."""
     if not is_verified(db, user.id):
+        raise HTTPException(400, "not_verified")
+    row = db.get(Verification, user.id)
+    if offer and row.offers and offer not in row.offers:
+        # Checked for something else (a home, say): a car, driver or guide needs its own proofs first.
+        row.status, row.reason = "needs_fix", "new_offer"
+        row.history = [*row.history, {"at": _now().isoformat(), "by": None, "action": "recheck", "reason": "new_offer"}]
+        db.commit()
         raise HTTPException(400, "not_verified")
 
 
@@ -139,6 +146,12 @@ def needed(offers: list[str]) -> list[str]:
     return list(dict.fromkeys(slots))
 
 
+def stale_call(row: Verification) -> bool:
+    """A call from before the last tick does not count for a new check (after expiry or a recheck)."""
+    return bool((expired(row) or row.status == "needs_fix") and row.verified_at and row.call_slot
+                and _utc(row.call_slot) <= _utc(row.verified_at))
+
+
 def steps(user: User, row: Verification, offers: list[str]) -> dict:
     files = row.files or {}
     proofs = [s for s in needed(offers) if s not in ("id_front", "id_back", "selfie")]
@@ -147,7 +160,7 @@ def steps(user: User, row: Verification, offers: list[str]) -> dict:
         "phone": bool(user.phone_verified),
         "id": all(files.get(s) for s in ("id_front", "id_back", "selfie")),
         "proof": all(files.get(s) for s in proofs) and ("home" not in offers or bool(row.home_proof_type)),
-        "call": (not call_needed) or row.call_slot is not None,
+        "call": (not call_needed) or (row.call_slot is not None and not stale_call(row)),
     }
 
 
@@ -163,7 +176,8 @@ def purge_old_photos(db: Session) -> None:
     """Delete ID and proof photos 30 days after the decision; keep what was checked."""
     cutoff = _now() - KEEP_PHOTOS_FOR
     for row in db.scalars(select(Verification).where(Verification.decided_at.is_not(None))):
-        if row.files and row.status not in ("waiting",) and _utc(row.decided_at) < cutoff:
+        # not "needs_fix": the host may have uploaded new photos since the decision
+        if row.files and row.status in ("verified", "removed") and _utc(row.decided_at) < cutoff:
             for name in row.files.values():
                 (private_dir() / name).unlink(missing_ok=True)
             row.files = {}
@@ -496,6 +510,14 @@ def remove(user_id: int, body: Removal, db: Session = Depends(get_db), admin: Us
         phone = b.for_phone or (guest.phone if guest and guest.phone_verified else None)
         affected.append(Affected(reference=b.reference, name=b.for_name or (guest.name if guest else None), phone=phone,
                                  listing=place.name.get("en") or place.id, check_in=str(b.check_in)).model_dump())
+    from .services.models import ServiceBooking, ServiceListing
+
+    for b, listing in db.execute(select(ServiceBooking, ServiceListing).join(ServiceListing, ServiceBooking.listing_id == ServiceListing.id).where(
+            ServiceListing.owner_id == user_id, ServiceBooking.status.in_(("pending", "accepted")), ServiceBooking.end_date >= today)):
+        guest = db.get(User, b.guest_id) if b.guest_id else None
+        phone = b.for_phone or (guest.phone if guest and guest.phone_verified else None)
+        affected.append(Affected(reference=b.reference, name=b.for_name or (guest.name if guest else None), phone=phone,
+                                 listing=(listing.title or {}).get("en") or listing.id, check_in=str(b.start_date)).model_dump())
     db.commit()
     return {"offline": offline, "guests": affected}
 

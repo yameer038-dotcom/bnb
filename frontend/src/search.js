@@ -71,6 +71,7 @@ export function useSearch(active, meta) {
       : api.places(params, controller.signal).then((places) => ({ places, smart: null }))
     run
       .then((result) => {
+        if (controller.signal.aborted) return
         setFound(result)
         setError(false)
       })

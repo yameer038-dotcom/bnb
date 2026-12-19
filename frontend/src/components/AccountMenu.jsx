@@ -20,7 +20,7 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
       <summary aria-label={t.accountMenu}>
         <MenuIcon size={18} />
         <span className="avatar" aria-hidden="true">
-          {user ? user.name.trim().charAt(0).toUpperCase() : <UserIcon size={18} />}
+          {user ? (Array.from(user.name.trim())[0] ?? '').toUpperCase() : <UserIcon size={18} />}
         </span>
       </summary>
       <div className="menu-panel">

@@ -52,7 +52,7 @@ export function HostSection({ place }) {
     <section className="host-section">
       <div className="host-row">
         <span className="host-avatar" aria-hidden="true">
-          {place.host_first_name[0]}
+          {Array.from(place.host_first_name)[0]}
           {place.host_tick && <span className="host-avatar-tick"><Tick size={20} /></span>}
         </span>
         <strong>{fill(t.vf.hostedBy, { name: place.host_first_name })}</strong>

@@ -8,7 +8,7 @@ accepted booking holds the guide's date. 10% online, the rest in cash to the gui
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -97,7 +97,7 @@ def busy(db: Session, guide: ServiceListing, day: date) -> bool:
 
 @router.get("/guides", response_model=list[GuideOut])
 def guides(city: City | None = None, day: date | None = None, language: DriverLanguage | None = None,
-           specialty: Specialty | None = None, people: int = 0, limit: int = 0, db: Session = Depends(get_db)):
+           specialty: Specialty | None = None, people: int = 0, limit: int = Query(0, ge=0, le=100), db: Session = Depends(get_db)):
     """Live guides. A city finds those who guide there; with a day, guides already booked that day are left out."""
     query = select(ServiceListing).where(ServiceListing.service == SERVICE, ServiceListing.status == "live")
     results = []
