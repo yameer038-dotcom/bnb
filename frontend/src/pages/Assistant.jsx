@@ -182,6 +182,7 @@ export default function Assistant({ meta }) {
       if (saved.request === mine && out.conversation_id) saved.conversationId = out.conversation_id
     } catch (e) {
       reply = { role: 'assistant', error: e.message }
+      if (saved.request === mine) setText((typed) => typed || clean)  // give the text back so it can be sent again
     }
     if (saved.request !== mine) return // a new chat or a sign-out came first: this answer is not wanted
     saved.messages = [...saved.messages, reply]

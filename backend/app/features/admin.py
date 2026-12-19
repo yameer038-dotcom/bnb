@@ -14,6 +14,7 @@ from ..host import is_complete
 from ..models import BookingRecord, Place, User
 from ..requests import payment_status
 from .messages import UtcDatetime
+from .services.models import ServiceBooking
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
@@ -26,12 +27,15 @@ def _counts(db: Session, column) -> dict[str, int]:
 def overview(db: Session = Depends(get_db)):
     from .reports import Report
 
-    awaiting = db.scalar(
-        select(func.count()).where(
-            BookingRecord.pay_method.in_(WALLETS),
-            BookingRecord.status == "pending",
-            or_(BookingRecord.payment_status.is_(None), BookingRecord.payment_status == "unpaid"),
+    awaiting = sum(
+        db.scalar(
+            select(func.count()).where(
+                model.pay_method.in_(WALLETS),
+                model.status == "pending",
+                or_(model.payment_status.is_(None), model.payment_status == "unpaid"),
+            )
         )
+        for model in (BookingRecord, ServiceBooking)  # stays and services (cars, rides, tours, tickets)
     )
     return {
         "users": _counts(db, User.role),

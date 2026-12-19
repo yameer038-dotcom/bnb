@@ -156,7 +156,7 @@ export default {
     too_many_guests: 'Trop de voyageurs pour ce logement.',
     need_transaction: "Saisissez d'abord le numéro de transaction (chiffres uniquement).",
     place_not_found: "Ce logement est introuvable.",
-    server: "Une erreur s'est produite. Le serveur fonctionne-t-il ?",
+    server: "Une erreur s'est produite. Vérifiez votre connexion internet et réessayez.",
     bad_login: "E-mail ou mot de passe incorrect.",
     email_taken: "Un compte existe déjà avec cet e-mail.",
     sign_in: "Veuillez d'abord vous connecter.",

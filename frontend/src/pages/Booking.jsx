@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
-import { money, useLang } from '../i18n/index.js'
+import { useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import PriceBreakdown, { NightList } from '../components/PriceBreakdown.jsx'
@@ -184,8 +184,6 @@ export default function Booking({ place }) {
               <div className="between"><dt>{t.payLater}</dt><dd><Price amount={quote.pay_on_arrival} rate={rate} /></dd></div>
               <div className="between total"><dt>{t.payNow}</dt><dd><Price amount={quote.pay_now} rate={rate} /></dd></div>
               <PriceBreakdown quote={quote} />
-              <div className="between"><dt>{t.payLater}</dt><dd>{money(quote.pay_on_arrival)}</dd></div>
-              <div className="between total"><dt>{t.payNow}</dt><dd>{money(quote.pay_now)}</dd></div>
             </dl>
           ) : null}
           {quote ? (

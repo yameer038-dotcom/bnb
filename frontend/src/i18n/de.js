@@ -156,7 +156,7 @@ export default {
     too_many_guests: 'Zu viele Gäste für diese Unterkunft.',
     need_transaction: 'Geben Sie zuerst die Transaktionsnummer ein (nur Ziffern).',
     place_not_found: 'Diese Unterkunft wurde nicht gefunden.',
-    server: 'Etwas ist schiefgelaufen. Läuft der Server?',
+    server: 'Etwas ist schiefgelaufen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
     bad_login: "E-Mail oder Passwort ist falsch.",
     email_taken: "Für diese E-Mail gibt es schon ein Konto.",
     sign_in: "Bitte melden Sie sich zuerst an.",

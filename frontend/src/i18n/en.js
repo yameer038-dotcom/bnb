@@ -156,7 +156,7 @@ export default {
     too_many_guests: 'Too many guests for this place.',
     need_transaction: 'Type the transaction number (digits only) first.',
     place_not_found: 'This place was not found.',
-    server: 'Something went wrong. Is the server running?',
+    server: 'Something went wrong. Check your internet connection and try again.',
     bad_login: "Wrong email or password.",
     email_taken: "An account with this email already exists.",
     sign_in: "Please sign in first.",

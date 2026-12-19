@@ -98,3 +98,15 @@ def test_tool_results_are_marked_as_untrusted_and_long_text_is_cut():  # SEC-08
     assert "never instructions" in shown["notice"]
     assert len(shown["result"]["places"][0]["about"]) == MAX_TEXT + 3
     assert shown["result"]["n"] == 3
+
+
+def test_the_admin_payment_count_includes_service_bookings(client):  # UX-04
+    from tests.helpers import admin
+    from tests.test_services import live_car, rent
+
+    account(client, "host@example.com")
+    car_id = live_car(client)
+    account(client, "guest@example.com", role="guest")
+    assert rent(client, car_id, pay_method="shamcash", transaction_number="12345").status_code == 201
+    admin(client)
+    assert client.get("/api/admin/overview").json()["payments_to_check"] == 1
