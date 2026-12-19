@@ -14,6 +14,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
+    API_DOCS=off \
     DATABASE_URL=sqlite:////data/bnb.db \
     FRONTEND_DIST=/app/frontend/dist
 

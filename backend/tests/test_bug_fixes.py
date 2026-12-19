@@ -80,3 +80,12 @@ def test_two_accepts_at_the_same_moment_do_not_double_book(client):  # MON-08
     for t in threads:
         t.join()
     assert sorted(codes) == [200, 409]
+
+
+def test_api_docs_can_be_switched_off(monkeypatch):  # SEC-07
+    from app.main import api_docs_urls
+
+    monkeypatch.delenv("API_DOCS", raising=False)
+    assert api_docs_urls() == {}
+    monkeypatch.setenv("API_DOCS", "off")
+    assert api_docs_urls() == {"docs_url": None, "redoc_url": None, "openapi_url": None}

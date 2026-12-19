@@ -36,7 +36,15 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan)
+def api_docs_urls() -> dict:
+    """The interactive API pages (/docs, /redoc, /openapi.json) help developers but show attackers
+    every route. API_DOCS=off hides them; the Docker image sets that."""
+    if os.environ.get("API_DOCS", "on").lower() == "off":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {}
+
+
+app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan, **api_docs_urls())
 
 app.add_middleware(
     CORSMiddleware,
