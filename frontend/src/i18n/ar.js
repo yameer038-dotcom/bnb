@@ -103,7 +103,7 @@ export default {
   noTrips: "ليس لديك طلبات حجز بعد. تظهر هنا الطلبات التي ترسلها وأنت مسجّل الدخول.",
   accept: "قبول",
   decline: "رفض",
-  statusNames: {"pending": "بانتظار المضيف", "accepted": "مقبول", "declined": "مرفوض"},
+  statusNames: {"pending": "بانتظار المضيف", "accepted": "مقبول", "declined": "مرفوض", "expired": "انتهت المهلة"},
   guestNoAccount: "ضيف بلا حساب",
   seeTrips: "اعرض رحلاتك",
   photos: "الصور",

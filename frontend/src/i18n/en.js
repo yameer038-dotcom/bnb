@@ -103,7 +103,7 @@ export default {
   noTrips: "You have no booking requests yet. Requests you send while signed in appear here.",
   accept: "Accept",
   decline: "Decline",
-  statusNames: {"pending": "Waiting for the host", "accepted": "Accepted", "declined": "Declined"},
+  statusNames: {"pending": "Waiting for the host", "accepted": "Accepted", "declined": "Declined", "expired": "Expired"},
   guestNoAccount: "Guest without an account",
   seeTrips: "See your trips",
   photos: "Photos",

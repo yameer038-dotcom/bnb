@@ -1,4 +1,5 @@
 from . import settings  # noqa: F401  (loads backend/.env first)
+import asyncio
 import os
 import secrets
 from contextlib import asynccontextmanager
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from .clock import syria_today
 from .availability import is_taken
+from .expiry import run_forever
 from .booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
@@ -34,7 +36,9 @@ from .features.day_use import offers_day_use
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    closer = asyncio.create_task(run_forever())  # closes requests nobody answered (app/expiry.py)
     yield
+    closer.cancel()
 
 
 def api_docs_urls() -> dict:

@@ -1,0 +1,76 @@
+"""Requests that nobody answered must not hold dates or seats for ever (MON-02, MON-04).
+
+A pending request ends when
+- it is older than REQUEST_HOURS (48) and nothing is holding it up. A wallet payment still waiting for
+  an admin to check the transfer is not the host's delay, so it keeps waiting;
+- its first day has passed;
+- another request for the same dates was accepted in the meantime (then it is declined).
+The job runs when the server starts and every half hour; `decide` also runs it before an answer, so
+nobody can accept a request that has already run out.
+"""
+import asyncio
+import logging
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session
+
+from .availability import is_taken
+from .clock import syria_today
+from .data import WALLETS
+from .models import BookingRecord
+
+REQUEST_HOURS = 48
+log = logging.getLogger("expiry")
+
+
+def stale_clause(model, first_day, now: datetime, today):
+    """SQL: a pending request that has run out (too old, or its first day is past)."""
+    waiting_for_admin = and_(model.pay_method.in_(WALLETS), or_(model.payment_status.is_(None), model.payment_status == "unpaid"))
+    too_old = and_(model.created_at < now - timedelta(hours=REQUEST_HOURS), ~waiting_for_admin)
+    return and_(model.status == "pending", or_(too_old, first_day < today))
+
+
+def expire_stale(db: Session, now: datetime | None = None, today=None, decline_taken: bool = True) -> int:
+    """Mark run-out requests `expired` and decline the ones whose dates were taken. Returns how many changed."""
+    from .features.services.bookings import is_listing_taken
+    from .features.services.models import ServiceBooking
+    from .features.services.registry import SERVICES
+
+    now = now or datetime.now(timezone.utc)
+    today = today or syria_today()
+    changed = 0
+    for model, first_day in ((BookingRecord, BookingRecord.check_in), (ServiceBooking, ServiceBooking.start_date)):
+        for row in db.scalars(select(model).where(stale_clause(model, first_day, now, today))):
+            row.status = "expired"
+            changed += 1
+    for row in db.scalars(select(BookingRecord).where(BookingRecord.status == "pending", decline_taken)):
+        if is_taken(db, row.place_id, row.check_in, row.check_out, ignore=row.reference):
+            row.status = "declined"
+            changed += 1
+    for row in db.scalars(select(ServiceBooking).where(ServiceBooking.status == "pending", decline_taken)):
+        holds_dates = SERVICES[row.service].pattern not in ("ride", "ticket")
+        if holds_dates and is_listing_taken(db, row.listing_id, row.start_date, row.end_date, ignore=row.reference):
+            row.status = "declined"
+            changed += 1
+    if changed:
+        db.commit()
+    return changed
+
+
+async def run_forever(every_seconds: int = 1800) -> None:
+    """Background loop started with the server (see main.lifespan)."""
+    from .db import SessionLocal
+
+    def once() -> None:
+        with SessionLocal() as db:
+            n = expire_stale(db)
+            if n:
+                log.info("closed %s old requests", n)
+
+    while True:
+        try:
+            await asyncio.to_thread(once)
+        except Exception:  # never let one bad run stop the loop
+            log.exception("closing old requests failed")
+        await asyncio.sleep(every_seconds)

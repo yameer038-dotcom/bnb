@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from .limits import MAX_ROWS
 from .auth import require_host, require_user
+from .expiry import expire_stale
 from .availability import accept_lock, is_taken, lock_place
 from .db import get_db
 from .models import BookingRecord, Place, User
@@ -92,6 +93,7 @@ def trips(db: Session = Depends(get_db), user: User = Depends(require_user)):
 
 
 def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
+    expire_stale(db, decline_taken=False)  # a taken-dates answer says "dates_taken" below
     booking = db.get(BookingRecord, reference)
     if booking is None:
         raise HTTPException(404, "request_not_found")

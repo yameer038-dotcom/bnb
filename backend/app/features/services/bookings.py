@@ -18,6 +18,7 @@ from ...limits import MAX_ROWS
 from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
+from ...expiry import expire_stale
 from ...booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
@@ -151,6 +152,7 @@ def requests(db: Session = Depends(get_db), host: User = Depends(require_host)):
 
 
 def decide(db: Session, host: User, reference: str, status: str) -> ServiceRequestOut:
+    expire_stale(db, decline_taken=False)  # a taken-dates answer says "dates_taken" below
     booking, listing = _find(db, reference)
     if listing.owner_id != host.id:
         raise HTTPException(403, "not_yours")

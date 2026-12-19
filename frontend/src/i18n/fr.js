@@ -103,7 +103,7 @@ export default {
   noTrips: "Vous n'avez encore aucune demande. Celles envoyées en étant connecté apparaissent ici.",
   accept: "Accepter",
   decline: "Refuser",
-  statusNames: {"pending": "En attente de l'hôte", "accepted": "Acceptée", "declined": "Refusée"},
+  statusNames: {"pending": "En attente de l'hôte", "accepted": "Acceptée", "declined": "Refusée", "expired": "Expirée"},
   guestNoAccount: "Voyageur sans compte",
   seeTrips: "Voir vos voyages",
   photos: "Photos",

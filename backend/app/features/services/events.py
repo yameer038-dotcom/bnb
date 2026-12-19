@@ -8,7 +8,7 @@ event's and that enough seats are left (pending and accepted requests hold seats
 10% online, the rest at the door, like every booking.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...clock import syria_today
+from ...expiry import stale_clause
 from ...auth import optional_user
 from ...db import get_db
 from ...models import User
@@ -95,7 +96,8 @@ def seats_taken(db: Session, event_id: str, days: list[date]) -> dict[date, int]
         return taken
     rows = db.scalars(select(ServiceBooking).where(
         ServiceBooking.listing_id == event_id, ServiceBooking.status.in_(("pending", "accepted")),
-        ServiceBooking.start_date.in_(days)))
+        ServiceBooking.start_date.in_(days),
+        ~stale_clause(ServiceBooking, ServiceBooking.start_date, datetime.now(timezone.utc), syria_today())))
     for booking in rows:
         taken[booking.start_date] += sum((booking.details or {}).get("tickets", {}).values())
     return taken

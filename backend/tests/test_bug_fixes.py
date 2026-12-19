@@ -192,3 +192,89 @@ def test_sending_the_same_request_twice_gives_back_the_first(client):  # MON-05
     client.cookies.clear()
     sign_in(client, "host@example.com")
     assert len(client.get("/api/host/requests").json()) == 2
+
+
+def _expire(hours_later=0, today=None):
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.expiry import expire_stale
+
+    with SessionLocal() as db:
+        return expire_stale(db, now=datetime.now(timezone.utc) + timedelta(hours=hours_later), today=today)
+
+
+def test_an_unanswered_request_expires_after_48_hours(client):  # MON-04
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    reference = book(client, place_id, start_in_days=10).json()["reference"]
+    assert _expire(hours_later=47) == 0
+    assert _expire(hours_later=49) == 1
+    assert client.get("/api/trips").json()[0]["status"] == "expired"
+    sign_in(client, "host@example.com")
+    answer = client.post(f"/api/host/requests/{reference}/accept")
+    assert (answer.status_code, answer.json()["detail"]) == (409, "not_pending")
+
+
+def test_a_request_whose_day_has_passed_cannot_be_accepted(client):  # MON-04
+    from datetime import date, timedelta
+
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    book(client, place_id, start_in_days=3)
+    assert _expire(today=date.today() + timedelta(days=4)) == 1
+    assert client.get("/api/trips").json()[0]["status"] == "expired"
+
+
+def test_a_wallet_payment_waiting_for_the_admin_does_not_expire_by_age(client):  # MON-04
+    from tests.helpers import live_place, wallet_book
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    wallet_book(client, place_id, start_in_days=10)
+    assert _expire(hours_later=100) == 0
+
+
+def test_a_request_is_declined_when_its_dates_were_taken(client):  # MON-04
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "one@example.com", role="guest")
+    first = book(client, place_id, start_in_days=10, nights=3).json()["reference"]
+    account(client, "two@example.com", role="guest")
+    book(client, place_id, start_in_days=11, nights=3)
+    sign_in(client, "host@example.com")
+    assert client.post(f"/api/host/requests/{first}/accept").status_code == 200
+    assert _expire() == 1
+    statuses = sorted(r["status"] for r in client.get("/api/host/requests").json())
+    assert statuses == ["accepted", "declined"]
+
+
+def test_ticket_seats_come_back_when_a_request_runs_out(client):  # MON-02
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.features.services.events import seats_taken
+    from app.features.services.models import ServiceBooking
+    from tests.test_events import EVENT, next_friday
+    from tests.test_more_services import host_id, listing
+
+    account(client, "organizer@example.com")
+    event_id = listing("events", EVENT, city="hama", price=10, owner=host_id(client))
+    account(client, "guest@example.com", role="guest")
+    body = {"event_id": event_id, "date": str(next_friday()), "tickets": {"standard": 2}, "pay_method": "card"}
+    assert client.post("/api/events/bookings", json=body).status_code == 201
+    with SessionLocal() as db:
+        assert seats_taken(db, event_id, [next_friday()])[next_friday()] == 2
+        order = db.query(ServiceBooking).one()
+        order.created_at = datetime.now(timezone.utc) - timedelta(hours=60)
+        db.commit()
+        assert seats_taken(db, event_id, [next_friday()])[next_friday()] == 0
