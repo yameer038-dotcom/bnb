@@ -300,3 +300,24 @@ def test_a_guest_can_send_the_transfer_number_again_after_a_rejection(client):  
     assert (second.status_code, second.json()["detail"]) == (409, "cannot_resend")
     account(client, "other@example.com", role="guest")
     assert client.put(f"/api/trips/{reference}/payment", json={"transaction_number": "444"}).status_code == 403
+
+
+def test_an_admin_can_hide_and_restore_a_car_or_event(client):  # PROD-05
+    from tests.helpers import admin, sign_in
+    from tests.test_services import live_car
+
+    account(client, "host@example.com")
+    car_id = live_car(client)
+    assert client.get(f"/api/cars/{car_id}").status_code == 200
+    admin(client)
+    assert car_id in [x["id"] for x in client.get("/api/admin/listings?q=host@example.com").json()]
+    hidden = client.post(f"/api/admin/listings/{car_id}/suspend").json()
+    assert hidden["status"] == "suspended"
+    assert client.get(f"/api/cars/{car_id}").status_code == 404
+    sign_in(client, "host@example.com")
+    assert client.post(f"/api/provider/cars/{car_id}/publish").json()["detail"] == "suspended"  # the host cannot undo it
+    sign_in(client, "admin@example.com")
+    assert client.post(f"/api/admin/listings/{car_id}/restore").json()["status"] == "draft"
+    assert client.post("/api/admin/listings/nope/suspend").status_code == 404
+    sign_in(client, "host@example.com")
+    assert client.post(f"/api/admin/listings/{car_id}/suspend").status_code == 403

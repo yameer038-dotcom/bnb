@@ -69,6 +69,7 @@ function Places() {
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const [places, setPlaces, error, setError] = useAdmin('places', { q: search })
+  const [listings, setListings, listingsError, setListingsError] = useAdmin('listings', { q: search })
   const [busy, setBusy] = useState('')
 
   useEffect(() => {
@@ -90,6 +91,20 @@ function Places() {
     }
   }
 
+  async function toggleListing(listing) {
+    setBusy(listing.id)
+    setListingsError('')
+    try {
+      const action = listing.status === 'suspended' ? 'restore' : 'suspend'
+      const updated = await api.adminPost(`listings/${encodeURIComponent(listing.id)}/${action}`)
+      setListings((list) => list.map((p) => (p.id === updated.id ? updated : p)))
+    } catch (e) {
+      setListingsError(e.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   return (
     <div className="stack">
       <input className="field" type="search" aria-label={t.adminSearchPlaces} placeholder={t.adminSearchPlaces} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -106,6 +121,22 @@ function Places() {
             <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
           </div>
           <button type="button" className={p.status === 'suspended' ? 'outline' : 'outline danger-outline'} disabled={busy === p.id} onClick={() => toggle(p)}>
+            {p.status === 'suspended' ? t.adminRestore : t.adminSuspend}
+          </button>
+        </article>
+      ))}
+      <ErrorNote error={listingsError} />
+      {listings?.map((p) => (
+        <article key={p.id} className="listing">
+          <span className={`service-tag ${p.service}`}>{t.svc.tags[p.service] ?? p.service}</span>
+          <div className="between">
+            <div className="stack-tight">
+              <strong>{tr(p.name) || t.untitled}</strong>
+              <span className="muted"><bdi>{p.id}</bdi>{p.city && <> · {p.city}</>}{p.owner_email && <> · <bdi>{p.owner_email}</bdi></>}</span>
+            </div>
+            <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
+          </div>
+          <button type="button" className={p.status === 'suspended' ? 'outline' : 'outline danger-outline'} disabled={busy === p.id} onClick={() => toggleListing(p)}>
             {p.status === 'suspended' ? t.adminRestore : t.adminSuspend}
           </button>
         </article>

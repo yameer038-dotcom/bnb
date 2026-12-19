@@ -37,6 +37,8 @@ export default {
       suspended: 'This listing was suspended by an admin.',
       place_suspended: 'This listing is suspended, so it cannot take bookings.',
       bad_payment_status: 'Choose confirm or reject.',
+      listing_not_found: 'This listing was not found.',
+      not_removed: "This host's tick was not removed.",
     },
   },
   ar: {
@@ -76,6 +78,8 @@ export default {
       suspended: 'أوقف أحد المشرفين هذا الإعلان.',
       place_suspended: 'هذا الإعلان موقوف ولا يمكن حجزه.',
       bad_payment_status: 'اختر تأكيد أو رفض.',
+      listing_not_found: 'هذا الإعلان غير موجود.',
+      not_removed: 'ما انشالت علامة التوثيق عن هذا المضيف.',
     },
   },
   fr: {
@@ -115,6 +119,8 @@ export default {
       suspended: 'Cette annonce a été suspendue par un administrateur.',
       place_suspended: 'Cette annonce est suspendue et ne peut pas être réservée.',
       bad_payment_status: 'Choisissez confirmer ou refuser.',
+      listing_not_found: 'Cette annonce est introuvable.',
+      not_removed: "Le badge de cet hôte n'a pas été retiré.",
     },
   },
   de: {
@@ -154,6 +160,8 @@ export default {
       suspended: 'Diese Unterkunft wurde von einem Administrator gesperrt.',
       place_suspended: 'Diese Unterkunft ist gesperrt und kann nicht gebucht werden.',
       bad_payment_status: 'Wählen Sie bestätigen oder ablehnen.',
+      listing_not_found: 'Dieses Inserat wurde nicht gefunden.',
+      not_removed: 'Das Häkchen dieses Gastgebers wurde nicht entfernt.',
     },
   },
 }

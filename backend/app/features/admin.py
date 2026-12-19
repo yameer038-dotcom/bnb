@@ -15,7 +15,7 @@ from ..host import is_complete
 from ..models import BookingRecord, Place, User
 from ..requests import payment_status
 from .messages import UtcDatetime
-from .services.models import ServiceBooking
+from .services.models import ServiceBooking, ServiceListing
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
@@ -105,6 +105,60 @@ def restore(place_id: str, db: Session = Depends(get_db)):
     place = set_suspended(db, place_id, False)
     db.commit()
     return place_out(place, db.get(User, place.owner_id) if place.owner_id else None)
+
+
+class AdminListing(BaseModel):
+    id: str
+    service: str
+    name: dict[str, str]
+    city: str | None
+    status: str
+    owner_email: str | None
+
+
+def listing_out(row, owner: User | None) -> AdminListing:
+    return AdminListing(id=row.id, service=row.service, name=row.title or {}, city=row.city, status=row.status,
+                        owner_email=owner.email if owner else None)
+
+
+@router.get("/listings", response_model=list[AdminListing])
+def listings(q: str = "", status: str = "", service: str = "", db: Session = Depends(get_db)):
+    """Cars, drivers, guides and events, for hiding what is unsafe or fake (PROD-05)."""
+    query = select(ServiceListing, User).outerjoin(User, ServiceListing.owner_id == User.id).order_by(ServiceListing.position)
+    if status:
+        query = query.where(ServiceListing.status == status)
+    if service:
+        query = query.where(ServiceListing.service == service)
+    rows = db.execute(query.limit(MAX_ROWS)).all()
+    words = q.strip().lower()
+    if words:
+        rows = [r for r in rows if words in " ".join([r[0].id, r[0].service, r[0].city or "", r[1].email if r[1] else "", *(r[0].title or {}).values()]).lower()]
+    return [listing_out(*row) for row in rows[:200]]
+
+
+def set_listing_suspended(db: Session, listing_id: str, suspended: bool) -> ServiceListing:
+    row = db.get(ServiceListing, listing_id)
+    if row is None:
+        raise HTTPException(404, "listing_not_found")
+    if suspended:
+        row.status = "suspended"
+    elif row.status == "suspended":
+        row.status = "draft"  # the host publishes it again, which repeats every publishing check
+    return row
+
+
+@router.post("/listings/{listing_id}/suspend", response_model=AdminListing)
+def suspend_listing(listing_id: str, db: Session = Depends(get_db)):
+    row = set_listing_suspended(db, listing_id, True)
+    db.commit()
+    return listing_out(row, db.get(User, row.owner_id) if row.owner_id else None)
+
+
+@router.post("/listings/{listing_id}/restore", response_model=AdminListing)
+def restore_listing(listing_id: str, db: Session = Depends(get_db)):
+    row = set_listing_suspended(db, listing_id, False)
+    db.commit()
+    return listing_out(row, db.get(User, row.owner_id) if row.owner_id else None)
 
 
 class AdminBooking(BaseModel):
