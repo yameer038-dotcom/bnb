@@ -25,6 +25,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .. import gemini
 from ..clock import syria_today
+from ..ratelimit import allow, current_ip
 from ..ai_search import has_credentials
 from ..auth import optional_user
 from ..data import AMENITIES, CITIES, TYPES
@@ -633,6 +634,12 @@ def _allowed_today() -> bool:
         return True
 
 
+def _visitor_allowed(user) -> bool:
+    """One person gets 40 assistant messages an hour (and one address 80), whatever is left of the daily total."""
+    ip_ok = allow("assistant:ip", current_ip.get(), 80)
+    return ip_ok and (user is None or allow("assistant:user", user.id, 40))
+
+
 def available() -> bool:
     return os.environ.get("ASSISTANT", "on").lower() != "off" and has_credentials()
 
@@ -883,7 +890,7 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
     if conversation.turns >= MAX_TURNS:
         raise HTTPException(400, "conversation_full")
 
-    if not (available() and _allowed_today()):
+    if not (available() and _visitor_allowed(user) and _allowed_today()):
         out = _fallback(db, body.message)
         return {"conversation_id": None, "fallback": True, **out}
 

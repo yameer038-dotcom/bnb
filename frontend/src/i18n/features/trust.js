@@ -43,6 +43,7 @@ export default {
       too_many_tries: 'Too many wrong tries. Ask for a new code.',
       phone_not_verified: 'Verify your phone number before publishing.',
       too_many_attempts: 'Too many failed sign ins. Wait 15 minutes, or reset your password.',
+      too_many_requests: 'You are doing that too often. Please wait a while and try again.',
     },
   },
   ar: {
@@ -88,6 +89,7 @@ export default {
       too_many_tries: 'محاولات خاطئة كثيرة. اطلب رمزاً جديداً.',
       phone_not_verified: 'وثّق رقم هاتفك قبل النشر.',
       too_many_attempts: 'محاولات دخول فاشلة كثيرة. انتظر 15 دقيقة أو أعد تعيين كلمة المرور.',
+      too_many_requests: 'عم تعمل هذا الشي كتير. استنى شوي وجرّب من جديد.',
     },
   },
   fr: {
@@ -133,6 +135,7 @@ export default {
       too_many_tries: 'Trop d’essais erronés. Demandez un nouveau code.',
       phone_not_verified: 'Vérifiez votre numéro de téléphone avant de publier.',
       too_many_attempts: 'Trop de connexions échouées. Attendez 15 minutes ou réinitialisez votre mot de passe.',
+      too_many_requests: 'Vous faites cela trop souvent. Patientez un peu, puis réessayez.',
     },
   },
   de: {
@@ -178,6 +181,7 @@ export default {
       too_many_tries: 'Zu viele falsche Versuche. Fordern Sie einen neuen Code an.',
       phone_not_verified: 'Bestätigen Sie Ihre Telefonnummer, bevor Sie veröffentlichen.',
       too_many_attempts: 'Zu viele fehlgeschlagene Anmeldungen. Warten Sie 15 Minuten oder setzen Sie Ihr Passwort zurück.',
+      too_many_requests: 'Das geht zu oft. Bitte warten Sie etwas und versuchen Sie es erneut.',
     },
   },
 }

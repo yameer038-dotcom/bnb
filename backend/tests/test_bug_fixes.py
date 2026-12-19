@@ -321,3 +321,67 @@ def test_an_admin_can_hide_and_restore_a_car_or_event(client):  # PROD-05
     assert client.post("/api/admin/listings/nope/suspend").status_code == 404
     sign_in(client, "host@example.com")
     assert client.post(f"/api/admin/listings/{car_id}/suspend").status_code == 403
+
+
+def test_security_headers_are_sent(client):  # SEC-02
+    response = client.get("/api/meta")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert "Referrer-Policy" in response.headers
+
+
+def test_sign_up_is_limited_per_address(client):  # SEC-06
+    codes = []
+    for n in range(22):
+        body = {"email": f"bulk{n}@example.com", "password": "long enough", "name": "Bulk", "role": "guest"}
+        codes.append(client.post("/api/auth/signup", json=body).status_code)
+    assert codes[:20] == [201] * 20 and codes[20:] == [429, 429]
+
+
+def test_bookings_are_limited_per_person(client):  # SEC-06
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    codes = [book(client, place_id, start_in_days=2 + n, nights=1).status_code for n in range(22)]
+    assert codes[:20] == [201] * 20 and codes[20:] == [429, 429]
+
+
+def test_a_stranger_cannot_lock_the_owner_out(client):  # SEC-05
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    account(client, "owner@example.com", role="guest")
+    client.cookies.clear()
+    stranger = TestClient(app, client=("203.0.113.9", 5000))
+    for _ in range(5):
+        assert stranger.post("/api/auth/login", json={"email": "owner@example.com", "password": "wrong password"}).status_code == 401
+    assert stranger.post("/api/auth/login", json={"email": "owner@example.com", "password": "wrong password"}).json()["detail"] == "too_many_attempts"
+    # the owner, from their own address, is not locked out
+    assert client.post("/api/auth/login", json={"email": "owner@example.com", "password": "long enough"}).status_code == 200
+
+
+def test_one_address_cannot_spray_passwords_over_many_accounts(client):  # SEC-05
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    sprayer = TestClient(app, client=("203.0.113.50", 5000))
+    codes = [sprayer.post("/api/auth/login", json={"email": f"person{n}@example.com", "password": "Password1"}).status_code for n in range(32)]
+    assert codes[:30] == [401] * 30 and set(codes[30:]) == {429}
+
+
+def test_one_visitor_cannot_use_up_the_assistant_for_everyone(monkeypatch):  # SEC-01
+    from types import SimpleNamespace
+
+    from app import ratelimit
+    from app.features import assistant
+
+    ratelimit.reset()
+    greedy = SimpleNamespace(id=1)
+    results = [assistant._visitor_allowed(greedy) for _ in range(41)]
+    assert results[:40] == [True] * 40 and results[40] is False
+    assert assistant._visitor_allowed(SimpleNamespace(id=2)) is True

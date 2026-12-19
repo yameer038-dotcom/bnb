@@ -34,6 +34,7 @@ from sqlalchemy import JSON, DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..limits import MAX_ROWS
+from ..ratelimit import require
 from ..auth import require_admin, require_host
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
@@ -309,6 +310,7 @@ class Slot(BaseModel):
 
 @router.put("/verification/call", response_model=VerificationOut)
 def pick_call(body: Slot, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    require("call_slot", host, per_user=10, per_ip=30, seconds=86400)
     row = get_verification(db, host.id)
     _editable(row)
     at = _utc(body.at)

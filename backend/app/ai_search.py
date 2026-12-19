@@ -19,6 +19,7 @@ from collections import OrderedDict
 from pydantic import BaseModel
 
 from .clock import syria_today
+from .ratelimit import allow, current_ip
 from .data import AMENITIES, CITIES, TYPES
 from .search import mentions, normalize, parse_query
 
@@ -278,7 +279,7 @@ def understand(text: str) -> Understood:
             service, filters = _cache[key]
             return Understood(service=service, filters=filters, source="ai")
 
-    if time.monotonic() - _failed_at > RETRY_AFTER_FAILURE and _allowed_today():
+    if time.monotonic() - _failed_at > RETRY_AFTER_FAILURE and allow("ai_search", current_ip.get(), 60) and _allowed_today():
         try:
             service, filters = ask_model(text)
         except Exception as error:  # no key, network, refusal or a bad answer: fall back to rules

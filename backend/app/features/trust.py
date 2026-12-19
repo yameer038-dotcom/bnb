@@ -24,6 +24,7 @@ from sqlalchemy.orm import Mapped, Session, attributes, mapped_column
 from ..auth import COOKIE, hash_password, require_user, verify_password
 from ..db import Base, get_db
 from ..models import AuthSession, BookingRecord, Place, User
+from ..ratelimit import current_ip
 from . import notify
 
 PHONE_CODE_MINUTES = 10
@@ -31,6 +32,8 @@ RESET_CODE_MINUTES = 15
 MAX_TRIES = 5
 CODES_PER_HOUR = 3
 LOGIN_FAILURES = 5
+LOGIN_FAILURES_ANYWHERE = 20
+LOGIN_FAILURES_PER_IP = 30
 LOGIN_WINDOW = timedelta(minutes=15)
 
 router = APIRouter(prefix="/api")
@@ -56,6 +59,7 @@ class LoginFailure(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), index=True)
     at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    ip: Mapped[str | None] = mapped_column(String(45), index=True)
 
 
 now = AuthSession.now  # naive UTC, as SQLite gives it back
@@ -269,9 +273,15 @@ def reset_password(body: ResetIn, response: Response, db: Session = Depends(get_
 # Login protection (called from app/auth.py check_login)
 
 def guard_login(db: Session, email: str) -> None:
+    """Three limits, so that a stranger cannot lock the owner out and a script cannot guess in bulk:
+    5 failures for one email from one address, 20 for one email from anywhere (a spread-out attack on
+    one person), and 30 failures an hour from one address on any email (password spraying)."""
+    ip = current_ip.get()
     since = now() - LOGIN_WINDOW
-    failures = db.scalar(select(func.count()).where(LoginFailure.email == email, LoginFailure.at > since))
-    if failures >= LOGIN_FAILURES:
+    count = lambda *where: db.scalar(select(func.count()).where(LoginFailure.at > since, *where))  # noqa: E731
+    if (count(LoginFailure.email == email, LoginFailure.ip == ip) >= LOGIN_FAILURES
+            or count(LoginFailure.email == email) >= LOGIN_FAILURES_ANYWHERE
+            or db.scalar(select(func.count()).where(LoginFailure.ip == ip, LoginFailure.at > now() - timedelta(hours=1))) >= LOGIN_FAILURES_PER_IP):
         raise HTTPException(429, "too_many_attempts")
 
 
@@ -280,7 +290,7 @@ def record_login(db: Session, email: str, ok: bool) -> None:
         db.query(LoginFailure).filter(LoginFailure.email == email).delete()
     else:
         db.query(LoginFailure).filter(LoginFailure.at <= now() - LOGIN_WINDOW).delete()
-        db.add(LoginFailure(email=email, at=now()))
+        db.add(LoginFailure(email=email, at=now(), ip=current_ip.get()))
     db.commit()
 
 

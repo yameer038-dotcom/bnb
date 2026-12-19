@@ -19,6 +19,7 @@ from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
 from ...expiry import expire_stale
+from ...ratelimit import require
 from ...booking_rules import NewNumber, resend_transfer_number, pending_requests_like, refuse_own_listing, refuse_used_number
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
@@ -62,6 +63,8 @@ def is_listing_taken(db: Session, listing_id: str, start: date, end: date, ignor
 def create_booking(db: Session, listing: ServiceListing, start: date, end: date, details: dict, total: float,
                    pay: PayDetails, user: User | None) -> ServiceBooking:
     from ...main import someone_else  # here: main imports the features
+
+    require("booking", user, per_user=20, per_ip=40)
 
     for_name, for_phone = someone_else(pay)
     wallet = pay.pay_method in WALLETS

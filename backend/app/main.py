@@ -1,5 +1,6 @@
 from . import settings  # noqa: F401  (loads backend/.env first)
 import asyncio
+import mimetypes
 import os
 import secrets
 from contextlib import asynccontextmanager
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 from .clock import syria_today
 from .availability import is_taken
 from .expiry import run_forever
+from .ratelimit import current_ip, require
 from .booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
@@ -51,6 +53,26 @@ def api_docs_urls() -> dict:
 
 app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan, **api_docs_urls())
 
+SECURE = os.environ.get("SECURE_COOKIES") == "1"
+if os.environ.get("APP_ENV") == "production" and not SECURE:
+    raise RuntimeError("APP_ENV=production needs SECURE_COOKIES=1, or sign-in cookies travel over plain HTTP")
+
+
+@app.middleware("http")
+async def guard_every_request(request: Request, call_next):
+    """Keep the caller's address for the rate limits (app/ratelimit.py) and add the security headers."""
+    current_ip.set(request.client.host if request.client else "unknown")
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    # Only rules that cannot break pages: no framing, no plugins, no changed base address, forms stay on this site.
+    response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")
+    if SECURE:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
@@ -59,7 +81,20 @@ app.add_middleware(
 )
 app.include_router(host_router)
 app.include_router(photos_router)
-app.mount("/uploads", StaticFiles(directory=uploads_dir()), name="uploads")
+mimetypes.add_type("image/webp", ".webp")  # Windows does not know it
+
+
+class UploadFiles(StaticFiles):
+    """Photo names are random and never reused, so browsers may keep them for a year."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+app.mount("/uploads", UploadFiles(directory=uploads_dir()), name="uploads")
 app.include_router(requests_router)
 
 
@@ -238,6 +273,7 @@ def quote(stay: Stay, db: Session = Depends(get_db)):
 @app.post("/api/bookings", response_model=Booking, status_code=201)
 def book(request: BookingRequest, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     """Save a pending request. Demo only: nothing is charged."""
+    require("booking", user, per_user=20, per_ip=40)
     result = make_quote(db, request)
     for_name, for_phone = someone_else(request)
     wallet = request.pay_method in WALLETS
@@ -275,6 +311,7 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
 
 @app.post("/api/auth/signup", response_model=UserOut, status_code=201)
 def signup(body: Signup, response: Response, db: Session = Depends(get_db)):
+    require("signup", per_ip=20)
     user = User(email=body.email, name=body.name.strip(), role=body.role, password_hash=hash_password(body.password))
     db.add(user)
     try:

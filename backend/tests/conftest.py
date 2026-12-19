@@ -20,8 +20,11 @@ def client():
     """A client on a freshly created and seeded database."""
     from fastapi.testclient import TestClient
 
+    from app import ratelimit
     from app.db import Base, engine
     from app.main import app
+
+    ratelimit.reset()
 
     Base.metadata.drop_all(engine)
     with TestClient(app) as test_client:
