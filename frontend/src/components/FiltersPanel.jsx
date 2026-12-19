@@ -4,6 +4,7 @@ import { AMENITIES, NO_FILTERS } from '../search.js'
 import { amenityIcons } from './Icons.jsx'
 import { GuestStepper } from './SearchBar.jsx'
 import { nextDay, today } from '../stayDates.js'
+import { FOCUSABLE, trapTarget } from '../focusTrap.js'
 
 const PRICE_TOP = 300  // the slider's last step means "any price"
 
@@ -22,10 +23,23 @@ export default function FiltersPanel({ meta, search, onClose }) {
   const set = (changes) => setDraft((d) => ({ ...d, ...changes }))
 
   useEffect(() => {
+    const opener = document.activeElement  // the button that opened the panel: focus goes back to it
     panel.current?.querySelector('button, input')?.focus()
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const onKey = (e) => {
+      if (e.key === 'Escape') return onClose()
+      if (e.key !== 'Tab' || !panel.current) return
+      const items = [...panel.current.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.offsetParent !== null)
+      const target = trapTarget(items, document.activeElement, e.shiftKey)
+      if (target) {
+        e.preventDefault()
+        target.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (opener && document.contains(opener)) opener.focus()
+    }
   }, [])
 
   function apply() {
