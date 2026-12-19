@@ -8,7 +8,14 @@ An AI reviewer for the whole app. It finds gaps, proves them, and writes a list 
 |---|---|---|
 | Type `/audit` in Claude Code (optionally `/audit security`, `/audit performance`, `/audit ux`) | The full review by the `app-auditor` agent: scan, tests, build, every area, the user journeys, product gaps. Writes `AUDIT-<date>.md` and updates `known-issues.md`. | 15 to 30 minutes |
 | Ask: "use the app-auditor agent" | The same | same |
+| `/bughunt` | The code review: the linters plus four `bug-hunter` agents reading every file of the app line by line, proving each bug with a small reproduction (saved in `repro/`), then one merged fix list (`BUGS-<date>.md`). | 15 to 30 minutes |
+| `python tools/code_check.py` | The linters only: Ruff (Python), ESLint (React hooks and mistakes), missing translation keys, server error codes nobody can read. | 6 seconds |
 | `python tools/audit_scan.py` | Only the mechanical checks: open endpoints, N+1 queries, accessibility hints, untranslated text, secrets, big bundles. No AI. | 4 seconds |
+
+## Two agents, two jobs
+
+- **app-auditor** looks at the product: gaps, security and privacy posture, money rules, speed, accessibility, missing features.
+- **bug-hunter** looks at the code: logic mistakes, crashes, races, wrong dates and money maths, React hook errors, weak tests.
 
 ## What is here
 

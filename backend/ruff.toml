@@ -1,0 +1,16 @@
+# Bug-finding rules only (not style): undefined names and unused code (F), likely bugs (B),
+# naive dates and times (DTZ), security smells (S), and a few Pylint error and warning rules.
+line-length = 140
+target-version = "py312"
+extend-exclude = [".venv", "uploads", "private"]
+
+[lint]
+select = ["E9", "F", "B", "DTZ", "S", "PLE", "PLW"]
+ignore = [
+  "B008",   # FastAPI puts Depends(...) in argument defaults on purpose
+  "S101",   # assert is fine in tests
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S", "DTZ", "B011", "PLW"]
+"app/demo_accounts.py" = ["S105", "S106"]  # the demo password is the point of that file
