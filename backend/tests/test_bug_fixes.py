@@ -628,3 +628,48 @@ def test_scripts_that_make_demo_accounts_and_data_refuse_to_run_on_a_live_server
     ignore = (Path(__file__).resolve().parents[2] / ".dockerignore").read_text(encoding="utf-8")  # PRIV-04
     for pattern in ("**/private", "**/*.db-*", "**/.env"):
         assert pattern in ignore.splitlines()
+
+
+def test_a_failing_alert_never_undoes_or_breaks_a_booking(client, monkeypatch):  # OPS-03
+    import time
+
+    from app.features import notify
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+
+    def broken(*args):
+        raise RuntimeError("WhatsApp is down")
+
+    monkeypatch.setattr(notify, "send", broken)
+    saved = book(client, place_id, start_in_days=5)  # the log path
+    assert saved.status_code == 201
+
+    monkeypatch.setenv("NOTIFY_BACKEND", "whatsapp")  # a real provider: sent in the background
+    began = time.monotonic()
+    slow = book(client, place_id, start_in_days=30)
+    assert slow.status_code == 201 and time.monotonic() - began < 5
+
+    sign_in(client, "host@example.com")
+    monkeypatch.delenv("NOTIFY_BACKEND")
+    reference = saved.json()["reference"]
+    assert client.post(f"/api/host/requests/{reference}/accept").status_code == 200  # the answer survives a failed alert too
+    assert len(client.get("/api/host/requests").json()) == 2
+
+
+def test_a_slow_provider_does_not_make_the_guest_wait(client, monkeypatch):  # OPS-03
+    import time
+
+    from app.features import notify
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    monkeypatch.setenv("NOTIFY_BACKEND", "whatsapp")
+    monkeypatch.setattr(notify, "send", lambda *args: time.sleep(3))
+    began = time.monotonic()
+    assert book(client, place_id).status_code == 201
+    assert time.monotonic() - began < 2

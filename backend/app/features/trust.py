@@ -11,8 +11,11 @@
   they are sent only once the change is committed.
 """
 
+import logging
+import os
 import re
 import secrets
+import threading
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -296,6 +299,8 @@ def record_login(db: Session, email: str, ok: bool) -> None:
 
 # Alerts about booking requests
 
+log = logging.getLogger("trust")
+
 def _names(place: Place) -> tuple[str, str]:
     en = place.name.get("en") or next((v for v in place.name.values() if v), place.id)
     return en, place.name.get("ar") or en
@@ -333,21 +338,39 @@ def _answer_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] |
 
 @event.listens_for(Session, "after_flush")
 def _collect_alerts(session: Session, _context) -> None:
+    """Work out what to tell whom. An alert is never allowed to break the booking it is about (OPS-03)."""
     alerts = session.info.setdefault("trust_alerts", [])
-    for obj in session.new:
-        if isinstance(obj, BookingRecord) and obj.status == "pending":
-            alerts.append(_request_alert(session, obj))
-    for obj in session.dirty:
-        if isinstance(obj, BookingRecord) and obj.status in ("accepted", "declined"):
-            if attributes.get_history(obj, "status").deleted == ["pending"]:
-                alerts.append(_answer_alert(session, obj))
+    try:
+        for obj in session.new:
+            if isinstance(obj, BookingRecord) and obj.status == "pending":
+                alerts.append(_request_alert(session, obj))
+        for obj in session.dirty:
+            if isinstance(obj, BookingRecord) and obj.status in ("accepted", "declined"):
+                if attributes.get_history(obj, "status").deleted == ["pending"]:
+                    alerts.append(_answer_alert(session, obj))
+    except Exception:
+        log.exception("could not prepare a booking alert")
+
+
+def _deliver(alerts: list) -> None:
+    for alert in alerts:
+        if not alert:
+            continue
+        try:
+            notify.send(*alert)
+        except Exception:  # the booking is already saved: a failed alert is logged, never raised
+            log.exception("could not send a booking alert")
 
 
 @event.listens_for(Session, "after_commit")
 def _send_alerts(session: Session) -> None:
-    for alert in session.info.pop("trust_alerts", []):
-        if alert:
-            notify.send(*alert)
+    alerts = session.info.pop("trust_alerts", [])
+    if not alerts:
+        return
+    if os.environ.get("NOTIFY_BACKEND", "log") == "log":
+        _deliver(alerts)  # only writes to the log, instantly
+    else:  # a real provider can be slow: the guest must not wait for it
+        threading.Thread(target=_deliver, args=(alerts,), daemon=True).start()
 
 
 @event.listens_for(Session, "after_rollback")
