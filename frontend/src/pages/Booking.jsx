@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
+import SignInToBook from '../components/SignInToBook.jsx'
 import { useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
 import Price, { useRate } from '../components/Price.jsx'
@@ -162,7 +163,8 @@ export default function Booking({ place }) {
           )}
           {booking && other.on && <FamilyLink name={other.name} />}
           {booking && user && <ContactBox item={{ ...booking, place_id: place.id, status: booking.status ?? 'pending', pay_method: method, payment_status: method === 'card' ? 'card' : 'unpaid' }} />}
-          <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
+          {user === null && <SignInToBook />}
+          <button className="button" disabled={!user || !quote || sending || Boolean(booking)}>{t.send}</button>
         </div>
 
         <aside className="summary-card">

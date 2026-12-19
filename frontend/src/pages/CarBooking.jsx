@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useUser } from '../auth.js'
+import SignInToBook from '../components/SignInToBook.jsx'
 import { useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { CarPicture, CarPriceLines, RentalOptions, readRental, rentalBody, rentalQuery, useCarQuote } from '../components/CarParts.jsx'
@@ -111,7 +112,8 @@ function CarCheckout({ car }) {
             </p>
           )}
           {booking && other.on && <FamilyLink name={other.name} />}
-          <button className="button" disabled={!quote || sending || Boolean(booking)}>{t.send}</button>
+          {user === null && <SignInToBook />}
+          <button className="button" disabled={!user || !quote || sending || Boolean(booking)}>{t.send}</button>
         </div>
 
         <aside className="summary-card">

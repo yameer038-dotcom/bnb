@@ -136,6 +136,9 @@ class User(Base):
     phone_verified: Mapped[bool | None] = mapped_column(default=False)
     password_hash: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    # The privacy policy and terms the person accepted when signing up: which version, and when.
+    terms_version: Mapped[str | None] = mapped_column(String(16))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuthSession(Base):

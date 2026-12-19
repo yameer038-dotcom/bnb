@@ -64,7 +64,7 @@ def test_only_the_owner_can_block_or_see_the_calendar(client):
 def test_calendar_shows_booked_pending_blocked_and_free(client):
     account(client, "host@example.com")
     place_id = live_place(client)
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     accepted = book(client, place_id, start_in_days=3, nights=1).json()["reference"]
     book(client, place_id, start_in_days=5, nights=1)
     sign_in(client, "host@example.com")
@@ -115,7 +115,7 @@ def test_booking_saves_the_server_total(client):
     place_id = live_place(client, price=50)
     client.patch(f"/api/host/places/{place_id}", json={"weekend_price": 70})
     monday = next_monday()
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     body = {"place_id": place_id, "check_in": str(monday + timedelta(days=4)), "check_out": str(monday + timedelta(days=6)),
             "guests": 2, "pay_method": "card", "total": 1}
     booking = client.post("/api/bookings", json=body)

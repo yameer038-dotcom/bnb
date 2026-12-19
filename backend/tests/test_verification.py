@@ -18,6 +18,7 @@ def new_host(client, email="new@example.com"):
 
 
 def do_steps(client, slot_index=0):
+    assert client.put("/api/verification/consent").status_code == 200  # agree to the checking first
     for slot in ("id_front", "id_back", "selfie"):
         assert client.put(f"/api/verification/files/{slot}", content=JPEG).status_code == 200
     assert client.put("/api/verification/files/home_proof", content=PDF).status_code == 200
@@ -46,6 +47,7 @@ def test_four_steps_then_send(client):
 
 def test_only_pictures_and_pdfs_are_taken(client):
     new_host(client)
+    assert client.put("/api/verification/consent").status_code == 200
     assert client.put("/api/verification/files/id_front", content=b"<script>").status_code == 415
     assert client.put("/api/verification/files/passport_of_someone", content=JPEG).status_code == 404
 

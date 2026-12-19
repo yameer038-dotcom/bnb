@@ -68,12 +68,13 @@ def test_min_nights_does_not_apply_to_day_use(client):
 
 def test_accepted_day_use_blocks_that_day_only(client):
     place_id = day_place(client)
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     first = day_booking(client, place_id, in_days(5))
     assert first.status_code == 201 and first.json()["total"] == 40
     # Pending requests do not hold the day yet.
     assert day_booking(client, place_id, in_days(5)).status_code == 201
     assert accept(client, first.json()["reference"]).status_code == 200
+    sign_in(client, "guest@example.com")
 
     assert day_quote(client, place_id, in_days(5)).json()["detail"] == "dates_taken"
     assert day_quote(client, place_id, in_days(6)).status_code == 200
@@ -86,7 +87,7 @@ def test_accepted_day_use_blocks_that_day_only(client):
 
 def test_accepted_stay_blocks_day_use(client):
     place_id = day_place(client)
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     stay = book(client, place_id, start_in_days=5, nights=2).json()["reference"]
     pending_day = day_booking(client, place_id, in_days(6)).json()["reference"]
     assert accept(client, stay).status_code == 200
@@ -101,7 +102,7 @@ def test_accepted_stay_blocks_day_use(client):
 
 def test_host_sees_day_use_requests(client):
     place_id = day_place(client)
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     day_booking(client, place_id, in_days(5))
     sign_in(client, "host@example.com")
     request = client.get("/api/host/requests").json()[0]

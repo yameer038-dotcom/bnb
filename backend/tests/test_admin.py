@@ -51,6 +51,7 @@ def test_suspend_hides_and_blocks_booking(client):
     assert place_id not in [p["id"] for p in client.get("/api/places").json()]
     assert place_id not in [p["id"] for p in client.get("/api/search", params={"q": "farm hama"}).json()["places"]]
     assert client.get(f"/api/places/{place_id}").status_code == 404
+    sign_in(client, "guest@example.com")
     assert book(client, place_id, start_in_days=30).status_code == 404
 
     sign_in(client, "host@example.com")

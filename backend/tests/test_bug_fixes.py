@@ -334,7 +334,7 @@ def test_security_headers_are_sent(client):  # SEC-02
 def test_sign_up_is_limited_per_address(client):  # SEC-06
     codes = []
     for n in range(22):
-        body = {"email": f"bulk{n}@example.com", "password": "long enough", "name": "Bulk", "role": "guest"}
+        body = {"email": f"bulk{n}@example.com", "password": "long enough", "name": "Bulk", "role": "guest", "accept_terms": True}
         codes.append(client.post("/api/auth/signup", json=body).status_code)
     assert codes[:20] == [201] * 20 and codes[20:] == [429, 429]
 
@@ -834,3 +834,64 @@ def test_a_failed_alert_is_tried_again(monkeypatch):  # OPS-03
     monkeypatch.setattr(notify, "send", flaky)
     trust._deliver([("whatsapp", "+963933123456", "request")], waits=(0, 0))
     assert len(tries) == 3
+
+
+def test_every_booking_route_asks_for_an_account(client):  # PROD-04
+    from datetime import timedelta
+
+    from tests.helpers import live_place
+    from tests.test_events import EVENT, next_friday
+    from tests.test_more_services import DRIVER, GUIDE, day, host_id, listing
+    from tests.test_services import live_car
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    car_id = live_car(client)
+    driver = listing("transport", DRIVER, owner=host_id(client))
+    guide = listing("guides", GUIDE, price=70, owner=host_id(client))
+    event = listing("events", EVENT, city="hama", price=10, owner=host_id(client))
+    client.cookies.clear()
+    start = syria_today() + timedelta(days=9)
+    bodies = {
+        "/api/bookings": {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=2)), "guests": 2, "pay_method": "card"},
+        "/api/cars/bookings": {"car_id": car_id, "start": day(9), "end": day(11), "pay_method": "card"},
+        "/api/transport/bookings": {"driver_id": driver, "date": day(9), "time": "10:00", "start": "airport_damascus", "end": "damascus", "pay_method": "card"},
+        "/api/guides/bookings": {"guide_id": guide, "date": day(9), "length": "half", "people": 2, "pay_method": "card"},
+        "/api/events/bookings": {"event_id": event, "date": str(next_friday()), "tickets": {"standard": 1}, "pay_method": "card"},
+    }
+    for path, body in bodies.items():
+        refused = client.post(path, json=body)
+        assert (refused.status_code, refused.json()["detail"]) == (401, "sign_in"), path
+    account(client, "guest@example.com", role="guest")
+    for path, body in bodies.items():
+        assert client.post(path, json=body).status_code == 201, path
+
+
+def test_signing_up_needs_the_tick_and_records_the_version(client):  # LEGAL-01
+    from pathlib import Path
+
+    from app.db import SessionLocal
+    from app.legal import TERMS_VERSION
+    from app.models import User
+
+    body = {"email": "new@example.com", "password": "long enough", "name": "New", "role": "guest"}
+    refused = client.post("/api/auth/signup", json=body)
+    assert (refused.status_code, refused.json()["detail"]) == (400, "terms_needed")
+    assert client.post("/api/auth/signup", json={**body, "accept_terms": True}).status_code == 201
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == "new@example.com").one()
+        assert user.terms_version == TERMS_VERSION and user.terms_accepted_at is not None
+    shown = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "legalVersion.js").read_text(encoding="utf-8")
+    assert f"'{TERMS_VERSION}'" in shown  # the page and the server name the same version
+
+
+def test_id_photos_need_the_hosts_consent_first(client):  # LEGAL-01
+    from tests.test_verification import JPEG, new_host
+
+    new_host(client)
+    assert client.get("/api/verification").json()["consent"] is False
+    refused = client.put("/api/verification/files/id_front", content=JPEG)
+    assert (refused.status_code, refused.json()["detail"]) == (403, "consent_needed")
+    assert client.put("/api/verification/consent").json()["consent"] is True
+    assert client.put("/api/verification/consent").json()["consent"] is True  # saying it twice changes nothing
+    assert client.put("/api/verification/files/id_front", content=JPEG).status_code == 200

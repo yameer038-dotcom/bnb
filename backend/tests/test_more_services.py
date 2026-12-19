@@ -64,6 +64,7 @@ def test_ride_quote_and_booking(client):
             "passengers": 3, "flight": "RB 442"}
     quote = client.post("/api/transport/quote", json=ride).json()
     assert quote == {"price": 25, "total": 25, "pay_now": 2.5, "pay_on_ride": 22.5}
+    account(client, "guest@example.com", role="guest")
     booked = client.post("/api/transport/bookings", json={**ride, "pay_method": "card", "total": 1})
     assert booked.status_code == 201 and booked.json()["total"] == 25  # the server's price, not the browser's
 

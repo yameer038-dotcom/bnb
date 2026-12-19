@@ -29,5 +29,6 @@ import dashboards from './dashboards.js'
 import trustPlan from './trust-plan.js'
 import accountData from './account-data.js'
 import limits from './limits.js'
+import legal from './legal.js'
 
-export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey, contact, events, firstTime, currency, dashboards, trustPlan, accountData, limits]
+export default [trust, admin, cancellations, payments, price, reports, calendar, talk, syriaDetails, searchRedesign, assistant, demo, totals, placeInfo, services, servicesMore, providerServices, hostingMode, journey, contact, events, firstTime, currency, dashboards, trustPlan, accountData, limits, legal]

@@ -6,6 +6,7 @@ import { CarPicture, DriverLanguages } from './CarParts.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 import { EventCard } from './EventParts.jsx'
 import FamilyLink from './FamilyLink.jsx'
+import SignInToBook from './SignInToBook.jsx'
 import { VerifiedPill } from './TrustParts.jsx'
 
 // Shared pieces of the transport and guide pages: place names, the cards, the
@@ -207,7 +208,8 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
         </p>
       )}
       {booking && other.on && <FamilyLink name={other.name} />}
-      <button type="button" className="button" disabled={!quote || sending || Boolean(booking)} onClick={submit}>{t.send}</button>
+      {user === null && <SignInToBook />}
+      <button type="button" className="button" disabled={!user || !quote || sending || Boolean(booking)} onClick={submit}>{t.send}</button>
     </div>
   )
 }

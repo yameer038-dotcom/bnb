@@ -7,17 +7,17 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 
 | ID | Title | Severity | Status | First seen | Last seen |
 |---|---|---|---|---|---|
-| OPS-01 | Nothing can send codes or messages (log only) | Critical | decision (D4) | 2026-12-19 | 2026-12-19 (2) |
+| OPS-01 | Nothing can send codes or messages (log only) | Critical | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | OPS-02 | Demo data and a known-password script can reach production | High | fixed | 2026-12-19 | 2026-12-19 (2) |
 | OPS-03 | A failed alert turns a saved booking into an error 500 | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | OPS-04 | Docker image cannot write photo folders; they are outside the /data volume | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | SEC-04 | Trip-builder reader: no sign-in, no limit, paid AI | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | MON-03 | No maximum stay length: one request can pin the server | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | PRIV-04 | .dockerignore does not exclude backend/private (ID photos) | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
-| PROD-04 | Guests can book without an account and are then stuck | High | decision (D8) | 2026-12-19 (2) | 2026-12-19 (2) |
-| LEGAL-01 | No privacy policy or terms | High | decision (D7) | 2026-12-19 | 2026-12-19 (2) |
+| PROD-04 | Guests can book without an account and are then stuck | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| LEGAL-01 | No privacy policy or terms | High | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | PRIV-01 | ID photo deletion runs only when an admin opens the queue (also: old sessions, codes, login failures never deleted) | High | fixed | 2026-12-19 | 2026-12-19 (2) |
-| MON-01 | Three different cancellation rules shown or applied | High | decision (D1) | 2026-12-19 | 2026-12-19 (2) |
+| MON-01 | Three different cancellation rules shown or applied | High | fixed | 2026-12-19 | 2026-12-19 (2) |
 | PERF-01 | One 950 KB script file (273 KB gzip) | High | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-02 | Unanswered ticket requests hold seats forever | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-04 | Pending requests never close; hosts can accept past dates | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
@@ -60,16 +60,18 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | CODE-01 | Long files; "for someone else" written four times | Low | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-03 | No calendar (iCal) sync | Low | open | 2026-12-19 | 2026-12-19 (2) |
 
-## Decisions waiting
+## Decisions
 
-- **D1** How the 10% fee is refunded and which cancellation rule applies.
-- **D2** The support WhatsApp number (`SUPPORT_WHATSAPP` in `backend/.env`).
-- **D3** What happens to listings when a tick expires or is reset.
-- **D4** How codes and alerts are sent (WhatsApp Business, SMS, email). Fix OPS-03 first.
-- **D5** Where the real server and database live, and who backs them up.
-- **D6** Whether event organizers need the tick.
-- **D7** Who writes and approves the privacy policy and terms.
-- **D8** May a guest book without an account? (recommended: sign in inside the booking page, with a confirmed phone)
+Chosen on 2026-12-20 so that the High items could be fixed; each is easy to change. Say so if you decide otherwise.
+
+- **D1** (cancellation) **chosen:** one rule per home, picked by the host (Flexible 1 day, Moderate 5, Firm 14 days before), kept on the booking; cars, rides, tours and tickets use Moderate. Still open: how a refund of the 10% fee reaches the guest (nothing moves money yet).
+- **D2** The support WhatsApp number (`SUPPORT_WHATSAPP` in `backend/.env`). Still open.
+- **D3** What happens to listings when a tick expires or is reset. Still open (TRUST-01).
+- **D4** (messages) **chosen:** email by SMTP, WhatsApp by the Cloud API, SMS by a webhook; the live site refuses to start without one. Still open: which provider and account, and a WhatsApp template.
+- **D5** Where the real server and database live, and who backs them up. Still open (DATA-01).
+- **D6** Whether event organizers need the tick. Still open (accepted for now).
+- **D7** (privacy policy and terms) **chosen:** a draft in four languages, written from what the app really does, marked as a draft on the page. Still open: the owner and someone who knows the rules that apply must read it, and fill in the operator name, contact and governing law.
+- **D8** (guests without an account) **chosen:** booking needs an account (the recommended option). Still open: requiring a confirmed phone first, which needs a working sender.
 
 ## Accepted
 
@@ -122,6 +124,11 @@ The High batch (2026-12-20):
 - **PERF-01** (partly) every page loads when first visited and the map library loads with the map: the first script went from 969 KB (280 KB compressed) to 607 KB (185 KB). The service worker now saves every page file at install so the app still opens offline. Not done: the four languages are still all in the first script (about a third of it); loading only the chosen language changes how every screen gets its text and needs a browser test.
 - Tests now use Syria's date, like the app (they failed in the hours when this computer's date and Syria's differ).
 
-Not touched, waiting for decisions: OPS-01 (D4), PROD-04 (D8), LEGAL-01 (D7), MON-01 (D1).
+The four decision items (2026-12-20, using the recommended option of each decision, see Decisions):
+
+- **OPS-01** (partly) `backend/app/features/notify.py`: `NOTIFY_BACKEND=live` sends email (SMTP), WhatsApp (Cloud API, with an optional template) and SMS (webhook); the log never holds the text; the app refuses to start with `APP_ENV=production` unless live with one channel set up; a code that cannot be sent answers `cannot_send`; booking alerts are tried up to four times in the background. Tested with fake providers only. Not done: a real account (decision), a WhatsApp template approved by Meta, an outbox table that survives a restart.
+- **MON-01** one rule per booking (`backend/app/booking_rules.py`): the home's rule when booked, kept even if the host changes it later; the server tells the screens (`refundable_now`); the old 7-day sentence is gone. Refunds themselves are still not built (nothing moves money).
+- **PROD-04** every booking route answers `401 sign_in` without an account; the pages show a note with sign-in and sign-up links that bring the guest back to the same page (`?next=`). Not done: a confirmed phone before booking.
+- **LEGAL-01** (partly) draft privacy policy and terms in four languages at `#/privacy` and `#/terms`, linked from the footer; sign-up needs a tick and records the accepted version and time; ID photos need the host's consent first (recorded). Still a draft: needs the owner's and a lawyer's review, the operator's name and contact, and the governing law.
 
 Closed question: the filter panel does close with Escape.

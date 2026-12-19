@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KEY, emptyJourney } from '../journeyLink.js'
+import { useUser } from '../auth.js'
+import SignInToBook from '../components/SignInToBook.jsx'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api, send } from '../api.js'
@@ -317,6 +319,7 @@ function requestFor(leg, pick, journey, index, pay) {
 
 export default function Journey({ meta }) {
   const { t, arrow } = useLang()
+  const { user } = useUser()
   const [journey, setJourney] = useState(loadJourney)
   const [reading, setReading] = useState(false)
   const [note, setNote] = useState('')
@@ -530,7 +533,8 @@ export default function Journey({ meta }) {
         {failed && <p className="note error" role="alert">{t.jr.someFailed}</p>}
         <div className="step-nav">
           <button type="button" className="outline" onClick={() => goStep(legs.length - 1)}>{t.jr.back}</button>
-          <button type="button" className="button" disabled={sending || !toSend.length || (other.on && !(other.name.trim() && other.phone.trim()))} onClick={sendAll}>
+          {user === null && <SignInToBook />}
+          <button type="button" className="button" disabled={!user || sending || !toSend.length || (other.on && !(other.name.trim() && other.phone.trim()))} onClick={sendAll}>
             {sending ? t.jr.sending : fill(t.jr.sendAll, { n: toSend.length })}
           </button>
         </div>

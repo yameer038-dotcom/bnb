@@ -131,6 +131,12 @@ export default function Verification() {
       <h1 className="dash-hello">{vf.title}</h1>
       <p className="dash-sub">{vf.intro}</p>
       <StatusNote v={v} />
+      {editable && !v.consent && (
+        <label className="check note">
+          <input type="checkbox" checked={false} onChange={(e) => e.target.checked && run(() => trustApi.consent())} />
+          <span>{t.legal.consentId} <a href="#/privacy" target="_blank" rel="noreferrer">{t.legal.footerPrivacy}</a></span>
+        </label>
+      )}
 
       <ol className="verify-flow">
         <li className={done('phone') ? 'done' : ''}>
@@ -142,7 +148,7 @@ export default function Verification() {
         <li className={done('id') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('id') ? '✓' : num(2, lang)}</span>{vf.steps.id}</h2>
           <p>{vf.idHelp}</p>
-          {['id_front', 'id_back', 'selfie'].map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable} onDone={setV} />)}
+          {['id_front', 'id_back', 'selfie'].map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} onDone={setV} />)}
         </li>
         <li className={done('proof') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('proof') ? '✓' : num(3, lang)}</span>{home ? vf.steps.proof : vf.steps.proofOther}</h2>
@@ -157,7 +163,7 @@ export default function Verification() {
               ))}
             </fieldset>
           )}
-          {v.offers.flatMap((o) => PROOF_SLOTS[o]).map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable} onDone={setV} />)}
+          {v.offers.flatMap((o) => PROOF_SLOTS[o]).map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} onDone={setV} />)}
         </li>
         <li className={done('call') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('call') && v.call_needed ? '✓' : num(4, lang)}</span>{vf.steps.call}</h2>

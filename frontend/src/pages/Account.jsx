@@ -36,6 +36,7 @@ export default function Account({ mode }) {
   const as = hashParams().as
   const role = as === 'host' ? 'host' : 'guest'
   const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value })
@@ -45,9 +46,10 @@ export default function Account({ mode }) {
     setSending(true)
     setError('')
     try {
-      const user = signup ? await api.signup({ ...form, role }) : await api.login({ email: form.email, password: form.password })
+      const user = signup ? await api.signup({ ...form, role, accept_terms: accepted }) : await api.login({ email: form.email, password: form.password })
       setUser(user)
-      window.location.hash = user.role === 'host' ? '#/hosting' : '#/'
+      const back = hashParams().next  // a page inside the app, e.g. the booking the guest came from
+      window.location.hash = back?.startsWith('#/') ? back : user.role === 'host' ? '#/hosting' : '#/'
     } catch (e) {
       setError(e.message)
     } finally {
@@ -87,6 +89,12 @@ export default function Account({ mode }) {
         />
         {signup && <span id="password-hint" className="muted">{t.passwordHint}</span>}
       </label>
+      {signup && (
+        <label className="check">
+          <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+          <span>{t.legal.acceptPrefix} <a href="#/terms" target="_blank" rel="noreferrer">{t.legal.acceptTerms}</a> {t.legal.acceptAnd} <a href="#/privacy" target="_blank" rel="noreferrer">{t.legal.acceptPrivacy}</a></span>
+        </label>
+      )}
       {!signup && <a href="#/forgot">{t.forgotLink}</a>}
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       <button className="button" disabled={sending}>{signup ? t.signUp : t.signIn}</button>

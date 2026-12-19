@@ -28,6 +28,7 @@ class Signup(Login):
     password: str = Field(min_length=8, max_length=200)
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     role: Literal["guest", "host"]
+    accept_terms: bool = False  # the tick next to the terms and privacy policy
 
 
 class UserOut(BaseModel):

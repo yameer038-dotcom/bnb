@@ -11,6 +11,7 @@ export const trustApi = {
   // The host's own tick
   mine: () => get('/verification'),
   upload: (slot, file) => request(`/verification/files/${slot}`, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file }),
+  consent: () => put('/verification/consent'),
   proofType: (type) => put('/verification/home-proof-type', { home_proof_type: type }),
   slots: () => get('/verification/slots'),
   pickCall: (at) => put('/verification/call', { at }),

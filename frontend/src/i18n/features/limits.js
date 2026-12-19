@@ -1,6 +1,7 @@
 // Limits on dates and stays.
 export default {
   en: {
+    mustSignIn: 'Sign in or create an account to send your request, so we can tell you the answer. You will come back to this page.',
     errors: {
       stay_too_long: 'A stay can be at most 90 nights. For longer, book in parts.',
       too_far_ahead: 'You can book at most two years ahead.',
@@ -8,6 +9,7 @@ export default {
     },
   },
   ar: {
+    mustSignIn: 'سجّل دخولك أو أنشئ حساب لتبعت طلبك، حتى نقدر نخبرك بالجواب. رح ترجع لهالصفحة.',
     errors: {
       stay_too_long: 'أقصى مدة للإقامة 90 ليلة. للمدة الأطول احجز على دفعات.',
       too_far_ahead: 'بتقدر تحجز لحد سنتين قدّام بالأكتر.',
@@ -15,6 +17,7 @@ export default {
     },
   },
   fr: {
+    mustSignIn: "Connectez-vous ou créez un compte pour envoyer votre demande : c'est ainsi que nous vous donnons la réponse. Vous reviendrez sur cette page.",
     errors: {
       stay_too_long: 'Un séjour dure au plus 90 nuits. Pour plus long, réservez en plusieurs fois.',
       too_far_ahead: "Vous pouvez réserver au plus deux ans à l'avance.",
@@ -22,6 +25,7 @@ export default {
     },
   },
   de: {
+    mustSignIn: 'Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Anfrage zu senden, damit wir Ihnen die Antwort mitteilen können. Sie kommen zu dieser Seite zurück.',
     errors: {
       stay_too_long: 'Ein Aufenthalt dauert höchstens 90 Nächte. Für länger buchen Sie in Teilen.',
       too_far_ahead: 'Sie können höchstens zwei Jahre im Voraus buchen.',

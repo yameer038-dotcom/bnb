@@ -19,7 +19,7 @@ DRAFT = {
 
 def account(client, email, role="host"):
     client.cookies.clear()
-    body = {"email": email, "password": "long enough", "name": email.split("@")[0], "role": role}
+    body = {"email": email, "password": "long enough", "name": email.split("@")[0], "role": role, "accept_terms": True}
     assert client.post("/api/auth/signup", json=body).status_code == 201
     if role == "host":
         verify_phone(email)

@@ -6,7 +6,7 @@ from app.models import AuthSession, BookingRecord, User
 
 
 def signup(client, email="Rana@Example.com", password="correct horse", role="guest", name="Rana"):
-    return client.post("/api/auth/signup", json={"email": email, "password": password, "name": name, "role": role})
+    return client.post("/api/auth/signup", json={"email": email, "password": password, "name": name, "role": role, "accept_terms": True})
 
 
 def test_signup_signs_in_and_me_returns_the_user(client):
@@ -75,9 +75,9 @@ def test_booking_remembers_the_signed_in_guest(client):
     start = syria_today() + timedelta(days=7)
     body = {"place_id": "courtyard-house", "check_in": str(start), "check_out": str(start + timedelta(days=2)),
             "guests": 2, "pay_method": "card"}
-    anonymous = client.post("/api/bookings", json=body).json()["reference"]
+    anonymous = client.post("/api/bookings", json=body)
+    assert (anonymous.status_code, anonymous.json()["detail"]) == (401, "sign_in")  # an answer has to reach someone
     user_id = signup(client).json()["id"]
     signed_in = client.post("/api/bookings", json=body).json()["reference"]
     with SessionLocal() as db:
-        assert db.get(BookingRecord, anonymous).guest_id is None
         assert db.get(BookingRecord, signed_in).guest_id == user_id

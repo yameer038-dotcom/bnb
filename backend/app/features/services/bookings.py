@@ -64,6 +64,8 @@ def create_booking(db: Session, listing: ServiceListing, start: date, end: date,
                    pay: PayDetails, user: User | None) -> ServiceBooking:
     from ...main import someone_else  # here: main imports the features
 
+    if user is None:
+        raise HTTPException(401, "sign_in")  # an answer has to reach someone (PROD-04)
     require("booking", user, per_user=20, per_ip=40)
 
     for_name, for_phone = someone_else(pay)

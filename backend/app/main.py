@@ -4,7 +4,7 @@ import mimetypes
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from .clock import syria_today
 from .availability import is_taken
 from .expiry import run_forever
+from .legal import TERMS_VERSION
 from .ratelimit import current_ip, require
 from .booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
@@ -292,6 +293,8 @@ def quote(stay: Stay, db: Session = Depends(get_db)):
 @app.post("/api/bookings", response_model=Booking, status_code=201)
 def book(request: BookingRequest, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     """Save a pending request. Demo only: nothing is charged."""
+    if user is None:
+        raise HTTPException(401, "sign_in")  # an answer has to reach someone (PROD-04)
     require("booking", user, per_user=20, per_ip=40)
     result = make_quote(db, request)
     for_name, for_phone = someone_else(request)
@@ -334,7 +337,10 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
 @app.post("/api/auth/signup", response_model=UserOut, status_code=201)
 def signup(body: Signup, response: Response, db: Session = Depends(get_db)):
     require("signup", per_ip=20)
-    user = User(email=body.email, name=body.name.strip(), role=body.role, password_hash=hash_password(body.password))
+    if not body.accept_terms:
+        raise HTTPException(400, "terms_needed")
+    user = User(email=body.email, name=body.name.strip(), role=body.role, password_hash=hash_password(body.password),
+                terms_version=TERMS_VERSION, terms_accepted_at=datetime.now(timezone.utc))
     db.add(user)
     try:
         db.commit()

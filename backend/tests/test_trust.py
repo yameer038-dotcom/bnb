@@ -373,22 +373,23 @@ def test_host_without_a_verified_phone_hears_by_email_and_failed_actions_send_no
     with SessionLocal() as db:
         db.query(User).filter(User.email == "host@example.com").one().phone_verified = False
         db.commit()
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     notify.outbox.clear()
     reference = book(client, place_id).json()["reference"]
     assert [(m.channel, m.to) for m in notify.outbox] == [("email", "host@example.com")]
 
-    # A guest without an account gets nothing; refused actions send nothing.
+    # Refused actions send nothing.
     account(client, "other@example.com")
     notify.outbox.clear()
     assert client.post(f"/api/host/requests/{reference}/accept").status_code == 403
     sign_in(client, "host@example.com")
-    client.post(f"/api/host/requests/{reference}/accept")
+    assert client.post(f"/api/host/requests/{reference}/accept").status_code == 200
+    notify.outbox.clear()  # the guest is told about the accept; a refused decline tells nobody
     assert client.post(f"/api/host/requests/{reference}/decline").status_code == 409
     assert notify.outbox == []
 
 
 def test_booking_an_example_place_without_a_host_sends_nothing(client):
-    client.cookies.clear()
+    account(client, "guest@example.com", role="guest")
     assert book(client, "courtyard-house").status_code == 201
     assert notify.outbox == []

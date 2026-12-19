@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import JSON, DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..legal import TERMS_VERSION
 from ..limits import MAX_ROWS
 from ..ratelimit import require
 from ..auth import require_admin, require_host
@@ -203,6 +204,7 @@ class VerificationOut(BaseModel):
     verified_at: datetime | None
     expires_at: datetime | None
     licensed_guide: bool
+    consent: bool = False
 
 
 def _out(db: Session, user: User, row: Verification) -> VerificationOut:
@@ -217,6 +219,7 @@ def _out(db: Session, user: User, row: Verification) -> VerificationOut:
         home_proof_type=row.home_proof_type, call_slot=_utc(row.call_slot), call_needed=bool(NEEDS_CALL & set(offers)),
         steps=s, done=sum(s.values()), verified_at=verified_at,
         expires_at=verified_at + VALID_FOR if verified_at else None, licensed_guide=bool(row.licensed_guide),
+        consent=has_consent(row),
     )
 
 
@@ -224,6 +227,20 @@ def _out(db: Session, user: User, row: Verification) -> VerificationOut:
 def my_verification(db: Session = Depends(get_db), host: User = Depends(require_host)):
     row = get_verification(db, host.id)
     db.commit()
+    return _out(db, host, row)
+
+
+def has_consent(row: Verification) -> bool:
+    """The host agreed that staff look at the ID photos and papers, and how long they are kept (LEGAL-01)."""
+    return any(entry.get("action") == "consent" for entry in row.history or [])
+
+
+@router.put("/verification/consent", response_model=VerificationOut)
+def give_consent(db: Session = Depends(get_db), host: User = Depends(require_host)):
+    row = get_verification(db, host.id)
+    if not has_consent(row):
+        row.history = [*row.history, {"at": _now().isoformat(), "by": host.id, "action": "consent", "version": TERMS_VERSION}]
+        db.commit()
     return _out(db, host, row)
 
 
@@ -253,6 +270,8 @@ async def upload(slot: str, request: Request, db: Session = Depends(get_db), hos
         raise HTTPException(404, "no_such_slot")
     row = get_verification(db, host.id)
     _editable(row)
+    if not has_consent(row):
+        raise HTTPException(403, "consent_needed")
     data = bytearray()
     async for chunk in request.stream():
         data += chunk

@@ -5,7 +5,7 @@ from app.clock import syria_today
 def account(client, email, role="host", verified=True):
     """Sign up and stay signed in as this user. Hosts get a verified phone, which publishing needs."""
     client.cookies.clear()
-    body = {"email": email, "password": "long enough", "name": email.split("@")[0], "role": role}
+    body = {"email": email, "password": "long enough", "name": email.split("@")[0], "role": role, "accept_terms": True}
     response = client.post("/api/auth/signup", json=body)
     assert response.status_code == 201
     if role == "host" and verified:

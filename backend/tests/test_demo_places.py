@@ -1,7 +1,7 @@
 from app.data import AMENITIES, CITIES, TYPES
 from app.demo_places import COASTAL_CITIES, GUESTS, PRICES, make_demo_places
 
-from .helpers import book
+from .helpers import account, book
 
 LANGUAGES = {"en", "ar", "fr", "de"}
 
@@ -85,6 +85,7 @@ def test_remove_keeps_booked_demo_places(client):
 
     with SessionLocal() as db:
         add_demo_places(db)
+    account(client, "guest@example.com", role="guest")
     assert book(client, "demo-001").status_code == 201
     with SessionLocal() as db:
         assert remove_demo_places(db) == (99, 1)

@@ -48,6 +48,7 @@ def test_ticket_quote_and_seats(client):
     friday = str(next_friday())
     quote = client.post("/api/events/quote", json={"event_id": event_id, "date": friday, "tickets": {"standard": 2, "vip": 1}}).json()
     assert (quote["total"], quote["count"], quote["pay_now"], quote["seats_left"]) == (45, 3, 4.5, 5)
+    account(client, "guest@example.com", role="guest")
     booked = client.post("/api/events/bookings", json={"event_id": event_id, "date": friday, "tickets": {"standard": 2, "vip": 1}, "pay_method": "card"})
     assert booked.status_code == 201 and booked.json()["total"] == 45
     left = next(d for d in client.get(f"/api/events/{event_id}").json()["upcoming"] if d["date"] == friday)

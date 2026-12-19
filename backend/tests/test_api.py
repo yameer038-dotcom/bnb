@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from app.clock import syria_today
 from app.db import SessionLocal, init_db
 from app.models import BookingRecord, Place
+from tests.helpers import account
 
 
 def stay(**overrides):
@@ -62,6 +63,7 @@ def test_quote(client):
 
 
 def test_valid_booking_is_saved_as_pending(client):
+    account(client, "guest@example.com", role="guest")
     response = client.post("/api/bookings", json=stay(pay_method="shamcash", transaction_number=" 123 "))
     assert response.status_code == 201
     body = response.json()
@@ -74,6 +76,7 @@ def test_valid_booking_is_saved_as_pending(client):
 
 
 def test_card_booking_keeps_no_transaction_number(client):
+    account(client, "guest@example.com", role="guest")
     body = client.post("/api/bookings", json=stay(pay_method="card", transaction_number="999")).json()
 
     with SessionLocal() as db:
@@ -81,6 +84,7 @@ def test_card_booking_keeps_no_transaction_number(client):
 
 
 def test_invalid_bookings_are_rejected_and_not_saved(client):
+    account(client, "guest@example.com", role="guest")
     def error(**overrides):
         body = stay(pay_method="shamcash") | overrides
         return client.post("/api/bookings", json=body).json()["detail"]

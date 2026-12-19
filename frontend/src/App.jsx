@@ -27,6 +27,7 @@ const HostForm = lazy(() => import('./pages/HostForm.jsx'))
 const HostReview = lazy(() => import('./pages/HostReview.jsx'))
 const Requests = lazy(() => import('./pages/Requests.jsx'))
 const Credits = lazy(() => import('./pages/Credits.jsx'))
+const Legal = lazy(() => import('./pages/Legal.jsx'))
 const AccountSettings = lazy(() => import('./pages/AccountSettings.jsx'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
@@ -83,7 +84,7 @@ const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
-const SHARED_PAGES = ['messages', 'account', 'feedback', 'credits']
+const SHARED_PAGES = ['messages', 'account', 'feedback', 'credits', 'privacy', 'terms']
 // The signed-in guest's own pages, with their tabs: Plan (#/), Family trips, Saved, Messages, Profile.
 const GUEST_PAGES = ['family', 'saved', 'messages', 'account', 'trips', 'bookings']
 function sideFor(page) {
@@ -195,6 +196,7 @@ export default function App() {
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
   else if (page === 'credits') content = <Credits />
+  else if (page === 'privacy' || page === 'terms') content = <Legal kind={page} />
   else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'forgot') content = <ForgotPassword />
@@ -280,7 +282,7 @@ export default function App() {
         <main><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
-          <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a></p>
+          <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a> · <a href="#/privacy">{t.legal.footerPrivacy}</a> · <a href="#/terms">{t.legal.footerTerms}</a></p>
         </footer>
       </div>
       </UserContext.Provider>
