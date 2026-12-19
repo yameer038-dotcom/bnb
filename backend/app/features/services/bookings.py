@@ -19,7 +19,7 @@ from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
 from ...expiry import expire_stale
-from ...booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
+from ...booking_rules import NewNumber, resend_transfer_number, pending_requests_like, refuse_own_listing, refuse_used_number
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
 from ...models import User
@@ -205,6 +205,13 @@ def guest_cancel(reference: str, db: Session = Depends(get_db), user: User = Dep
     if booking.status not in ("pending", "accepted"):
         raise HTTPException(409, "cannot_cancel")
     return _cancel(db, booking, listing, "guest", guest_fee_refundable(booking.start_date))
+
+
+@router.put("/trips/{reference}/payment", response_model=ServiceRequestOut)
+def resend_number(reference: str, body: NewNumber, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    booking, listing = _find(db, reference)
+    resend_transfer_number(db, booking, user, body)
+    return _out(db, booking, listing)
 
 
 @router.post("/requests/{reference}/cancel", response_model=ServiceRequestOut)

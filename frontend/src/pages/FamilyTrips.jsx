@@ -83,6 +83,7 @@ function steps(trip) {
 
 function statusChip(t, r) {
   if (r.status === 'accepted') return <Chip tone="mint">{t.gd.chips.confirmed}</Chip>
+  if (r.payment_status === 'rejected') return <Chip tone="red">{t.gd.chips.paymentRejected}</Chip>
   if (!PAID.includes(r.payment_status ?? 'unpaid')) return <Chip tone="amber">{t.gd.chips.waitingPayment}</Chip>
   return <Chip tone="amber">{t.gd.chips.waitingHost}</Chip>
 }

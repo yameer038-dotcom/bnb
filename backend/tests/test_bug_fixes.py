@@ -278,3 +278,25 @@ def test_ticket_seats_come_back_when_a_request_runs_out(client):  # MON-02
         order.created_at = datetime.now(timezone.utc) - timedelta(hours=60)
         db.commit()
         assert seats_taken(db, event_id, [next_friday()])[next_friday()] == 0
+
+
+def test_a_guest_can_send_the_transfer_number_again_after_a_rejection(client):  # UX-01
+    from tests.helpers import admin, live_place, sign_in, wallet_book
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    reference = wallet_book(client, place_id, number="111").json()["reference"]
+    admin(client)
+    assert client.post(f"/api/admin/bookings/{reference}/payment", json={"status": "rejected"}).status_code == 200
+
+    sign_in(client, "guest@example.com")
+    assert client.get("/api/trips").json()[0]["payment_status"] == "rejected"
+    assert client.put(f"/api/trips/{reference}/payment", json={"transaction_number": "abc"}).status_code == 400
+    again = client.put(f"/api/trips/{reference}/payment", json={"transaction_number": "222"})
+    assert again.status_code == 200 and again.json()["payment_status"] == "unpaid"
+    # only after a rejection, and only once
+    second = client.put(f"/api/trips/{reference}/payment", json={"transaction_number": "333"})
+    assert (second.status_code, second.json()["detail"]) == (409, "cannot_resend")
+    account(client, "other@example.com", role="guest")
+    assert client.put(f"/api/trips/{reference}/payment", json={"transaction_number": "444"}).status_code == 403

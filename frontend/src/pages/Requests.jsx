@@ -49,6 +49,36 @@ function PaymentLine({ item }) {
   return <span>{t.paymentLabel}: <span className={`pay-status ${status}`}>{t.paymentNames[status]}</span></span>
 }
 
+/** UX-01: the admin did not find the guest's transfer; the guest types the number again. */
+function ResendNumber({ item, onSent }) {
+  const { t } = useLang()
+  const [number, setNumber] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      onSent(await (item.service ? servicesApi : api).resendNumber(item.reference, number.trim()))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="stack-tight" onSubmit={submit}>
+      <p className="note error" role="alert">{t.paymentRejectedNote}</p>
+      <label>{t.resendLabel}
+        <input className="field" inputMode="numeric" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} />
+      </label>
+      {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+      <button className="button" disabled={busy || !/^\d+$/.test(number.trim())}>{t.resendButton}</button>
+    </form>
+  )
+}
+
 const daysUntil = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(new Date().toDateString())) / 86400000)
 
 /** A cancel button that asks once more, saying whether the fee comes back. */
@@ -122,6 +152,9 @@ export default function Requests({ host, embedded }) {
       {items?.map((item) => (
         <RequestCard key={item.reference} item={item}>
           {host && <span>{item.guest_name ? <bdi>{item.guest_name}</bdi> : t.guestNoAccount}</span>}
+          {!host && item.status === 'pending' && item.payment_status === 'rejected' && (
+            <ResendNumber item={item} onSent={(updated) => setItems((list) => list.map((x) => (x.reference === updated.reference ? updated : x)))} />
+          )}
           {host && item.status === 'pending' && !['card', 'confirmed'].includes(item.payment_status) && (
             <p className="muted">{t.paymentWaitHost}</p>
           )}

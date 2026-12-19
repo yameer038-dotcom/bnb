@@ -767,6 +767,7 @@ bdi.wrap { white-space: normal; }
 .muted-line { display: block; color: var(--mu); }
 .dash-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .dash-chip.amber { background: #fbe9cc; color: #7a4a0b; }
+.dash-chip.red { background: #f8d9d4; color: #8a1f11; }
 .dash-chip.mint { background: #e6efe8; color: #1f3d2e; }
 .dash-chip.blue { background: #e8eef7; color: #2c4a75; }
 .pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #cfd6cf; background: #fff; color: var(--tx, #1c2420); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }

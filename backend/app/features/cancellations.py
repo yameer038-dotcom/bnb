@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..clock import syria_today
 from ..auth import require_host, require_user
+from ..booking_rules import NewNumber, resend_transfer_number
 from ..db import get_db
 from ..models import BookingRecord, Place, User
 from ..requests import RequestOut, _out
@@ -52,6 +53,13 @@ def guest_cancel(reference: str, db: Session = Depends(get_db), user: User = Dep
     if booking.status not in ("pending", "accepted"):
         raise HTTPException(409, "cannot_cancel")
     return _cancel(db, booking, place, "guest", guest_fee_refundable(booking.check_in))
+
+
+@router.put("/trips/{reference}/payment", response_model=RequestOut)
+def resend_number(reference: str, body: NewNumber, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    booking, place = _booking(db, reference)
+    resend_transfer_number(db, booking, user, body)
+    return _out(booking, place, db.get(User, booking.guest_id))
 
 
 @router.post("/host/requests/{reference}/cancel", response_model=RequestOut)

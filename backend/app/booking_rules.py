@@ -7,6 +7,7 @@
   one instead of making a second.
 """
 from fastapi import HTTPException
+from pydantic import BaseModel
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
@@ -43,3 +44,23 @@ def pending_requests_like(db: Session, model, user: User | None, **same) -> list
     query = select(model).where(model.guest_id == user.id, model.status == "pending",
                                 *[getattr(model, column) == value for column, value in same.items()])
     return list(db.scalars(query.limit(5)))
+
+
+class NewNumber(BaseModel):
+    transaction_number: str
+
+
+def resend_transfer_number(db: Session, booking, user: User, body: NewNumber) -> None:
+    """UX-01: the admin rejected the wallet payment; the guest sends the right number once more and the
+    request goes back to waiting for the admin's check."""
+    if booking.guest_id != user.id:
+        raise HTTPException(403, "not_yours")
+    if booking.status != "pending" or booking.payment_status != "rejected":
+        raise HTTPException(409, "cannot_resend")
+    number = body.transaction_number.strip()
+    if not number.isdigit() or len(number) > 40:
+        raise HTTPException(400, "need_transaction")
+    refuse_used_number(db, booking.pay_method, number, user)
+    booking.transaction_number = number
+    booking.payment_status = "unpaid"
+    db.commit()

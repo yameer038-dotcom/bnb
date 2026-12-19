@@ -40,6 +40,7 @@ export const servicesApi = {
   decline: (ref) => post(`/services/requests/${id(ref)}/decline`),
   providerCancel: (ref) => post(`/services/requests/${id(ref)}/cancel`),
   cancelTrip: (ref) => post(`/services/trips/${id(ref)}/cancel`),
+  resendNumber: (ref, transaction_number) => send('PUT', `/services/trips/${id(ref)}/payment`, { transaction_number }),
   handover: () => get('/services/handover'),
 
   // A host's own drivers ('transport') and guide profiles ('guides').
