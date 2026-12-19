@@ -1,7 +1,7 @@
 # Known issues
 
 The running list. The app-auditor reads this first, so it does not report the same thing twice.
-Status: `open`, `fixed`, `accepted` (we chose to live with it), `decision` (the owner has to choose first).
+Status: `open`, `fixed`, `partly fixed` (see the Fixed section for what is left), `accepted` (we chose to live with it), `decision` (the owner has to choose first).
 Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12-19-2.md` (full audit, commit f4fe567).
 "Last seen" is the last audit that confirmed the item is still there.
 
@@ -19,29 +19,29 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | PRIV-01 | ID photo deletion runs only when an admin opens the queue (also: old sessions, codes, login failures never deleted) | High | open | 2026-12-19 | 2026-12-19 (2) |
 | MON-01 | Three different cancellation rules shown or applied | High | decision (D1) | 2026-12-19 | 2026-12-19 (2) |
 | PERF-01 | One 950 KB script file (273 KB gzip) | High | open | 2026-12-19 | 2026-12-19 (2) |
-| MON-02 | Unanswered ticket requests hold seats forever | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| MON-04 | Pending requests never close; hosts can accept past dates | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| MON-05 | A retry after a lost answer makes a duplicate booking | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| MON-06 | A host can book and review their own listing | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| MON-07 | Same wallet transaction number reusable on any bookings | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| UX-01 | A rejected payment is a dead end and looks like "waiting" | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| UX-02 | Family trips shows "no trips" when the server fails | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| UX-03 | Multi-day car rentals vanish from Family trips on day one | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| TRUST-02 | A host whose tick was removed has no way back | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-02 | Unanswered ticket requests hold seats forever | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
+| MON-04 | Pending requests never close; hosts can accept past dates | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-05 | A retry after a lost answer makes a duplicate booking | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-06 | A host can book and review their own listing | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| MON-07 | Same wallet transaction number reusable on any bookings | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| UX-01 | A rejected payment is a dead end and looks like "waiting" | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| UX-02 | Family trips shows "no trips" when the server fails | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| UX-03 | Multi-day car rentals vanish from Family trips on day one | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| TRUST-02 | A host whose tick was removed has no way back | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | TRUST-01 | Expired or reset tick leaves listings live | Medium | decision (D3) | 2026-12-19 | 2026-12-19 (2) |
-| PROD-05 | Admins cannot hide a car, driver, guide or event; reports only for homes | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-05 | Anyone can lock a person out of their account (login limit by email only) | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-06 | No limits on sign-up, anonymous booking, call-slot hoarding | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| PRIV-05 | Uploaded place photos keep GPS data | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| LEGAL-02 | No account deletion, data export or password change | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| PERF-05 | Google Fonts stylesheet blocks first paint (and privacy) | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| PERF-06 | Host photos served at original size | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| OPS-05 | Assistant has no circuit breaker when the AI is slow or down | Medium | open | 2026-12-19 (2) | 2026-12-19 (2) |
-| PRIV-02 | Relatives' names and phones stay in the browser | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| PRIV-03 | Assistant chats are never deleted | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| SEC-01 | AI limits are one shared in-memory counter | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| SEC-02 | No security headers; Secure cookies only if set | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| PERF-02 | Whole places list in one uncompressed response | Medium | open | 2026-12-19 | 2026-12-19 (2) |
+| PROD-05 | Admins cannot hide a car, driver, guide or event; reports only for homes | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-05 | Anyone can lock a person out of their account (login limit by email only) | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-06 | No limits on sign-up, anonymous booking, call-slot hoarding | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PRIV-05 | Uploaded place photos keep GPS data | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| LEGAL-02 | No account deletion, data export or password change | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PERF-05 | Google Fonts stylesheet blocks first paint (and privacy) | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PERF-06 | Host photos served at original size | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| OPS-05 | Assistant has no circuit breaker when the AI is slow or down | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PRIV-02 | Relatives' names and phones stay in the browser | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
+| PRIV-03 | Assistant chats are never deleted | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
+| SEC-01 | AI limits are one shared in-memory counter | Medium | partly fixed | 2026-12-19 | 2026-12-19 (2) |
+| SEC-02 | No security headers; Secure cookies only if set | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
+| PERF-02 | Whole places list in one uncompressed response | Medium | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | DATA-01 | No database migrations; SQLite | Medium | decision (D5) | 2026-12-19 | 2026-12-19 (2) |
 | I18N-01 | French and German not reviewed by a native speaker | Medium | open | 2026-12-19 | 2026-12-19 (2) |
 | TEST-01 | No tests of screens or journeys | Medium | open | 2026-12-19 | 2026-12-19 (2) |
@@ -91,5 +91,23 @@ The 2026-12-20 bug hunt (BE1, BE2, FE1, FE2) confirmed 42 bugs (8 + 12 + 11 + 11
 - **PERF-03** a host's tick and first name are looked up once per request, not once per place.
 - **PERF-04** every list endpoint is capped at `MAX_ROWS` (500, `backend/app/limits.py`); `/api/places` is left as it is (PERF-02).
 - **DEP-01** direct Python packages pinned to the tested versions; weekly `.github/workflows/audit.yml` (npm blocks on high, pip-audit only warns). Not done: pinning packages that the direct ones pull in.
+
+The Medium batch (2026-12-19):
+
+- **MON-05, MON-06, MON-07** `backend/app/booking_rules.py`: nobody books or reviews their own listing (`own_listing`); a wallet transfer number cannot be reused by another person (`transaction_used`) but its owner can reuse it, because the trip builder pays several legs with one transfer; sending the exact same pending request twice returns the first. Not done: the admin list does not yet show "this number is used on N bookings".
+- **MON-02, MON-04** `backend/app/expiry.py`: a pending request expires after 48 hours or when its first day passes (status `expired`, seats come back at once); a request whose dates were taken by an accepted one is declined by the background job. A wallet payment still waiting for an admin check does not expire by age. The job runs at start and every 30 minutes. Nobody is told yet (OPS-01).
+- **UX-01** a rejected wallet payment shows a red note and lets the guest send the transfer number again (`PUT /api/trips/{ref}/payment`, stays and services).
+- **UX-02, UX-03** Family trips says when loading failed and keeps the last good list; car rentals stay until their last day (`frontend/src/familyGroup.js`, tested).
+- **TRUST-02** an admin can press "Allow a new request" for a removed host (`POST /api/admin/verifications/{id}/reopen`); approving restores the listings that went offline.
+- **PROD-05** (partly) admins can hide and restore cars, drivers, guides and events (Admin > Places). Not done: guests still cannot report anything except homes, and a restored listing goes back to draft (the host publishes it again).
+- **SEC-01** (partly) `backend/app/ratelimit.py`: assistant 40 messages an hour per account and 80 per address, smart search 60 an hour per address, on top of the daily total. Counted in memory per server process: shared storage is needed once there is more than one process (D5).
+- **SEC-02** security headers on every answer (no framing, no sniffing, referrer policy, a content policy limited to rules that cannot break pages, HSTS when `SECURE_COOKIES=1`); `APP_ENV=production` refuses to start without `SECURE_COOKIES=1`. A full content security policy is not set because it could not be tried in a browser here.
+- **SEC-05** login locks count failures per email and address (5), per email overall (20), and per address (30 an hour), so a stranger cannot lock the owner out.
+- **SEC-06** (partly) sign-up 20 an hour per address, bookings 20 an hour per account and 40 per address, call-slot picks 10 a day. Not done: email confirmation, and releasing a call slot a host never used.
+- **PRIV-02** signing out clears relatives and the trip plan from the browser. **PRIV-03** assistant chats are deleted 90 days after their last message. **PRIV-05** every new photo is saved again without its hidden data (GPS, time, phone), upright.
+- **LEGAL-02** (partly) change password (ends other sessions), download my data (JSON), delete my account (refused while bookings are open; keeps bookings without names; takes unbooked listings away). Not done: change email, list and end sessions, wording for the privacy policy (D7).
+- **PERF-02** (partly) answers over 1 KB are compressed. Not done: the map still loads every place. **PERF-05** the font is served by us (`@fontsource/readex-pro`), no request to Google. **PERF-06** (partly) new photos get a 1600 px and a 400 px copy and are cached for a year; photos uploaded before this change stay as they were.
+- **OPS-05** one memory of AI failures (60 seconds) shared by the assistant, smart search and the trip reader, a 20 second budget per assistant answer, and the browser stops waiting after 25 seconds.
+- `pillow==13.0.0` is now a Python requirement; `@fontsource/readex-pro` a frontend dependency.
 
 Closed question: the filter panel does close with Escape.
