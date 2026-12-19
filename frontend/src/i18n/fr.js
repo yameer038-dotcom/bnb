@@ -155,6 +155,8 @@ export default {
     bad_dates: "Le départ doit être après l'arrivée.",
     too_many_guests: 'Trop de voyageurs pour ce logement.',
     need_transaction: "Saisissez d'abord le numéro de transaction (chiffres uniquement).",
+    own_listing: "C'est votre propre annonce : vous ne pouvez ni la réserver ni la noter.",
+    transaction_used: "Ce numéro de transaction a déjà été utilisé par quelqu'un d'autre. Vérifiez le numéro sur votre reçu de paiement.",
     place_not_found: "Ce logement est introuvable.",
     server: "Une erreur s'est produite. Vérifiez votre connexion internet et réessayez.",
     bad_login: "E-mail ou mot de passe incorrect.",

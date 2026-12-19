@@ -18,6 +18,7 @@ from ...limits import MAX_ROWS
 from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
+from ...booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
 from ...models import User
@@ -66,6 +67,12 @@ def create_booking(db: Session, listing: ServiceListing, start: date, end: date,
     number = pay.transaction_number.strip() if wallet else ""
     if wallet and not number.isdigit():
         raise HTTPException(400, "need_transaction")
+    refuse_own_listing(listing.owner_id, user)
+    for first in pending_requests_like(db, ServiceBooking, user, listing_id=listing.id, start_date=start, end_date=end,
+                                       pay_method=pay.pay_method, total=total):
+        if first.details == details and first.for_name == for_name:  # the same request sent again: keep the first
+            return first
+    refuse_used_number(db, pay.pay_method, number, user)
     booking = ServiceBooking(
         reference=f"DEMO-{secrets.token_hex(6).upper()}",
         service=listing.service, listing_id=listing.id, guest_id=user.id if user else None,

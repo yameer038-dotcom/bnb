@@ -30,6 +30,7 @@ def test_overlapping_stays_are_refused(client):
 
 def test_touching_stays_are_fine(client):
     place_id = setup_accepted(client)
+    sign_in(client, "guest@example.com")
     assert book(client, place_id, start_in_days=13, nights=2).status_code == 201  # arrives the day they leave
     assert book(client, place_id, start_in_days=8, nights=2).status_code == 201  # leaves the day they arrive
 
@@ -37,9 +38,13 @@ def test_touching_stays_are_fine(client):
 def test_pending_and_declined_requests_do_not_block(client):
     account(client, "host@example.com")
     place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
     first = book(client, place_id, start_in_days=10, nights=3).json()["reference"]
+    account(client, "guest2@example.com", role="guest")
     assert book(client, place_id, start_in_days=10, nights=3).status_code == 201
+    sign_in(client, "host@example.com")
     client.post(f"/api/host/requests/{first}/decline")
+    sign_in(client, "guest@example.com")
     assert book(client, place_id, start_in_days=11, nights=1).status_code == 201
 
 
@@ -51,8 +56,10 @@ def test_other_places_are_not_blocked(client):
 def test_cannot_accept_two_overlapping_requests(client):
     account(client, "host@example.com")
     place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
     first = book(client, place_id, start_in_days=10, nights=3).json()["reference"]
     second = book(client, place_id, start_in_days=12, nights=3).json()["reference"]
+    sign_in(client, "host@example.com")
     assert client.post(f"/api/host/requests/{first}/accept").status_code == 200
     response = client.post(f"/api/host/requests/{second}/accept")
     assert (response.status_code, response.json()["detail"]) == (409, "dates_taken")

@@ -236,6 +236,7 @@ def test_wallet_payment_must_be_confirmed_before_accepting(client):
 
 def test_admin_only_for_payments(client):
     car_id = provider_with_car(client)
+    account(client, "guest@example.com", role="guest")
     reference = rent(client, car_id, pay_method="mtn", transaction_number="999").json()["reference"]
     assert client.get("/api/admin/service-bookings").status_code == 403
     assert client.post(f"/api/admin/service-bookings/{reference}/payment", json={"status": "confirmed"}).status_code == 403
@@ -407,6 +408,7 @@ def test_edit_and_delete(client):
     assert client.get("/api/provider/cars").json() == []
 
     booked = live_car(client)
+    account(client, "guest@example.com", role="guest")
     rent(client, booked)
     sign_in(client, "host@example.com")
     assert client.delete(f"/api/provider/cars/{booked}").json()["detail"] == "has_bookings"

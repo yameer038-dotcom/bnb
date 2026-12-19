@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from tests.helpers import account, live_place
+from tests.helpers import account, live_place, sign_in
 
 DRIVER = {"vehicle": "sedan", "make_model": "Kia Rio", "seats": 4, "languages": ["ar", "en"],
           "airport_prices": {"damascus": 25}, "city_prices": {"homs": 60}, "in_city_price": 6}
@@ -79,10 +79,12 @@ def test_ride_errors(client):
 def test_a_driver_can_accept_two_rides_on_one_day(client):
     account(client, "driver@example.com")
     driver = listing("transport", DRIVER, owner=host_id(client))
+    account(client, "guest@example.com", role="guest")
     refs = []
     for time in ("08:00", "18:00"):
         ride = {"driver_id": driver, "date": day(5), "time": time, "start": "airport_damascus", "end": "damascus", "pay_method": "card"}
         refs.append(client.post("/api/transport/bookings", json=ride).json()["reference"])
+    sign_in(client, "driver@example.com")
     for ref in refs:
         assert client.post(f"/api/services/requests/{ref}/accept").status_code == 200
 
@@ -107,7 +109,9 @@ def test_tour_quote_and_a_guide_holds_the_day(client):
     assert client.post("/api/guides/quote", json={**tour, "length": "full"}).json()["total"] == 70
     assert client.post("/api/guides/quote", json={**tour, "city": "aleppo"}).json()["detail"] == "not_in_city"
     assert client.post("/api/guides/quote", json={**tour, "people": 11}).json()["detail"] == "group_too_big"
+    account(client, "traveller@example.com", role="guest")
     ref = client.post("/api/guides/bookings", json={**tour, "pay_method": "card"}).json()["reference"]
+    sign_in(client, "guide@example.com")
     assert client.post(f"/api/services/requests/{ref}/accept").status_code == 200
     assert client.post("/api/guides/quote", json=tour).json()["detail"] == "guide_busy"
     assert guide not in [g["id"] for g in client.get("/api/guides", params={"day": day(6)}).json()]

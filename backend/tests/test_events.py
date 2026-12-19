@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from tests.helpers import account
+from tests.helpers import account, sign_in
 from tests.test_more_services import host_id, listing
 
 EVENT = {"category": "music", "time": "20:00", "hours": 3, "dates": [], "weekdays": [4], "first_day": None, "last_day": None,
@@ -79,7 +79,9 @@ def test_an_event_needs_dates_and_a_standard_ticket(client):
 def test_an_organizer_accepts_ticket_requests(client):
     account(client, "organizer@example.com")
     event_id = listing("events", EVENT, city="hama", price=10, owner=host_id(client))
+    account(client, "guest@example.com", role="guest")
     ref = client.post("/api/events/bookings", json={"event_id": event_id, "date": str(next_friday()), "tickets": {"standard": 1}, "pay_method": "card"}).json()["reference"]
+    sign_in(client, "organizer@example.com")
     assert client.post(f"/api/services/requests/{ref}/accept").status_code == 200
     item = next(r for r in client.get("/api/services/requests").json() if r["reference"] == ref)
     assert item["kind"] == "ticket" and item["details"]["tickets"] == {"standard": 1}

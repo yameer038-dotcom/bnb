@@ -150,3 +150,45 @@ def test_lists_are_capped(client, monkeypatch):  # PERF-04
     assert len(client.get("/api/trips").json()) == 1
     sign_in(client, "host@example.com")
     assert len(client.get("/api/host/requests").json()) == 1
+
+
+def test_a_host_cannot_book_or_review_their_own_listing(client):  # MON-06
+    from tests.helpers import book, live_place
+    from tests.test_services import live_car, rent
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    car_id = live_car(client)
+    stay = book(client, place_id)
+    assert (stay.status_code, stay.json()["detail"]) == (403, "own_listing")
+    car = rent(client, car_id)
+    assert (car.status_code, car.json()["detail"]) == (403, "own_listing")
+
+
+def test_a_transfer_number_cannot_be_borrowed_but_its_owner_can_reuse_it(client):  # MON-07
+    from tests.helpers import live_place, sign_in, wallet_book
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    assert wallet_book(client, place_id, start_in_days=5, number="777").status_code == 201
+    assert wallet_book(client, place_id, start_in_days=20, number="777").status_code == 201  # same person, a second leg
+    account(client, "other@example.com", role="guest")
+    stolen = wallet_book(client, place_id, start_in_days=40, number="777")
+    assert (stolen.status_code, stolen.json()["detail"]) == (409, "transaction_used")
+    assert wallet_book(client, place_id, start_in_days=40, number="778").status_code == 201
+
+
+def test_sending_the_same_request_twice_gives_back_the_first(client):  # MON-05
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    first = book(client, place_id).json()
+    again = book(client, place_id).json()
+    assert again["reference"] == first["reference"]
+    assert book(client, place_id, start_in_days=30).json()["reference"] != first["reference"]
+    client.cookies.clear()
+    sign_in(client, "host@example.com")
+    assert len(client.get("/api/host/requests").json()) == 2

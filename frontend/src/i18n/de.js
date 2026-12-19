@@ -155,6 +155,8 @@ export default {
     bad_dates: 'Die Abreise muss nach der Anreise liegen.',
     too_many_guests: 'Zu viele Gäste für diese Unterkunft.',
     need_transaction: 'Geben Sie zuerst die Transaktionsnummer ein (nur Ziffern).',
+    own_listing: 'Das ist Ihr eigenes Inserat: Sie können es weder buchen noch bewerten.',
+    transaction_used: 'Diese Transaktionsnummer wurde bereits von jemand anderem verwendet. Prüfen Sie die Nummer auf Ihrem Zahlungsbeleg.',
     place_not_found: 'Diese Unterkunft wurde nicht gefunden.',
     server: 'Etwas ist schiefgelaufen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
     bad_login: "E-Mail oder Passwort ist falsch.",

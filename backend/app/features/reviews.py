@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import DateTime, ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..booking_rules import refuse_own_listing
 from ..limits import MAX_ROWS
 from ..clock import syria_today
 from ..auth import optional_user, require_user
@@ -135,6 +136,7 @@ def write_review(body: ReviewIn, db: Session = Depends(get_db), user: User = Dep
         raise HTTPException(404, "request_not_found")
     if booking.guest_id != user.id:
         raise HTTPException(403, "not_yours")
+    refuse_own_listing(db.get(Place, booking.place_id).owner_id, user)
     if booking.status != "accepted":
         raise HTTPException(409, "not_accepted")
     if today() < booking.check_out:

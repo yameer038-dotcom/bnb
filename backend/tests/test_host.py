@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from app.db import SessionLocal
 from app.models import Place
-from tests.helpers import give_tick, verify_phone
+from tests.helpers import account, give_tick, sign_in, verify_phone
 
 DRAFT = {
     "type": "chalet",
@@ -109,7 +109,9 @@ def test_delete(client):
 
     booked = create(client, price=60)
     client.post(f"/api/host/places/{booked['id']}/publish")
+    account(client, "guest@example.com", role="guest")
     client.post("/api/bookings", json=stay(booked["id"]) | {"pay_method": "card"})
+    sign_in(client, "host@example.com")
     response = client.delete(f"/api/host/places/{booked['id']}")
     assert (response.status_code, response.json()["detail"]) == (409, "has_bookings")
 

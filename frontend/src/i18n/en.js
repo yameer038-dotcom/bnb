@@ -155,6 +155,8 @@ export default {
     bad_dates: 'Check out must be after check in.',
     too_many_guests: 'Too many guests for this place.',
     need_transaction: 'Type the transaction number (digits only) first.',
+    own_listing: "This is your own listing, so you can't book or review it.",
+    transaction_used: 'This transaction number was already used by someone else. Check the number on your payment receipt.',
     place_not_found: 'This place was not found.',
     server: 'Something went wrong. Check your internet connection and try again.',
     bad_login: "Wrong email or password.",

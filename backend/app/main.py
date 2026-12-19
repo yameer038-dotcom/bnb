@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from .clock import syria_today
 from .availability import is_taken
+from .booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
@@ -239,11 +240,19 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
     number = request.transaction_number.strip() if wallet else ""
     if wallet and not number.isdigit():
         raise HTTPException(400, "need_transaction")
+    refuse_own_listing(db.get(Place, request.place_id).owner_id, user)
+    check_out = result.breakdown[-1].date + timedelta(days=1)
+    for first in pending_requests_like(db, BookingRecord, user, place_id=request.place_id, check_in=request.check_in,
+                                       check_out=check_out, pay_method=request.pay_method, guests=request.guests,
+                                       total=result.total):
+        if first.for_name == for_name and first.kind == request.kind:  # the same request sent again: keep the first
+            return Booking(**result.model_dump(), reference=first.reference, status=first.status)
+    refuse_used_number(db, request.pay_method, number, user)
     record = BookingRecord(
         reference=f"DEMO-{secrets.token_hex(6).upper()}",
         place_id=request.place_id,
         check_in=request.check_in,
-        check_out=result.breakdown[-1].date + timedelta(days=1),
+        check_out=check_out,
         guests=request.guests,
         pay_method=request.pay_method,
         transaction_number=number,
