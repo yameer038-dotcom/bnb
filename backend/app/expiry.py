@@ -58,8 +58,21 @@ def expire_stale(db: Session, now: datetime | None = None, today=None, decline_t
     return changed
 
 
+CHAT_DAYS = 90
+
+
+def purge_old_chats(db: Session, now: datetime | None = None) -> int:
+    """PRIV-03: assistant conversations are deleted CHAT_DAYS after their last message."""
+    from .features.assistant import AssistantConversation
+
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=CHAT_DAYS)
+    deleted = db.query(AssistantConversation).filter(AssistantConversation.updated_at < cutoff).delete()
+    db.commit()
+    return deleted
+
+
 async def run_forever(every_seconds: int = 1800) -> None:
-    """Background loop started with the server (see main.lifespan)."""
+    """Background loop started with the server (see main.lifespan): closes old requests, deletes old chats."""
     from .db import SessionLocal
 
     def once() -> None:
@@ -67,6 +80,9 @@ async def run_forever(every_seconds: int = 1800) -> None:
             n = expire_stale(db)
             if n:
                 log.info("closed %s old requests", n)
+            chats = purge_old_chats(db)
+            if chats:
+                log.info("deleted %s old assistant chats", chats)
 
     while True:
         try:

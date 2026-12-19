@@ -53,7 +53,7 @@ def clean_copies(data: bytes) -> tuple[bytes, bytes]:
             else:
                 image = image.convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise HTTPException(415, "bad_photo")
+        raise HTTPException(415, "bad_photo") from None
     copies = []
     for side in (FULL_SIDE, SMALL_SIDE):
         copy = image.copy()

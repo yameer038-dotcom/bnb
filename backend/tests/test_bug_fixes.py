@@ -385,3 +385,27 @@ def test_one_visitor_cannot_use_up_the_assistant_for_everyone(monkeypatch):  # S
     results = [assistant._visitor_allowed(greedy) for _ in range(41)]
     assert results[:40] == [True] * 40 and results[40] is False
     assert assistant._visitor_allowed(SimpleNamespace(id=2)) is True
+
+
+def test_assistant_chats_are_deleted_after_90_days(client):  # PRIV-03
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.expiry import purge_old_chats
+    from app.features.assistant import AssistantConversation
+
+    with SessionLocal() as db:
+        db.add_all([
+            AssistantConversation(id="old", messages=[], turns=1, updated_at=datetime.now(timezone.utc) - timedelta(days=91)),
+            AssistantConversation(id="recent", messages=[], turns=1, updated_at=datetime.now(timezone.utc) - timedelta(days=89)),
+        ])
+        db.commit()
+        assert purge_old_chats(db) == 1
+        assert [c.id for c in db.query(AssistantConversation)] == ["recent"]
+
+
+def test_big_answers_are_compressed(client):  # PERF-02
+    plain = client.get("/api/places", headers={"Accept-Encoding": "identity"})
+    zipped = client.get("/api/places", headers={"Accept-Encoding": "gzip"})
+    assert zipped.headers.get("content-encoding") == "gzip" and "content-encoding" not in plain.headers
+    assert zipped.json() == plain.json()
