@@ -707,3 +707,130 @@ def test_the_scheduled_job_deletes_old_id_photos_sessions_and_codes_without_any_
         assert db.get(Verification, me).files == {}
         assert db.query(AuthSession).filter(AuthSession.user_id == me).count() >= 1  # the live session stays
     assert not any((private_dir() / n).exists() for n in names)
+
+
+class _FakeResponse:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return b"{}"
+
+
+def test_live_whatsapp_email_and_sms_send_what_the_providers_expect(monkeypatch, caplog):  # OPS-01
+    import json
+    import smtplib
+    import urllib.request
+
+    from app.features import notify
+
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    calls = []
+    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout=0: calls.append(request) or _FakeResponse())
+
+    monkeypatch.setenv("WHATSAPP_TOKEN", "tok")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "12345")
+    assert notify.send("whatsapp", "+963 933-123-456", "Code 123456\nline two") is True
+    request = calls[-1]
+    assert request.full_url.endswith("/12345/messages") and request.get_header("Authorization") == "Bearer tok"
+    assert json.loads(request.data) == {"messaging_product": "whatsapp", "to": "963933123456", "type": "text", "text": {"body": "Code 123456\nline two"}}
+
+    monkeypatch.setenv("WHATSAPP_TEMPLATE", "booking_alert")
+    notify.send("whatsapp", "+963933123456", "Code 123456\nline two")
+    template = json.loads(calls[-1].data)["template"]
+    assert template["name"] == "booking_alert" and template["components"][0]["parameters"][0]["text"] == "Code 123456 | line two"
+
+    monkeypatch.setenv("SMS_WEBHOOK_URL", "https://sms.example/send")
+    monkeypatch.setenv("SMS_WEBHOOK_TOKEN", "smstok")
+    notify.send("sms", "+963933123456", "hello")
+    assert json.loads(calls[-1].data) == {"to": "+963933123456", "text": "hello"} and calls[-1].get_header("Authorization") == "Bearer smstok"
+
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=0):
+            sent.append(("connect", host, port))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self):
+            sent.append("starttls")
+
+        def login(self, user, password):
+            sent.append(("login", user))
+
+        def send_message(self, message):
+            sent.append(("mail", message["To"], message["From"], message.get_content().strip()))
+
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setenv("SMTP_HOST", "smtp.example")
+    monkeypatch.setenv("SMTP_FROM", "hello@syriabnb.example")
+    monkeypatch.setenv("SMTP_USER", "user")
+    monkeypatch.setenv("SMTP_PASSWORD", "pw")
+    with caplog.at_level("INFO", logger="notify"):
+        notify.send("email", "guest@example.com", "Your code is 987654")
+    assert sent == [("connect", "smtp.example", 587), "starttls", ("login", "user"), ("mail", "guest@example.com", "hello@syriabnb.example", "Your code is 987654")]
+    assert "987654" not in caplog.text and "123456" not in caplog.text  # the log never holds the text
+
+
+def test_a_channel_without_settings_is_refused_and_the_live_site_must_be_able_to_send(monkeypatch):  # OPS-01
+    import pytest
+
+    from app.features import notify
+
+    for name in ("SMTP_HOST", "SMTP_FROM", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "SMS_WEBHOOK_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    with pytest.raises(notify.NotConfigured):
+        notify.send("whatsapp", "+963933123456", "hi")
+    with pytest.raises(RuntimeError, match="no channel is set up"):
+        notify.check_ready_for_production()
+    monkeypatch.setenv("SMS_WEBHOOK_URL", "https://sms.example/send")
+    notify.check_ready_for_production()  # one channel is enough to start
+    monkeypatch.setenv("NOTIFY_BACKEND", "log")
+    with pytest.raises(RuntimeError, match="NOTIFY_BACKEND=live"):
+        notify.check_ready_for_production()
+
+
+def test_the_server_will_not_start_in_production_with_the_log_backend(tmp_path):  # OPS-01
+    out = _run("import app.main", tmp_path, APP_ENV="production", SECURE_COOKIES="1", NOTIFY_BACKEND="log")
+    assert out.returncode != 0 and "NOTIFY_BACKEND=live" in out.stderr
+    ok = _run("import app.main; print('started')", tmp_path, APP_ENV="production", SECURE_COOKIES="1", NOTIFY_BACKEND="live", SMS_WEBHOOK_URL="https://sms.example/send")
+    assert "started" in ok.stdout, ok.stderr[-300:]
+
+
+def test_a_code_that_cannot_be_sent_says_so_and_a_reset_never_leaks_it(client, monkeypatch):  # OPS-01
+    account(client, "guest@example.com", role="guest")
+    client.put("/api/account/phone", json={"phone": "+963933123456"})
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    for name in ("SMTP_HOST", "SMTP_FROM", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "SMS_WEBHOOK_URL"):
+        monkeypatch.delenv(name, raising=False)
+    refused = client.post("/api/account/phone/code", json={"channel": "whatsapp"})
+    assert (refused.status_code, refused.json()["detail"]) == (503, "cannot_send")
+    # a reset answers the same for a known and an unknown email, even when sending fails
+    known = client.post("/api/auth/forgot", json={"email": "guest@example.com"})
+    unknown = client.post("/api/auth/forgot", json={"email": "nobody@example.com"})
+    assert known.status_code == unknown.status_code == 200 and known.json() == unknown.json()
+
+
+def test_a_failed_alert_is_tried_again(monkeypatch):  # OPS-03
+    from app.features import notify, trust
+
+    tries = []
+
+    def flaky(channel, to, text):
+        tries.append(text)
+        if len(tries) < 3:
+            raise RuntimeError("provider hiccup")
+        return True
+
+    monkeypatch.setattr(notify, "send", flaky)
+    trust._deliver([("whatsapp", "+963933123456", "request")], waits=(0, 0))
+    assert len(tries) == 3

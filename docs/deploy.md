@@ -39,6 +39,10 @@ cd ../backend && uvicorn app.main:app --port 8000
 | `PRIVATE_DIR` | `/data/private` | ID photos and proof papers. Inside the volume. **Private:** never serve it, never copy it into an image (`.dockerignore` excludes `**/private`), back it up separately and encrypted. |
 | `APP_ENV` | not set | Set to `production` on the live site. The database then starts empty (no example places, cars, drivers, guides or events), the demo-account and example-data scripts refuse to run, and the app refuses to start unless `SECURE_COOKIES=1`. |
 | `API_DOCS` | `off` | `/docs` and `/openapi.json` are hidden. Set to `on` to show them. |
+| `NOTIFY_BACKEND` | `log` | `log` only writes messages to the server log (development). **The live site needs `live`**: with `APP_ENV=production` the app refuses to start otherwise. Then set at least one channel below. |
+| `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | not set | Email (reset codes, alerts). Any provider that offers SMTP works. `SMTP_STARTTLS=0` turns STARTTLS off. |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | not set | WhatsApp Cloud API (Meta). A business may only start a chat with an approved template: create one with a single body variable and give its name in `WHATSAPP_TEMPLATE`. Not yet run against a real account. |
+| `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | not set | SMS: the app POSTs `{"to": ..., "text": ...}` as JSON (with `Authorization: Bearer <token>`) to this address; point it at your SMS provider or a small relay. |
 | `GEMINI_API_KEY` | not set | The AI key for the assistant and smart search. Set it in the host's secret settings, never in a file in the repository. Without it the free rules answer. |
 | `SECURE_COOKIES` | not set | Set to `1` when the site is served over HTTPS, so login cookies are only sent over HTTPS. This setting comes with the accounts work on another branch; it has no effect until that is merged. |
 

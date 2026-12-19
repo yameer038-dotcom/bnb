@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import threading
+import time
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -38,6 +39,8 @@ LOGIN_FAILURES = 5
 LOGIN_FAILURES_ANYWHERE = 20
 LOGIN_FAILURES_PER_IP = 30
 LOGIN_WINDOW = timedelta(minutes=15)
+
+log = logging.getLogger("trust")
 
 router = APIRouter(prefix="/api")
 
@@ -199,9 +202,13 @@ def send_phone_code(body: CodeRequest, db: Session = Depends(get_db), user: User
     if _recent_codes(db, "phone", user.phone) >= CODES_PER_HOUR:
         raise HTTPException(429, "too_many_codes")
     code = _new_code(db, user, "phone", user.phone, PHONE_CODE_MINUTES)
-    notify.send(body.channel, user.phone,
-                f"SYRIAbnb code: {code}. It expires in {PHONE_CODE_MINUTES} minutes.\n"
-                f"رمز SYRIAbnb: {code}. ينتهي خلال {PHONE_CODE_MINUTES} دقائق.")
+    try:
+        notify.send(body.channel, user.phone,
+                    f"SYRIAbnb code: {code}. It expires in {PHONE_CODE_MINUTES} minutes.\n"
+                    f"رمز SYRIAbnb: {code}. ينتهي خلال {PHONE_CODE_MINUTES} دقائق.")
+    except Exception:
+        log.exception("could not send a phone code")
+        raise HTTPException(503, "cannot_send")  # try the other channel, or later
     return {"sent": True, "channel": body.channel}
 
 
@@ -248,9 +255,11 @@ def forgot_password(body: ForgotIn, db: Session = Depends(get_db)):
                 f"If you did not ask for it, ignore this message.\n"
                 f"رمز إعادة تعيين كلمة المرور في SYRIAbnb: {code}. ينتهي خلال {RESET_CODE_MINUTES} دقيقة. "
                 f"إذا لم تطلبه فتجاهل هذه الرسالة.")
-        notify.send("email", user.email, text)
-        if user.phone_verified and user.phone:
-            notify.send("whatsapp", user.phone, text)
+        for channel, to in (("email", user.email), ("whatsapp", user.phone if user.phone_verified else None)):
+            try:
+                notify.send(channel, to, text)
+            except Exception:  # the answer is the same whatever happens, so nobody learns which emails exist
+                log.exception("could not send a reset code")
     else:
         verify_password("000000", _DUMMY)
     return {"ok": True}
@@ -299,7 +308,6 @@ def record_login(db: Session, email: str, ok: bool) -> None:
 
 # Alerts about booking requests
 
-log = logging.getLogger("trust")
 
 def _names(place: Place) -> tuple[str, str]:
     en = place.name.get("en") or next((v for v in place.name.values() if v), place.id)
@@ -352,14 +360,21 @@ def _collect_alerts(session: Session, _context) -> None:
         log.exception("could not prepare a booking alert")
 
 
-def _deliver(alerts: list) -> None:
+RETRY_WAITS = (2, 10, 60)  # seconds before the 2nd, 3rd and 4th try (a real provider only)
+
+
+def _deliver(alerts: list, waits: tuple = ()) -> None:
     for alert in alerts:
         if not alert:
             continue
-        try:
-            notify.send(*alert)
-        except Exception:  # the booking is already saved: a failed alert is logged, never raised
-            log.exception("could not send a booking alert")
+        for attempt in range(len(waits) + 1):
+            try:
+                notify.send(*alert)
+                break
+            except Exception:  # the booking is already saved: a failed alert is logged, never raised
+                log.exception("could not send a booking alert (try %s)", attempt + 1)
+                if attempt < len(waits):
+                    time.sleep(waits[attempt])
 
 
 @event.listens_for(Session, "after_commit")
@@ -367,10 +382,10 @@ def _send_alerts(session: Session) -> None:
     alerts = session.info.pop("trust_alerts", [])
     if not alerts:
         return
-    if os.environ.get("NOTIFY_BACKEND", "log") == "log":
+    if notify.backend() == "log":
         _deliver(alerts)  # only writes to the log, instantly
     else:  # a real provider can be slow: the guest must not wait for it
-        threading.Thread(target=_deliver, args=(alerts,), daemon=True).start()
+        threading.Thread(target=_deliver, args=(alerts, RETRY_WAITS), daemon=True).start()
 
 
 @event.listens_for(Session, "after_rollback")

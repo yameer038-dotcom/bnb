@@ -57,6 +57,10 @@ app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan, **api_docs_urls())
 SECURE = os.environ.get("SECURE_COOKIES") == "1"
 if os.environ.get("APP_ENV") == "production" and not SECURE:
     raise RuntimeError("APP_ENV=production needs SECURE_COOKIES=1, or sign-in cookies travel over plain HTTP")
+if os.environ.get("APP_ENV") == "production":
+    from .features.notify import check_ready_for_production
+
+    check_ready_for_production()  # NOTIFY_BACKEND=live with at least one channel set up (OPS-01)
 
 
 @app.middleware("http")
