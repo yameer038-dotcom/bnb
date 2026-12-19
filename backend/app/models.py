@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import JSON, DateTime, ForeignKey, String, event
+from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base
 from .locations import approx_location
@@ -52,20 +52,11 @@ class Place(Base):
     @property
     def host_tick(self) -> dict | None:
         """The host's verified tick for guests: since when, what was checked. None when not verified."""
-        from sqlalchemy.orm import object_session
-
-        from .features.verification import public_tick
-
-        session = object_session(self)
-        return public_tick(session, self.owner_id) if session is not None and self.owner_id else None
+        return _host_facts(self)["tick"]
 
     @property
     def host_first_name(self) -> str | None:
-        from sqlalchemy.orm import object_session
-
-        session = object_session(self)
-        owner = session.get(User, self.owner_id) if session is not None and self.owner_id else None
-        return owner.name.split("(")[0].strip().split(" ")[0] if owner and owner.name else None
+        return _host_facts(self)["first_name"]
 
     @property
     def location(self) -> tuple[float, float]:
@@ -79,6 +70,30 @@ class Place(Base):
     @property
     def lng(self) -> float:
         return self.location[1]
+
+
+def _host_facts(place) -> dict:
+    """The host's tick and first name, looked up once per host for a whole list of places (not once per
+    place). The cache lives on the database session, so it covers one request, and is cleared on commit."""
+    from sqlalchemy.orm import object_session
+
+    from .features.verification import public_tick
+
+    session = object_session(place)
+    if session is None or not place.owner_id:
+        return {"tick": None, "first_name": None}
+    cache = session.info.setdefault("host_facts", {})
+    if place.owner_id not in cache:
+        owner = session.get(User, place.owner_id)
+        first = owner.name.split("(")[0].strip().split(" ")[0] if owner and owner.name else None
+        cache[place.owner_id] = {"tick": public_tick(session, place.owner_id), "first_name": first}
+    return cache[place.owner_id]
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+def _forget_host_facts(session) -> None:
+    session.info.pop("host_facts", None)
 
 
 class BookingRecord(Base):

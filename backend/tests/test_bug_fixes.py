@@ -110,3 +110,27 @@ def test_the_admin_payment_count_includes_service_bookings(client):  # UX-04
     assert rent(client, car_id, pay_method="shamcash", transaction_number="12345").status_code == 201
     admin(client)
     assert client.get("/api/admin/overview").json()["payments_to_check"] == 1
+
+
+def test_a_host_with_many_places_costs_no_extra_queries(client):  # PERF-03
+    from sqlalchemy import event
+
+    from app.db import engine
+    from tests.helpers import live_place
+
+    def queries():
+        seen = []
+        hook = lambda conn, cursor, statement, *rest: seen.append(statement)  # noqa: E731
+        event.listen(engine, "before_cursor_execute", hook)
+        try:
+            assert client.get("/api/places").status_code == 200
+        finally:
+            event.remove(engine, "before_cursor_execute", hook)
+        return len(seen)
+
+    account(client, "host@example.com")
+    live_place(client)
+    one_place = queries()
+    for _ in range(3):
+        live_place(client)
+    assert queries() == one_place
