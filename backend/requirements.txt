@@ -1,5 +1,7 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-sqlalchemy>=2.0
-anthropic>=2.0
-google-genai>=3.9
+# Pinned to the versions the tests run on. To upgrade: change a number, run the tests, commit.
+# (The weekly "Dependency audit" workflow reports known security problems in these.)
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+sqlalchemy==2.1.10
+anthropic==2.20.0
+google-genai==3.9.0
