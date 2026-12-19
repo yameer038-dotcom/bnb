@@ -4,7 +4,7 @@ import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { fill, talkApi } from '../talkApi.js'
-import { addDays } from '../tripSchedule.js'
+import { groupTrips, tripItems } from '../familyGroup.js'
 import Cover from '../components/Cover.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
@@ -30,41 +30,25 @@ function loadPeople() {
   }
 }
 
-/** Bookings grouped into trips: one person, dates that run on from each other. */
-function groupTrips(items) {
-  const trips = []
-  for (const item of [...items].sort((a, b) => a.start.localeCompare(b.start))) {
-    const trip = trips.find((x) => x.person === item.person && item.start <= addDays(x.end, 1))
-    if (trip) {
-      trip.items.push(item)
-      if (item.end > trip.end) trip.end = item.end
-    } else {
-      trips.push({ person: item.person, name: item.name, phone: item.phone, start: item.start, end: item.end, items: [item] })
-    }
-  }
-  return trips.sort((a, b) => a.start.localeCompare(b.start))
-}
-
 function useFamilyData(user) {
   const [data, setData] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [round, setRound] = useState(0)
   useEffect(() => {
     if (!user) return
     let stale = false
-    Promise.all([api.trips().catch(() => []), servicesApi.trips().catch(() => []), api.saved().catch(() => [])])
+    let broken = false
+    const must = (call) => call.catch(() => { broken = true; return [] })  // the trips themselves must load
+    Promise.all([must(api.trips()), must(servicesApi.trips()), api.saved().catch(() => [])])
       .then(([stays, services, saved]) => {
         if (stale) return
-        const today = isoToday()
-        const items = [
-          ...stays.map((r) => ({ ...r, kind: 'stay', start: r.check_in, end: r.check_out })),
-          ...services.map((r) => ({ ...r, kind: r.service, start: r.check_in, end: r.check_in })),
-        ]
-          .filter((r) => ['pending', 'accepted'].includes(r.status) && r.end >= today)
-          .map((r) => ({ ...r, person: r.for_name ? `${r.for_name}|${r.for_phone ?? ''}` : 'me', name: r.for_name, phone: r.for_phone }))
-        setData({ trips: groupTrips(items), saved })
+        setFailed(broken)
+        // After a failure keep the last good list instead of showing "no trips".
+        setData((before) => (broken && before ? before : { trips: groupTrips(tripItems(stays, services, isoToday())), saved }))
       })
     return () => { stale = true }
-  }, [user?.id])
-  return data
+  }, [user?.id, round])
+  return { data, failed, retry: () => setRound((n) => n + 1) }
 }
 
 /** The steps of one trip in order: pickups, check-ins, other services, check-outs. */
@@ -214,7 +198,7 @@ function AddPerson({ meta, onSave, onCancel }) {
 export default function FamilyTrips({ meta }) {
   const { t, tr, lang } = useLang()
   const { user } = useUser()
-  const data = useFamilyData(user)
+  const { data, failed, retry } = useFamilyData(user)
   const point = usePointName(meta)
   const [people, setPeople] = useState(loadPeople)
   const [adding, setAdding] = useState(false)
@@ -228,6 +212,9 @@ export default function FamilyTrips({ meta }) {
 
   const today = isoToday()
   const { trips, saved } = data
+  const loadFailed = failed && (
+    <p className="note error" role="alert">{g.loadFailed} <button type="button" className="link" onClick={retry}>{g.retry}</button></p>
+  )
   // Everyone they book for: from their bookings, then people they added by hand.
   const known = new Map()
   for (const trip of trips) {
@@ -278,6 +265,7 @@ export default function FamilyTrips({ meta }) {
       <BackLink />
       <h1 className="dash-hello">{fill(g.hi, { name: firstName(user.name) })}</h1>
       <p className="dash-sub">{nextLine}</p>
+      {loadFailed}
 
       <form className="dash-card ask-box" onSubmit={sendAsk}>
         <label>{g.askLabel}
