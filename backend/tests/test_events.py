@@ -110,7 +110,7 @@ def test_the_assistant_finds_events_and_prepares_tickets(client, monkeypatch):
     monkeypatch.setattr(assistant, "ask_model", model)
     body = ask(client, "anything on in hama friday?")
     import json
-    found = json.loads(sent[1][-1]["content"][0]["content"])["events"]
+    found = json.loads(sent[1][-1]["content"][0]["content"])["result"]["events"]
     assert event_id in [e["id"] for e in found]
     assert [s["id"] for s in body["services"]] == [event_id]
     assert body["drafts"][0]["total_usd"] == 20 and body["drafts"][0]["href"] == f"#/event/{event_id}?date={friday}&standard=2"

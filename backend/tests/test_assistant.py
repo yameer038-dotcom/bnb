@@ -64,7 +64,7 @@ def test_search_and_show_places(client, scripted):
     assert body["fallback"] is False and body["reply"].startswith("Here is")
     assert [p["id"] for p in body["places"]] == ["mountain-chalet"]
     # The search result went back to the model, from the database.
-    result = json.loads(sent[1][-1]["content"][0]["content"])
+    result = json.loads(sent[1][-1]["content"][0]["content"])["result"]
     assert [p["id"] for p in result["places"]] == ["mountain-chalet"]
     assert "Today is" in sent[0][0]["content"]
 
@@ -76,7 +76,7 @@ def test_dates_keep_only_bookable_places_with_totals(client, scripted):
                   check_in=str(start), check_out=str(start + timedelta(days=2)))
     sent = scripted(reply(search, stop="tool_use"), reply(text("ok")))
     ask(client, "Damascus for 2, two nights")
-    places = json.loads(sent[1][-1]["content"][0]["content"])["places"]
+    places = json.loads(sent[1][-1]["content"][0]["content"])["result"]["places"]
     assert places and all(p["total_usd"] == 2 * p["price_per_night_usd"] for p in places)
 
 
@@ -94,7 +94,7 @@ def test_impossible_booking_is_not_proposed(client, scripted):
     sent = scripted(reply(tool("propose_booking", **args), stop="tool_use"), reply(text("Too many guests.")))
     body = ask(client, "book it for 40")
     assert body["booking"] is None
-    assert json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "too_many_guests"}
+    assert json.loads(sent[1][-1]["content"][0]["content"])["result"] == {"error": "too_many_guests"}
 
 
 def test_conversation_continues_and_history_is_kept(client, scripted):
@@ -195,7 +195,7 @@ def test_gemini_searches_shows_places_and_keeps_signatures(client, gemini_script
     assert body["fallback"] is False and body["reply"] == "شاليه بصلنفة."
     assert [p["id"] for p in body["places"]] == ["mountain-chalet"]
     answer = sent[1][-1]["parts"][0]["function_response"]
-    assert answer["id"] == "c1" and [p["id"] for p in answer["response"]["places"]] == ["mountain-chalet"]
+    assert answer["id"] == "c1" and [p["id"] for p in answer["response"]["result"]["places"]] == ["mountain-chalet"]
     assert sent[1][1]["parts"][0]["thought_signature"]  # the model's turn went back whole
 
     second = ask(client, "تمام", conversation_id=body["conversation_id"], lang="ar")
@@ -250,7 +250,7 @@ def test_search_show_and_propose_a_car(client, scripted):
         reply(text("A Kia Rio with a driver. Press Review and book.")),
     )
     body = ask(client, "need a car with driver in hama from the damascus airport")
-    found = json.loads(sent[1][-1]["content"][0]["content"])["cars"]
+    found = json.loads(sent[1][-1]["content"][0]["content"])["result"]["cars"]
     ours = next(c for c in found if c["id"] == car_id)
     assert ours["total_usd"] == 3 * 30 + 3 * 20 + 15  # car, driver and airport delivery, priced by the server
     assert [c["id"] for c in body["cars"]] == [car_id]
@@ -266,7 +266,7 @@ def test_impossible_car_rental_is_not_proposed(client, scripted):
     sent = scripted(reply(propose, stop="tool_use"), reply(text("No driver for that one.")))
     body = ask(client, "that car with a driver")
     assert body["car_booking"] is None
-    assert json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "no_driver"}
+    assert json.loads(sent[1][-1]["content"][0]["content"])["result"] == {"error": "no_driver"}
 
 
 # ---- transport and guides ----
@@ -286,9 +286,9 @@ def test_ride_and_tour_drafts(client, scripted):
         reply(text("Ready.")),
     )
     body = ask(client, "pick us up at the airport tonight and a guide in palmyra")
-    rides = json.loads(sent[1][-1]["content"][0]["content"])["drivers"]
+    rides = json.loads(sent[1][-1]["content"][0]["content"])["result"]["drivers"]
     assert next(d for d in rides if d["id"] == driver)["ride_price_usd"] == 25
-    assert guide in [g["id"] for g in json.loads(sent[1][-1]["content"][1]["content"])["guides"]]
+    assert guide in [g["id"] for g in json.loads(sent[1][-1]["content"][1]["content"])["result"]["guides"]]
     assert [s["id"] for s in body["services"]] == [driver, guide]
     ride_draft, tour_draft = body["drafts"]
     assert ride_draft["total_usd"] == 25 and ride_draft["href"].startswith(f"#/ride/{driver}/book?date=")
@@ -303,4 +303,4 @@ def test_impossible_ride_is_not_drafted(client, scripted):
     ride = tool("propose_ride", driver_id=driver, date=day(5), time="10:00", start="aleppo", end="homs", passengers=2, flight=None)
     sent = scripted(reply(ride, stop="tool_use"), reply(text("No.")))
     body = ask(client, "aleppo to homs")
-    assert body["drafts"] == [] and json.loads(sent[1][-1]["content"][0]["content"]) == {"error": "no_route"}
+    assert body["drafts"] == [] and json.loads(sent[1][-1]["content"][0]["content"])["result"] == {"error": "no_route"}
