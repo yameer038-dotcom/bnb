@@ -409,3 +409,43 @@ def test_big_answers_are_compressed(client):  # PERF-02
     zipped = client.get("/api/places", headers={"Accept-Encoding": "gzip"})
     assert zipped.headers.get("content-encoding") == "gzip" and "content-encoding" not in plain.headers
     assert zipped.json() == plain.json()
+
+
+def test_after_an_ai_failure_every_feature_uses_the_free_rules_for_a_minute(monkeypatch):  # OPS-05
+    from app import gemini
+    from app.features import assistant
+
+    gemini.reset_failure()
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
+    assert assistant.available() is True
+    gemini.note_failure()
+    assert gemini.cooling_down() and assistant.available() is False
+    try:
+        gemini.generate("hello", None)
+    except RuntimeError as error:
+        assert "free rules" in str(error)
+    else:
+        raise AssertionError("the AI must not be called while cooling down")
+    gemini.reset_failure()
+    assert assistant.available() is True
+
+
+def test_a_failed_ai_call_starts_the_cool_down(monkeypatch):  # OPS-05
+    from app import gemini
+
+    gemini.reset_failure()
+
+    class Broken:
+        class models:  # noqa: N801
+            @staticmethod
+            def generate_content(**kwargs):
+                raise TimeoutError("the AI is down")
+
+    monkeypatch.setattr(gemini, "client", lambda: Broken)
+    for _ in range(2):  # the second call does not even reach the AI
+        try:
+            gemini.generate("hello", None)
+        except Exception:
+            pass
+    assert gemini.cooling_down()
+    gemini.reset_failure()

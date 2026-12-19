@@ -12,11 +12,12 @@ async function request(path, options) {
   return body
 }
 
-const send = (method, path, data) =>
+const send = (method, path, data, signal) =>
   request(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: data === undefined ? undefined : JSON.stringify(data),
+    signal,
   })
 
 const post = (path, data) => send('POST', path, data)

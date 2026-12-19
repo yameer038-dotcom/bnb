@@ -121,6 +121,7 @@ function ServiceChips() {
 
 // The home page's photo, one per city. Each city's example is one of the examples
 // already on the page (by index), so every language keeps its own wording.
+const ASSISTANT_WAIT_MS = 25000  // after this the page stops waiting and offers the typed text back
 const HERO_CITIES = ['damascus', 'hama', 'latakia']
 const HERO_EXAMPLE = { latakia: 0, hama: 1, damascus: 2 }
 
@@ -176,14 +177,17 @@ export default function Assistant({ meta }) {
     saved.messages = [...saved.messages, { role: 'user', text: clean }]
     show?.()
     let reply
+    const timeout = new AbortController()
+    const giveUp = setTimeout(() => timeout.abort(), ASSISTANT_WAIT_MS)
     try {
-      const out = await send('POST', '/assistant', { message: clean, conversation_id: saved.conversationId, lang })
+      const out = await send('POST', '/assistant', { message: clean, conversation_id: saved.conversationId, lang }, timeout.signal)
       reply = { role: 'assistant', ...out }
       if (saved.request === mine && out.conversation_id) saved.conversationId = out.conversation_id
     } catch (e) {
-      reply = { role: 'assistant', error: e.message }
+      reply = { role: 'assistant', error: e.name === 'AbortError' ? 'ai_slow' : e.message }
       if (saved.request === mine) setText((typed) => typed || clean)  // give the text back so it can be sent again
     }
+    clearTimeout(giveUp)
     if (saved.request !== mine) return // a new chat or a sign-out came first: this answer is not wanted
     saved.messages = [...saved.messages, reply]
     saved.busy = false

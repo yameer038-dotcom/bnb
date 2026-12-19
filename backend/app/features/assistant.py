@@ -16,6 +16,7 @@ import logging
 import os
 import secrets
 import threading
+import time
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -640,8 +641,11 @@ def _visitor_allowed(user) -> bool:
     return ip_ok and (user is None or allow("assistant:user", user.id, 40))
 
 
+TURN_SECONDS = 20  # one answer may take this long in total; after that the free search answers
+
+
 def available() -> bool:
-    return os.environ.get("ASSISTANT", "on").lower() != "off" and has_credentials()
+    return os.environ.get("ASSISTANT", "on").lower() != "off" and has_credentials() and not gemini.cooling_down()
 
 
 def _stored(messages) -> tuple[str, list]:
@@ -843,7 +847,10 @@ def run_turn_gemini(db: Session, history: list, message: str, lang: str) -> dict
     history.append({"role": "user", "parts": [{"text": _intro(message, lang)}]})
     state = _new_state()
     reply = ""
+    started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
+        if time.monotonic() - started > TURN_SECONDS:
+            raise TimeoutError("the assistant took too long")
         response = ask_gemini(history)
         if not response.candidates or response.candidates[0].content is None:
             raise RuntimeError("gemini gave no answer")
@@ -902,6 +909,8 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
         out = (run_turn_gemini if provider == "gemini" else run_turn)(db, history, body.message, lang)
     except Exception as error:  # no key, network, a bad answer: the free search answers instead
         log.warning("assistant failed, using search rules: %s", error)
+        if provider == "gemini":
+            gemini.note_failure()
         db.rollback()
         out = _fallback(db, body.message)
         return {"conversation_id": None, "fallback": True, **out}

@@ -243,6 +243,12 @@ def _allowed_today() -> bool:
         return True
 
 
+def gemini_cooling() -> bool:
+    from . import gemini
+
+    return gemini.cooling_down()
+
+
 def has_credentials() -> bool:
     """Gemini or Claude is set up."""
     from . import gemini
@@ -279,7 +285,7 @@ def understand(text: str) -> Understood:
             service, filters = _cache[key]
             return Understood(service=service, filters=filters, source="ai")
 
-    if time.monotonic() - _failed_at > RETRY_AFTER_FAILURE and allow("ai_search", current_ip.get(), 60) and _allowed_today():
+    if time.monotonic() - _failed_at > RETRY_AFTER_FAILURE and not gemini_cooling() and allow("ai_search", current_ip.get(), 60) and _allowed_today():
         try:
             service, filters = ask_model(text)
         except Exception as error:  # no key, network, refusal or a bad answer: fall back to rules

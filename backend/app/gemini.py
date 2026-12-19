@@ -5,6 +5,7 @@ is set, otherwise Claude when its credentials are. GEMINI_MODEL picks the model.
 """
 
 import os
+import time
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"  # quick and cheap; GEMINI_MODEL overrides it
 _client = None
@@ -62,12 +63,35 @@ def models() -> list[str]:
     return list(dict.fromkeys([model(), *fallbacks]))
 
 
+# After a failed call every feature (assistant, smart search, trip reader) skips the AI for a minute and
+# uses its free rules instead, so one slow or down hour does not make each guest wait 30 seconds first.
+COOL_DOWN = 60  # seconds
+_failed_at = float("-inf")
+
+
+def cooling_down() -> bool:
+    return time.monotonic() - _failed_at < COOL_DOWN
+
+
+def note_failure() -> None:
+    global _failed_at
+    _failed_at = time.monotonic()
+
+
+def reset_failure() -> None:
+    global _failed_at
+    _failed_at = float("-inf")
+
+
 def generate(contents, config):
     """generate_content on the chosen model, then on the fallbacks while the model is busy."""
+    if cooling_down():
+        raise RuntimeError("the AI failed a moment ago: using the free rules")
     names = models()
     for i, name in enumerate(names):
         try:
             return client().models.generate_content(model=name, contents=contents, config=config)
         except Exception as error:
             if i == len(names) - 1 or not any(mark in str(error) for mark in BUSY):
+                note_failure()
                 raise

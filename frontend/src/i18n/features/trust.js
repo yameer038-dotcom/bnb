@@ -44,6 +44,7 @@ export default {
       phone_not_verified: 'Verify your phone number before publishing.',
       too_many_attempts: 'Too many failed sign ins. Wait 15 minutes, or reset your password.',
       too_many_requests: 'You are doing that too often. Please wait a while and try again.',
+      ai_slow: 'The assistant is taking too long. Try again, or search the stays directly.',
     },
   },
   ar: {
@@ -90,6 +91,7 @@ export default {
       phone_not_verified: 'وثّق رقم هاتفك قبل النشر.',
       too_many_attempts: 'محاولات دخول فاشلة كثيرة. انتظر 15 دقيقة أو أعد تعيين كلمة المرور.',
       too_many_requests: 'عم تعمل هذا الشي كتير. استنى شوي وجرّب من جديد.',
+      ai_slow: 'المساعد عم يتأخر. جرّب من جديد أو ابحث بين الإقامات مباشرة.',
     },
   },
   fr: {
@@ -136,6 +138,7 @@ export default {
       phone_not_verified: 'Vérifiez votre numéro de téléphone avant de publier.',
       too_many_attempts: 'Trop de connexions échouées. Attendez 15 minutes ou réinitialisez votre mot de passe.',
       too_many_requests: 'Vous faites cela trop souvent. Patientez un peu, puis réessayez.',
+      ai_slow: "L'assistant met trop de temps. Réessayez, ou cherchez directement un logement.",
     },
   },
   de: {
@@ -182,6 +185,7 @@ export default {
       phone_not_verified: 'Bestätigen Sie Ihre Telefonnummer, bevor Sie veröffentlichen.',
       too_many_attempts: 'Zu viele fehlgeschlagene Anmeldungen. Warten Sie 15 Minuten oder setzen Sie Ihr Passwort zurück.',
       too_many_requests: 'Das geht zu oft. Bitte warten Sie etwas und versuchen Sie es erneut.',
+      ai_slow: 'Der Assistent braucht zu lange. Versuchen Sie es erneut oder suchen Sie direkt nach Unterkünften.',
     },
   },
 }

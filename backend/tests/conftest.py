@@ -31,3 +31,13 @@ def client():
         yield test_client
     # Windows cannot delete the temporary file while a connection is open.
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_ai_memory():
+    """A test that simulates an AI failure must not make the next test skip the AI."""
+    from app import gemini
+
+    gemini.reset_failure()
+    yield
+    gemini.reset_failure()
