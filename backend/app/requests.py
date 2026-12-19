@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from .limits import MAX_ROWS
 from .auth import require_host, require_user
+from .booking_rules import guest_fee_refundable
 from .expiry import expire_stale
 from .availability import accept_lock, is_taken, lock_place
 from .db import get_db
@@ -33,7 +34,8 @@ class RequestOut(BaseModel):
     guest_name: str | None
     payment_status: str = "unpaid"
     cancelled_by: str | None = None
-    fee_refundable: bool | None = None
+    fee_refundable: bool | None = None  # of a cancelled booking
+    refundable_now: bool = False  # would cancelling this booking now return the fee (the home's rule)
     kind: str = "night"  # "day" for day use: check_in is the date
     for_name: str | None = None  # booked for someone else
     for_phone: str | None = None
@@ -57,6 +59,7 @@ def _out(booking: BookingRecord, place: Place, guest: User | None) -> RequestOut
         payment_status=payment_status(booking),
         cancelled_by=booking.cancelled_by,
         fee_refundable=booking.fee_refundable,
+        refundable_now=booking.status in ("pending", "accepted") and guest_fee_refundable(booking.check_in, rule=booking.cancel_rule or place.cancel_rule),
         kind=booking.kind or "night",
         for_name=booking.for_name,
         for_phone=booking.for_phone,

@@ -120,6 +120,8 @@ class BookingRecord(Base):
     # Set when the request was made for someone else.
     for_name: Mapped[str | None] = mapped_column(String(80))
     for_phone: Mapped[str | None] = mapped_column(String(32))
+    # The home's cancellation rule when this was booked: what the guest was promised stays, whatever the host changes later.
+    cancel_rule: Mapped[str | None] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 

@@ -1,7 +1,7 @@
 """Cancelling a booking. The demo only records whether the booking fee is refundable; no money moves.
 
 A guest may cancel a pending or accepted booking: the fee is refundable when the
-cancellation is more than FREE_DAYS days before check-in. A host may cancel an
+cancellation is early enough for the home's rule (flexible, moderate or firm: see booking_rules). A host may cancel an
 accepted booking, and then the fee is always refundable. Only accepted bookings
 block dates, so a cancelled booking frees them.
 """
@@ -13,18 +13,12 @@ from sqlalchemy.orm import Session
 
 from ..clock import syria_today
 from ..auth import require_host, require_user
-from ..booking_rules import NewNumber, resend_transfer_number
+from ..booking_rules import NewNumber, guest_fee_refundable, resend_transfer_number
 from ..db import get_db
 from ..models import BookingRecord, Place, User
 from ..requests import RequestOut, _out
 
-FREE_DAYS = 7
-
 router = APIRouter(prefix="/api")
-
-
-def guest_fee_refundable(check_in: date, today: date | None = None) -> bool:
-    return (check_in - (today or syria_today())).days > FREE_DAYS
 
 
 def _booking(db: Session, reference: str) -> tuple[BookingRecord, Place]:
@@ -52,7 +46,7 @@ def guest_cancel(reference: str, db: Session = Depends(get_db), user: User = Dep
         raise HTTPException(403, "not_yours")
     if booking.status not in ("pending", "accepted"):
         raise HTTPException(409, "cannot_cancel")
-    return _cancel(db, booking, place, "guest", guest_fee_refundable(booking.check_in))
+    return _cancel(db, booking, place, "guest", guest_fee_refundable(booking.check_in, rule=booking.cancel_rule or place.cancel_rule))
 
 
 @router.put("/trips/{reference}/payment", response_model=RequestOut)

@@ -79,14 +79,12 @@ function ResendNumber({ item, onSent }) {
   )
 }
 
-const daysUntil = (iso) => Math.round((new Date(`${iso}T00:00:00`) - new Date(new Date().toDateString())) / 86400000)
-
 /** A cancel button that asks once more, saying whether the fee comes back. */
 function CancelButton({ item, host, busy, onCancel }) {
   const { t } = useLang()
   const [asking, setAsking] = useState(false)
   if (!asking) return <button type="button" className="link danger" onClick={() => setAsking(true)}>{t.cancelBooking}</button>
-  const refundable = host || daysUntil(item.check_in) > 7
+  const refundable = host || item.refundable_now  // the server applies the home's rule
   return (
     <div className="stack-tight cancel-ask">
       <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>

@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from app.clock import syria_today
-from app.features.cancellations import guest_fee_refundable
+from app.booking_rules import guest_fee_refundable
 from tests.helpers import account, book, live_place, sign_in
 
 
@@ -19,9 +19,36 @@ def accept(client, reference):
 
 def test_refund_rule():
     today = date(2026, 1, 1)
-    assert guest_fee_refundable(today + timedelta(days=8), today)
-    assert not guest_fee_refundable(today + timedelta(days=7), today)
+    # moderate (the default): the fee comes back up to 5 days before
+    assert guest_fee_refundable(today + timedelta(days=5), today)
+    assert not guest_fee_refundable(today + timedelta(days=4), today)
+    # flexible: up to 1 day before; firm: up to 14 days before
+    assert guest_fee_refundable(today + timedelta(days=1), today, "flexible")
+    assert not guest_fee_refundable(today, today, "flexible")
+    assert guest_fee_refundable(today + timedelta(days=14), today, "firm")
+    assert not guest_fee_refundable(today + timedelta(days=13), today, "firm")
     assert not guest_fee_refundable(today, today)
+
+
+def test_the_server_applies_the_homes_rule_and_tells_the_screens(client):  # MON-01
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    assert client.patch(f"/api/host/places/{place_id}", json={"cancel_rule": "flexible"}).status_code == 200
+    account(client, "early@example.com", role="guest")
+    flexible = book(client, place_id, start_in_days=2, nights=1).json()["reference"]  # free until 1 day before
+    assert client.get("/api/trips").json()[0]["refundable_now"] is True
+
+    sign_in(client, "host@example.com")
+    assert client.patch(f"/api/host/places/{place_id}", json={"cancel_rule": "firm"}).status_code == 200
+    account(client, "late@example.com", role="guest")
+    firm = book(client, place_id, start_in_days=10, nights=1).json()["reference"]  # firm needs 14 days
+    assert client.get("/api/trips").json()[0]["refundable_now"] is False
+    assert client.post(f"/api/trips/{firm}/cancel").json()["fee_refundable"] is False
+
+    # what the first guest was promised stays, although the home is firm now
+    sign_in(client, "early@example.com")
+    assert client.get("/api/trips").json()[0]["refundable_now"] is True
+    assert client.post(f"/api/trips/{flexible}/cancel").json()["fee_refundable"] is True
 
 
 def test_guest_cancels_early_and_the_fee_is_refundable(client):
@@ -33,7 +60,7 @@ def test_guest_cancels_early_and_the_fee_is_refundable(client):
 
 
 def test_guest_cancels_late_and_the_fee_is_not_refundable(client):
-    _, reference = setup(client, start_in_days=5)
+    _, reference = setup(client, start_in_days=4)
     accept(client, reference)
     sign_in(client, "guest@example.com")
     body = client.post(f"/api/trips/{reference}/cancel").json()

@@ -299,7 +299,9 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
     number = request.transaction_number.strip() if wallet else ""
     if wallet and not number.isdigit():
         raise HTTPException(400, "need_transaction")
-    refuse_own_listing(db.get(Place, request.place_id).owner_id, user)
+    booked_place = db.get(Place, request.place_id)
+    refuse_own_listing(booked_place.owner_id, user)
+    place_rule = booked_place.cancel_rule or "moderate"
     check_out = result.breakdown[-1].date + timedelta(days=1)
     for first in pending_requests_like(db, BookingRecord, user, place_id=request.place_id, check_in=request.check_in,
                                        check_out=check_out, pay_method=request.pay_method, guests=request.guests,
@@ -322,6 +324,7 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
         kind=request.kind,
         for_name=for_name,
         for_phone=for_phone,
+        cancel_rule=place_rule,
     )
     db.add(record)
     db.commit()

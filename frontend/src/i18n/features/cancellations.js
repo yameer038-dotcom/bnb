@@ -2,7 +2,6 @@
 export default {
   en: {
     cancelRuleTitle: 'Cancellation',
-    cancelRule: 'Cancel more than 7 days before check in and the 10% fee is refunded. After that the fee is not refundable. If the host cancels, the fee is always refunded.',
     cancelBooking: 'Cancel booking',
     cancelConfirm: 'Yes, cancel',
     cancelKeep: 'Keep it',
@@ -18,7 +17,6 @@ export default {
   },
   ar: {
     cancelRuleTitle: 'الإلغاء',
-    cancelRule: 'إذا ألغيت قبل أكثر من 7 أيام من الوصول تُسترد رسوم الـ10%. بعد ذلك لا تُسترد. إذا ألغى المضيف تُسترد الرسوم دائماً.',
     cancelBooking: 'إلغاء الحجز',
     cancelConfirm: 'نعم، ألغِ الحجز',
     cancelKeep: 'إبقاء الحجز',
@@ -34,7 +32,6 @@ export default {
   },
   fr: {
     cancelRuleTitle: 'Annulation',
-    cancelRule: "Annulez plus de 7 jours avant l'arrivée et les frais de 10 % sont remboursés. Ensuite ils ne sont pas remboursables. Si l'hôte annule, les frais sont toujours remboursés.",
     cancelBooking: 'Annuler la réservation',
     cancelConfirm: 'Oui, annuler',
     cancelKeep: 'La garder',
@@ -50,7 +47,6 @@ export default {
   },
   de: {
     cancelRuleTitle: 'Stornierung',
-    cancelRule: 'Stornieren Sie mehr als 7 Tage vor der Anreise, wird die Gebühr von 10 % erstattet. Danach nicht mehr. Storniert der Gastgeber, wird die Gebühr immer erstattet.',
     cancelBooking: 'Buchung stornieren',
     cancelConfirm: 'Ja, stornieren',
     cancelKeep: 'Behalten',

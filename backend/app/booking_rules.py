@@ -11,7 +11,21 @@ from pydantic import BaseModel
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
+from datetime import date
+
+from .clock import syria_today
 from .models import BookingRecord, User
+
+# How many days before the first day a guest may cancel and get the 10% booking fee back. The host of a home
+# picks one of the three (default moderate); cars, rides, tours and tickets use the default. The screens
+# (frontend/src/trustFormat.js FULL_REFUND_DAYS) say the same, and the server decides (MON-01).
+FULL_REFUND_DAYS = {"flexible": 1, "moderate": 5, "firm": 14}
+DEFAULT_RULE = "moderate"
+
+
+def guest_fee_refundable(first_day: date, today: date | None = None, rule: str | None = None) -> bool:
+    days = FULL_REFUND_DAYS.get(rule or DEFAULT_RULE, FULL_REFUND_DAYS[DEFAULT_RULE])
+    return (first_day - (today or syria_today())).days >= days
 
 
 def refuse_own_listing(owner_id: int | None, user: User | None) -> None:

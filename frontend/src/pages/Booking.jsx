@@ -153,10 +153,6 @@ export default function Booking({ place }) {
             </label>
           )}
           <HouseRules place={place} checkIn={stay.kind === 'day' ? null : stay.check_in} />
-          <div className="cancel-rule">
-            <h2>{t.cancelRuleTitle}</h2>
-            <p className="muted">{t.cancelRule}</p>
-          </div>
           {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
           {booking && (
             <p className="note" role="status">

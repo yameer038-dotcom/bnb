@@ -26,7 +26,7 @@ from ...db import get_db
 from ...models import User
 from ...requests import payment_status
 from ...schemas import PayMethod
-from ..cancellations import guest_fee_refundable
+from ...booking_rules import guest_fee_refundable
 from ..handover import Contact, verified_phone, whatsapp_digits
 from .models import ServiceBooking, ServiceListing
 
@@ -108,6 +108,7 @@ class ServiceRequestOut(BaseModel):
     payment_status: str = "unpaid"
     cancelled_by: str | None = None
     fee_refundable: bool | None = None
+    refundable_now: bool = False
     kind: str
     for_name: str | None = None
     for_phone: str | None = None
@@ -126,6 +127,7 @@ def _out(db: Session, booking: ServiceBooking, listing: ServiceListing | None = 
         total=booking.total, pay_now=booking.pay_now, pay_method=booking.pay_method, status=booking.status,
         guest_name=guest.name if guest else None, payment_status=payment_status(booking),
         cancelled_by=booking.cancelled_by, fee_refundable=booking.fee_refundable,
+        refundable_now=booking.status in ("pending", "accepted") and guest_fee_refundable(booking.start_date),
         kind=SERVICES[booking.service].pattern, for_name=booking.for_name, for_phone=booking.for_phone,
         details=booking.details or {}, created_at=booking.created_at,
     )
