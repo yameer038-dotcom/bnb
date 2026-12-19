@@ -14,6 +14,7 @@ from pydantic import AfterValidator, BaseModel
 from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, exists, func, or_, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..auth import require_user
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
@@ -190,6 +191,7 @@ def inbox(db: Session = Depends(get_db), user: User = Depends(require_user)):
         .where(_mine(user))
         .group_by(Conversation.id)
         .order_by(latest.desc())
+        .limit(MAX_ROWS)
     ).all()
     return [_out(db, conversation, user) for conversation, _ in rows]
 

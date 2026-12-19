@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import DateTime, ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..clock import syria_today
 from ..auth import optional_user, require_user
 from ..db import Base, get_db
@@ -105,6 +106,7 @@ def place_reviews(place_id: str, db: Session = Depends(get_db), user: User | Non
         .outerjoin(User, Review.guest_id == User.id)
         .where(Review.place_id == place_id)
         .order_by(Review.created_at.desc(), Review.id.desc())
+        .limit(MAX_ROWS)
     ).all()
     owner = user is not None and place.owner_id == user.id
     return [_out(review, guest, owner and review.reply is None) for review, guest in rows]
@@ -113,7 +115,9 @@ def place_reviews(place_id: str, db: Session = Depends(get_db), user: User | Non
 @router.get("/reviews/trips", response_model=list[TripReview])
 def trip_reviews(db: Session = Depends(get_db), user: User = Depends(require_user)):
     """Which of the user's trips may be reviewed now, or already were."""
-    bookings = db.scalars(select(BookingRecord).where(BookingRecord.guest_id == user.id)).all()
+    bookings = db.scalars(
+        select(BookingRecord).where(BookingRecord.guest_id == user.id).order_by(BookingRecord.created_at.desc()).limit(MAX_ROWS)
+    ).all()
     done = set(db.scalars(select(Review.booking_reference).where(Review.guest_id == user.id)))
     result = []
     for booking in bookings:

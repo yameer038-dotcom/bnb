@@ -134,3 +134,19 @@ def test_a_host_with_many_places_costs_no_extra_queries(client):  # PERF-03
     for _ in range(3):
         live_place(client)
     assert queries() == one_place
+
+
+def test_lists_are_capped(client, monkeypatch):  # PERF-04
+    from app import requests as requests_module
+    from tests.helpers import book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    book(client, place_id, start_in_days=5)
+    book(client, place_id, start_in_days=20)
+    assert len(client.get("/api/trips").json()) == 2
+    monkeypatch.setattr(requests_module, "MAX_ROWS", 1)
+    assert len(client.get("/api/trips").json()) == 1
+    sign_in(client, "host@example.com")
+    assert len(client.get("/api/host/requests").json()) == 1

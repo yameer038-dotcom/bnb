@@ -12,6 +12,7 @@ from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, delete, event, se
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..auth import require_user
 from ..db import Base, get_db
 from ..filters import flag, list_filter, query_filter
@@ -61,7 +62,7 @@ def saved_places(db: Session = Depends(get_db), user: User = Depends(require_use
         .where(SavedPlace.user_id == user.id, Place.status == "live")
         .order_by(SavedPlace.created_at.desc(), SavedPlace.id.desc())
     )
-    return db.scalars(query).all()
+    return db.scalars(query.limit(MAX_ROWS)).all()
 
 
 @router.put("/{place_id}", status_code=204)

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ...limits import MAX_ROWS
 from ...clock import syria_today
 from ...auth import optional_user, require_host, require_user
 from ...db import get_db
@@ -250,7 +251,7 @@ def my_stays(start: date | None = None, end: date | None = None, db: Session = D
         query = query.where(BookingRecord.check_in < end, BookingRecord.check_out > start)
     return [MyStay(reference=b.reference, place_id=p.id, place_name=p.name, area=p.where, city=p.city,
                    check_in=b.check_in, check_out=b.check_out, status=b.status)
-            for b, p in db.execute(query).all()]
+            for b, p in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 @router.get("/cars/{car_id}", response_model=CarOut)
@@ -376,7 +377,7 @@ def is_complete(car: ServiceListing) -> bool:
 @router.get("/provider/cars", response_model=list[CarOut])
 def my_cars(db: Session = Depends(get_db), host: User = Depends(require_host)):
     query = select(ServiceListing).where(ServiceListing.service == SERVICE, ServiceListing.owner_id == host.id)
-    return [car_out(db, c) for c in db.scalars(query.order_by(ServiceListing.created_at))]
+    return [car_out(db, c) for c in db.scalars(query.order_by(ServiceListing.created_at).limit(MAX_ROWS))]
 
 
 @router.post("/provider/cars", response_model=CarOut, status_code=201)

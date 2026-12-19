@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .limits import MAX_ROWS
 from .auth import require_host, require_user
 from .availability import accept_lock, is_taken, lock_place
 from .db import get_db
@@ -77,7 +78,7 @@ def _rows(db: Session, *conditions):
         .where(*conditions)
         .order_by(BookingRecord.created_at.desc())
     )
-    return [_out(*row) for row in db.execute(query).all()]
+    return [_out(*row) for row in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 @router.get("/host/requests", response_model=list[RequestOut])

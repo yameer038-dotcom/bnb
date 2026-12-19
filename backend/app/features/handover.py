@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from ..limits import MAX_ROWS
 from ..auth import require_user
 from ..db import get_db
 from ..models import BookingRecord, Place, User
@@ -49,6 +50,7 @@ def handover(db: Session = Depends(get_db), user: User = Depends(require_user)):
         select(BookingRecord, Place)
         .join(Place, BookingRecord.place_id == Place.id)
         .where(BookingRecord.status == "accepted", or_(BookingRecord.guest_id == user.id, Place.owner_id == user.id))
+        .limit(MAX_ROWS)
     ).all()
     contacts = []
     for booking, place in rows:

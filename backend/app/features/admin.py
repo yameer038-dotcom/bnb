@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..limits import MAX_ROWS
 from ..auth import require_admin
 from ..data import WALLETS
 from ..db import get_db
@@ -161,7 +162,7 @@ def bookings(status: str = "", payment: str = "", pay_method: str = "", q: str =
                             or_(BookingRecord.payment_status.is_(None), BookingRecord.payment_status == "unpaid"))
     elif payment:
         query = query.where(BookingRecord.pay_method != "card", BookingRecord.payment_status == payment)
-    return [booking_out(*row) for row in db.execute(query.limit(500)).all()]
+    return [booking_out(*row) for row in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 class PaymentDecision(BaseModel):

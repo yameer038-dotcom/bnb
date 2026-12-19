@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import JSON, DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..auth import require_admin, require_host
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
@@ -388,7 +389,7 @@ def _item(db: Session, row: Verification) -> QueueItem:
 @router.get("/admin/verifications", response_model=list[QueueItem])
 def queue(status: Status = "waiting", db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     purge_old_photos(db)
-    rows = db.scalars(select(Verification).where(Verification.status == status).order_by(Verification.sent_at)).all()
+    rows = db.scalars(select(Verification).where(Verification.status == status).order_by(Verification.sent_at).limit(MAX_ROWS)).all()
     return [_item(db, row) for row in rows]
 
 
@@ -524,5 +525,5 @@ def remove(user_id: int, body: Removal, db: Session = Depends(get_db), admin: Us
 
 @router.get("/admin/verified", response_model=list[QueueItem])
 def verified_hosts(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    rows = db.scalars(select(Verification).where(Verification.status == "verified").order_by(Verification.verified_at.desc())).all()
+    rows = db.scalars(select(Verification).where(Verification.status == "verified").order_by(Verification.verified_at.desc()).limit(MAX_ROWS)).all()
     return [_item(db, row) for row in rows]

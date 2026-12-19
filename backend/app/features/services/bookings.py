@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
+from ...limits import MAX_ROWS
 from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
@@ -122,7 +123,7 @@ def _out(db: Session, booking: ServiceBooking, listing: ServiceListing | None = 
 def _rows(db: Session, *conditions) -> list[ServiceRequestOut]:
     query = (select(ServiceBooking, ServiceListing).join(ServiceListing, ServiceBooking.listing_id == ServiceListing.id)
              .where(*conditions).order_by(ServiceBooking.created_at.desc()))
-    return [_out(db, booking, listing) for booking, listing in db.execute(query).all()]
+    return [_out(db, booking, listing) for booking, listing in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 def _find(db: Session, reference: str) -> tuple[ServiceBooking, ServiceListing]:
@@ -213,6 +214,7 @@ def handover(db: Session = Depends(get_db), user: User = Depends(require_user)):
     rows = db.execute(
         select(ServiceBooking, ServiceListing).join(ServiceListing, ServiceBooking.listing_id == ServiceListing.id)
         .where(ServiceBooking.status == "accepted", or_(ServiceBooking.guest_id == user.id, ServiceListing.owner_id == user.id))
+        .limit(MAX_ROWS)
     ).all()
     contacts = []
     for booking, listing in rows:
@@ -252,7 +254,7 @@ def admin_bookings(status: str = "", payment: str = "", pay_method: str = "", q:
     if q.strip():
         needle = f"%{q.strip()}%"
         query = query.where(or_(ServiceBooking.reference.ilike(needle), ServiceBooking.listing_id.ilike(needle)))
-    rows = [_admin_out(db, *row) for row in db.execute(query.limit(500)).all()]
+    rows = [_admin_out(db, *row) for row in db.execute(query.limit(MAX_ROWS)).all()]
     return [row for row in rows if row.payment_status == payment] if payment else rows
 
 

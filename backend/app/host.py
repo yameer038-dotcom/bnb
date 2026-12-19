@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .limits import MAX_ROWS
 from .auth import require_host
 from .db import get_db
 from .models import BookingRecord, Place, User
@@ -30,7 +31,7 @@ def is_complete(place: Place) -> bool:
 
 @router.get("", response_model=list[PlaceOut])
 def my_places(db: Session = Depends(get_db), host: User = Depends(require_host)):
-    return db.scalars(select(Place).where(Place.owner_id == host.id).order_by(Place.position)).all()
+    return db.scalars(select(Place).where(Place.owner_id == host.id).order_by(Place.position).limit(MAX_ROWS)).all()
 
 
 @router.post("", response_model=PlaceOut, status_code=201)

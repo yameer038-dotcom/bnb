@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Date, ForeignKey, String, delete, event, exists, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..clock import syria_today
 from ..auth import require_host
 from ..db import Base, get_db
@@ -127,7 +128,7 @@ def _month(value: str | None) -> date:
 
 
 def _seasons(db: Session, place_id: str) -> list[SeasonOut]:
-    rows = db.scalars(select(SeasonPrice).where(SeasonPrice.place_id == place_id).order_by(SeasonPrice.start))
+    rows = db.scalars(select(SeasonPrice).where(SeasonPrice.place_id == place_id).order_by(SeasonPrice.start).limit(MAX_ROWS))
     return [SeasonOut(id=s.id, start=s.start, end=s.end, price=s.price) for s in rows]
 
 

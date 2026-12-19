@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from ..limits import MAX_ROWS
 from ..auth import require_admin, require_user
 from ..db import Base, get_db
 from ..models import Place, User
@@ -76,7 +77,7 @@ def reports(status: str = "open", db: Session = Depends(get_db), admin: User = D
     )
     if status:
         query = query.where(Report.status == status)
-    return [_out(*row) for row in db.execute(query).all()]
+    return [_out(*row) for row in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 class CloseIn(BaseModel):
