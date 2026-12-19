@@ -179,3 +179,33 @@ def test_house_rules_are_set_by_the_host_with_defaults(client):
     assert (place["cancel_rule"], place["check_in_time"], place["quiet_hours"]) == ("firm", "15:00", "23:00-08:00")
     assert client.patch(f"/api/host/places/{place_id}", json={"cancel_rule": "never"}).status_code == 422
     assert client.patch(f"/api/host/places/{place_id}", json={"quiet_hours": "late"}).status_code == 422
+
+
+def test_a_host_whose_tick_was_removed_can_apply_again(client):  # TRUST-02
+    place_id = new_host(client)
+    do_steps(client)
+    client.post("/api/verification/send")
+    me = client.get("/api/auth/me").json()["id"]
+    admin(client)
+    checks = ["name_matches", "face_matches", "proof_matches", "call_done"]
+    client.post(f"/api/admin/verifications/{me}/decide", json={"action": "approve", "checked": checks})
+    sign_in(client, "new@example.com")
+    assert client.post(f"/api/host/places/{place_id}/publish").json()["status"] == "live"
+    sign_in(client, "admin@example.com")
+    client.post(f"/api/admin/verifications/{me}/remove", json={"reason": "Photos are not of this home"})
+    assert client.get(f"/api/places/{place_id}").status_code == 404
+
+    sign_in(client, "new@example.com")
+    assert client.post("/api/verification/send").json()["detail"] == "removed"  # stuck until an admin allows it
+    sign_in(client, "admin@example.com")
+    assert [x["user_id"] for x in client.get("/api/admin/verifications?status=removed").json()] == [me]
+    assert client.post(f"/api/admin/verifications/{me}/reopen").json()["status"] == "needs_fix"
+    assert client.post(f"/api/admin/verifications/{me}/reopen").json()["detail"] == "not_removed"
+
+    sign_in(client, "new@example.com")
+    mine = client.get("/api/verification").json()
+    assert (mine["status"], mine["reason"]) == ("needs_fix", "reopened")
+    assert client.post("/api/verification/send").json()["status"] == "waiting"
+    sign_in(client, "admin@example.com")
+    assert client.post(f"/api/admin/verifications/{me}/decide", json={"action": "approve", "checked": checks}).json()["status"] == "verified"
+    assert client.get(f"/api/places/{place_id}").status_code == 200  # back online

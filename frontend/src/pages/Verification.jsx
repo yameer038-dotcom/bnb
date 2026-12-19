@@ -244,6 +244,15 @@ function AdminDetail({ userId, onDecided }) {
       setError(e.message)
     }
   }
+  async function reopen() {
+    setError('')
+    try {
+      setD(await trustApi.reopen(userId))
+      onDecided()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
   async function remove() {
     const why = removeWhy === 'other' ? reason : `${a.removeReasons[removeWhy]}${reason ? `: ${reason}` : ''}`
     setError('')
@@ -292,6 +301,9 @@ function AdminDetail({ userId, onDecided }) {
             <button type="button" className="pill danger-pill" disabled={!reason.trim()} onClick={() => decide('reject')}>{a.reject}</button>
           </div>
         </>
+      )}
+      {d.status === 'removed' && !result && (
+        <button type="button" className="pill" onClick={reopen}>{a.reopen}</button>
       )}
       {d.status === 'verified' && !result && (
         <div className="remove-tick">
@@ -342,12 +354,14 @@ export function VerifyAdmin() {
   const a = t.vf.admin
   const [queue, setQueue] = useState(null)
   const [verified, setVerified] = useState([])
+  const [removed, setRemoved] = useState([])
   const [open, setOpen] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const load = () => {
     setLoadFailed(false)
     trustApi.queue().then((q) => { setQueue(q); setOpen((o) => o ?? q[0]?.user_id ?? null) }).catch(() => { setLoadFailed(true); setQueue([]) })
     trustApi.verified().then(setVerified).catch(() => {})
+    trustApi.removed().then(setRemoved).catch(() => {})
   }
   useEffect(load, [])
   if (!queue) return <p>{t.loading}</p>
@@ -367,6 +381,8 @@ export function VerifyAdmin() {
         {queue.map(item)}
         <h2>{a.verifiedList}</h2>
         {verified.map(item)}
+        {removed.length > 0 && <h2>{a.removedList}</h2>}
+        {removed.map(item)}
       </div>
       {open && <AdminDetail key={open} userId={open} onDecided={load} />}
     </div>

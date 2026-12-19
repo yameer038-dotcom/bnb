@@ -21,6 +21,8 @@ export const trustApi = {
   verified: () => get('/admin/verified'),
   detail: (userId) => get(`/admin/verifications/${userId}`),
   decide: (userId, body) => post(`/admin/verifications/${userId}/decide`, body),
+  removed: () => get('/admin/verifications?status=removed'),
+  reopen: (userId) => post(`/admin/verifications/${userId}/reopen`),
   remove: (userId, reason) => post(`/admin/verifications/${userId}/remove`, { reason }),
 
   /** SYRIAbnb's WhatsApp digits, or null until one is set; fetched once per page load. */

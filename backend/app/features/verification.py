@@ -479,6 +479,19 @@ def decide(user_id: int, body: Decision, db: Session = Depends(get_db), admin: U
     return detail(user_id, db, admin)
 
 
+@router.post("/admin/verifications/{user_id}/reopen", response_model=Detail)
+def reopen(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """Let a host whose tick was removed (or whose request was rejected) send a new request (TRUST-02).
+    Listings taken offline stay offline until the new request is approved."""
+    row = db.get(Verification, user_id)
+    if row is None or row.status != "removed":
+        raise HTTPException(409, "not_removed")
+    row.status, row.reason = "needs_fix", "reopened"
+    row.history = [*row.history, {"at": _now().isoformat(), "by": admin.id, "by_name": admin.name, "action": "reopen"}]
+    db.commit()
+    return detail(user_id, db, admin)
+
+
 class Removal(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
