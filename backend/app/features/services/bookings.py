@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ...clock import syria_today
 from ...auth import require_admin, require_host, require_user
+from ...availability import accept_lock, lock_place
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
 from ...models import User
@@ -154,13 +155,16 @@ def decide(db: Session, host: User, reference: str, status: str) -> ServiceReque
             raise HTTPException(400, "payment_not_confirmed")
         from .registry import SERVICES
 
-        # A driver can take several rides a day and an event sells many tickets a day (seats are
-        # counted when ordering); other services hold their dates.
-        if SERVICES[listing.service].pattern not in ("ride", "ticket") and \
-                is_listing_taken(db, listing.id, booking.start_date, booking.end_date, ignore=booking.reference):
-            raise HTTPException(409, "dates_taken")
-    booking.status = status
-    db.commit()
+    with accept_lock:
+        if status == "accepted":
+            lock_place(db, ServiceListing, listing.id)
+            # A driver can take several rides a day and an event sells many tickets a day (seats are
+            # counted when ordering); other services hold their dates.
+            if SERVICES[listing.service].pattern not in ("ride", "ticket") and \
+                    is_listing_taken(db, listing.id, booking.start_date, booking.end_date, ignore=booking.reference):
+                raise HTTPException(409, "dates_taken")
+        booking.status = status
+        db.commit()
     return _out(db, booking, listing)
 
 

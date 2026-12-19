@@ -53,3 +53,30 @@ def test_a_home_tick_does_not_cover_a_car(client):  # BE2-06
     assert response.status_code == 400 and response.json()["detail"] == "not_verified"
     with SessionLocal() as db:
         assert db.query(Verification).one().status == "needs_fix"
+
+
+def test_two_accepts_at_the_same_moment_do_not_double_book(client):  # MON-08
+    import threading
+
+    from tests.helpers import account, book, live_place, sign_in
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    first = book(client, place_id, start_in_days=10, nights=3).json()["reference"]
+    second = book(client, place_id, start_in_days=11, nights=3).json()["reference"]  # overlaps the first
+    sign_in(client, "host@example.com")
+
+    codes = []
+    barrier = threading.Barrier(2)
+
+    def accept(reference):
+        barrier.wait()
+        codes.append(client.post(f"/api/host/requests/{reference}/accept").status_code)
+
+    threads = [threading.Thread(target=accept, args=(r,)) for r in (first, second)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(codes) == [200, 409]

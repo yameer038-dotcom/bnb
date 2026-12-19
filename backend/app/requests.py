@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import require_host, require_user
-from .availability import is_taken
+from .availability import accept_lock, is_taken, lock_place
 from .db import get_db
 from .models import BookingRecord, Place, User
 from .features.messages import UtcDatetime
@@ -103,10 +103,13 @@ def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
         raise HTTPException(409, "place_suspended")
     if status == "accepted" and payment_status(booking) not in ("card", "confirmed"):
         raise HTTPException(400, "payment_not_confirmed")
-    if status == "accepted" and is_taken(db, place.id, booking.check_in, booking.check_out, ignore=booking.reference):
-        raise HTTPException(409, "dates_taken")
-    booking.status = status
-    db.commit()
+    with accept_lock:
+        if status == "accepted":
+            lock_place(db, Place, place.id)
+            if is_taken(db, place.id, booking.check_in, booking.check_out, ignore=booking.reference):
+                raise HTTPException(409, "dates_taken")
+        booking.status = status
+        db.commit()
     return _out(booking, place, db.get(User, booking.guest_id) if booking.guest_id else None)
 
 
