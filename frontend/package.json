@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "build:demo": "vite build --mode demo --base=/bnb/ --outDir dist-demo",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "e2e": "vite build && playwright test"
   },
   "dependencies": {
     "@fontsource/readex-pro": "^5.3.1",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^5.0.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",

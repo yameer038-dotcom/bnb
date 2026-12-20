@@ -44,7 +44,7 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | PERF-02 | Whole places list in one uncompressed response | Medium | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | DATA-01 | No database migrations; SQLite | Medium | decision (D5) | 2026-12-19 | 2026-12-19 (2) |
 | I18N-01 | French and German not reviewed by a native speaker | Medium | open | 2026-12-19 | 2026-12-19 (2) |
-| TEST-01 | No tests of screens or journeys | Medium | open | 2026-12-19 | 2026-12-19 (2) |
+| TEST-01 | No tests of screens or journeys | Medium | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | PROD-01 | Shared links show no preview | Medium | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-02 | Only stays can be reviewed | Medium | open | 2026-12-19 | 2026-12-19 (2) |
 | MON-08 | Two simultaneous accepts could double-book (suspected) | Low | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
@@ -59,6 +59,7 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | DEP-01 | Packages not pinned; no security audit in CI | Low | fixed | 2026-12-19 | 2026-12-19 (2) |
 | CODE-01 | Long files; "for someone else" written four times | Low | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-03 | No calendar (iCal) sync | Low | open | 2026-12-19 | 2026-12-19 (2) |
+| E2E-01 | An unknown #/ address shows "Loading…" for ever instead of "page not found" | Low | open | 2026-12-20 | 2026-12-20 |
 
 ## Decisions
 
@@ -130,5 +131,7 @@ The four decision items (2026-12-20, using the recommended option of each decisi
 - **MON-01** one rule per booking (`backend/app/booking_rules.py`): the home's rule when booked, kept even if the host changes it later; the server tells the screens (`refundable_now`); the old 7-day sentence is gone. Refunds themselves are still not built (nothing moves money).
 - **PROD-04** every booking route answers `401 sign_in` without an account; the pages show a note with sign-in and sign-up links that bring the guest back to the same page (`?next=`). Not done: a confirmed phone before booking.
 - **LEGAL-01** (partly) draft privacy policy and terms in four languages at `#/privacy` and `#/terms`, linked from the footer; sign-up needs a tick and records the accepted version and time; ID photos need the host's consent first (recorded). Still a draft: needs the owner's and a lawyer's review, the operator's name and contact, and the governing law.
+
+End-to-end tests (2026-12-20): **TEST-01** (partly) Playwright runs the real app in a real browser (desktop and phone) against a throw-away server (`tools/test_server.py`): 13 journeys in guest, host and admin mode, each failing on any JavaScript error or server error. `npm run e2e` in `frontend/`; the `app-tester` agent (`/apptest`) extends them. **E2E-01** was found by them (marked as a known failure in `e2e/guest.spec.js`).
 
 Closed question: the filter panel does close with Escape.

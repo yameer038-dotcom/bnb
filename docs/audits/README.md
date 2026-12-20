@@ -34,3 +34,13 @@ An AI reviewer for the whole app. It finds gaps, proves them, and writes a list 
 
 It never edits the app, commits, pushes, installs anything, calls paid AI, sends messages, or reads secrets and ID photos.
 It audits the folder it starts in (the newest code is in `bnb-ai`, branch `integration/platform`).
+
+## The app tester (`/apptest`)
+
+`.claude/agents/app-tester.md` tests the app as guests, hosts and admins do, in a real browser (Playwright), in
+Arabic and English, on desktop and a phone screen. It only ever uses `tools/test_server.py` (a throw-away database,
+the demo accounts, no AI, messages to the log). It runs `frontend/e2e/`, explores what is not covered, adds tests
+there, and writes `docs/audits/TEST-<date>.md` with every failure (IDs `E2E-NN`). It never edits app code.
+
+Run the suite yourself: `cd frontend && BNB_PYTHON=<backend python> npm run e2e` (about one minute).
+
