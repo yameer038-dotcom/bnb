@@ -1,6 +1,6 @@
 // Host mode: what a host does, from signing in to answering a request; plus the admin's basics.
 import { expect, test } from './fixtures.js'
-import { ADMIN, GUEST, HOST, PASSWORD, apiAs, english, freshStart, hostPlaceId, inDays, signIn } from './helpers.js'
+import { ADMIN, GUEST, HOST, PASSWORD, apiAs, apiContext, english, freshGuest, freshStart, hostPlaceId, inDays, signIn } from './helpers.js'
 
 test.beforeEach(async ({ page }) => english(page))
 
@@ -12,9 +12,10 @@ test('a host signs in to the hosting side and sees their listings', async ({ pag
 })
 
 test('a host accepts a request a guest sent', async ({ page, playwright, baseURL }, testInfo) => {
+  const guestEmail = await freshGuest(playwright, baseURL, testInfo) // bookings are limited per account
   const placeId = await hostPlaceId(playwright, baseURL)
   const start = freshStart(testInfo, 400)
-  const guest = await apiAs(playwright, baseURL, GUEST)
+  const guest = await apiAs(playwright, baseURL, guestEmail)
   const sent = await guest.post('/api/bookings', {
     data: { place_id: placeId, check_in: inDays(start), check_out: inDays(start + 1), guests: 2, pay_method: 'card' },
   })
@@ -32,7 +33,7 @@ test('a host accepts a request a guest sent', async ({ page, playwright, baseURL
 
 test('a new host must agree before uploading ID photos', async ({ page, playwright, baseURL }, testInfo) => {
   const email = `e2e-host-${testInfo.project.name}-${Date.now()}@example.com`
-  const api = await playwright.request.newContext({ baseURL })
+  const api = await apiContext(playwright, baseURL)
   const made = await api.post('/api/auth/signup', { data: { email, password: PASSWORD, name: 'New Host', role: 'host', accept_terms: true } })
   expect(made.status()).toBe(201)
   await api.dispose()

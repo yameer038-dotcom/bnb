@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 
@@ -67,7 +68,7 @@ function Seasons({ placeId, seasons, onChange }) {
   const { lang, t } = useLang()
   const [form, setForm] = useState({ start: '', end: '', price: '' })
   const [error, setError] = useState('')
-  const format = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  const format = new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' })
 
   async function add(event) {
     event.preventDefault()
@@ -164,13 +165,13 @@ export default function HostCalendar({ placeId }) {
 
   const start = WEEK_START[lang] ?? 1
   const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(2024, 0, 7 + ((start + i) % 7))),
+    new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short' }).format(new Date(2024, 0, 7 + ((start + i) % 7))),
   )
   const first = asDate(`${month}-01`)
   const blanks = (first.getDay() - start + 7) % 7
-  const title = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(first)
-  const dayNumber = new Intl.DateTimeFormat(lang, { day: 'numeric' })
-  const longDate = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
+  const title = new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric' }).format(first)
+  const dayNumber = new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric' })
+  const longDate = new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', day: 'numeric', month: 'long' })
   const anyBlocked = data?.days.some((d) => selected.includes(d.date) && d.status === 'blocked')
   const anyOpen = data?.days.some((d) => selected.includes(d.date) && d.status !== 'blocked')
 

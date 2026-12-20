@@ -37,7 +37,10 @@ def my_places(db: Session = Depends(get_db), host: User = Depends(require_host))
 @router.post("", response_model=PlaceOut, status_code=201)
 def create_place(body: PlaceIn, db: Session = Depends(get_db), host: User = Depends(require_host)):
     position = (db.scalar(select(func.max(Place.position))) or 0) + 1
-    place = Place(id=f"p-{secrets.token_hex(6)}", position=position, owner_id=host.id, status="draft", **body.model_dump())
+    data = body.model_dump()
+    # A draft may have no type or city yet: the database keeps them as empty text, and publishing needs both (E2E-03).
+    data["type"], data["city"] = data["type"] or "", data["city"] or ""
+    place = Place(id=f"p-{secrets.token_hex(6)}", position=position, owner_id=host.id, status="draft", **data)
     db.add(place)
     db.commit()
     return place
@@ -53,7 +56,7 @@ def update_place(place_id: str, body: PlaceIn, db: Session = Depends(get_db), ho
     place = own_place(place_id, db, host)
     before = (place.city, dict(place.where or {}))
     for field, value in body.model_dump(exclude_unset=True).items():
-        setattr(place, field, value)
+        setattr(place, field, "" if field in ("type", "city") and value is None else value)
     if place.status == "live" and (place.city, dict(place.where or {})) != before:
         from .features.verification import recheck
 
@@ -79,6 +82,17 @@ def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Dep
     require_verified(db, host, "home")  # a home goes live only once its host has the verified tick
     place.status = "live"
     db.commit()
+    return place
+
+
+@router.post("/{place_id}/unpublish", response_model=PlaceOut)
+def unpublish_place(place_id: str, db: Session = Depends(get_db), host: User = Depends(require_host)):
+    """Hide a home from guests (renovation, family staying, a break): it becomes a draft. Accepted bookings stay
+    valid and keep their dates; publishing again brings it back (E2E-06)."""
+    place = own_place(place_id, db, host)
+    if place.status == "live":
+        place.status = "draft"
+        db.commit()
     return place
 
 

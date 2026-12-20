@@ -11,9 +11,9 @@ export function GuestStepper({ value, onChange }) {
   const { t } = useLang()
   return (
     <div className="stepper">
-      <button type="button" aria-label={t.fewer} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>−</button>
+      <button type="button" aria-label={t.stepFewer} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>−</button>
       <output aria-live="polite">{value || '–'}</output>
-      <button type="button" aria-label={t.more} disabled={value >= MAX_GUESTS} onClick={() => onChange(Math.min(MAX_GUESTS, (value || 0) + 1))}>+</button>
+      <button type="button" aria-label={t.stepMore} disabled={value >= MAX_GUESTS} onClick={() => onChange(Math.min(MAX_GUESTS, (value || 0) + 1))}>+</button>
     </div>
   )
 }

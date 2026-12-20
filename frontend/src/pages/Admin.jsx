@@ -49,7 +49,7 @@ function Overview({ go }) {
   const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
   return (
     <div className="admin-stats">
-      <Counts title={t.adminUsers} counts={data.users} />
+      <Counts title={t.adminUsers} counts={data.users} names={t.adminRoles} />
       <Counts title={t.adminPlaces} counts={data.places} names={t.placeStatusNames} />
       <Counts title={t.adminBookings} counts={data.bookings} names={statusNames} />
       <button type="button" className="admin-stat" onClick={() => go('bookings')}>

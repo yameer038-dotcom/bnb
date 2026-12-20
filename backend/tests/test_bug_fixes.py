@@ -895,3 +895,93 @@ def test_id_photos_need_the_hosts_consent_first(client):  # LEGAL-01
     assert client.put("/api/verification/consent").json()["consent"] is True
     assert client.put("/api/verification/consent").json()["consent"] is True  # saying it twice changes nothing
     assert client.put("/api/verification/files/id_front", content=JPEG).status_code == 200
+
+
+def test_a_draft_home_can_be_saved_before_its_type_and_city(client):  # E2E-03
+    account(client, "host@example.com")
+    draft = client.post("/api/host/places", json={"name": {"en": "Not finished"}})
+    assert draft.status_code == 201 and draft.json()["status"] == "draft"
+    place_id = draft.json()["id"]
+    assert client.patch(f"/api/host/places/{place_id}", json={"type": None, "city": None}).status_code == 200
+    refused = client.post(f"/api/host/places/{place_id}/publish")
+    assert refused.status_code == 400  # publishing still needs a type, a city and a price
+
+
+def test_a_first_guide_does_not_take_the_tick_off_the_hosts_home(client):  # E2E-08
+    from app.db import SessionLocal
+    from app.features.verification import Verification
+    from tests.helpers import live_place
+    from tests.test_more_services import GUIDE
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    me = client.get("/api/auth/me").json()["id"]
+    with SessionLocal() as db:
+        db.get(Verification, me).offers = ["home"]  # checked for a home only
+        db.commit()
+    assert client.get(f"/api/places/{place_id}").json()["host_tick"] is not None
+
+    guide = client.post("/api/provider/guides", json={**GUIDE, "city": "aleppo", "price": 60}).json()
+    refused = client.post(f"/api/provider/guides/{guide['id']}/publish")
+    assert (refused.status_code, refused.json()["detail"]) == (400, "not_verified")  # the guide waits for its own check
+
+    assert client.get(f"/api/places/{place_id}").json()["host_tick"] is not None  # the home keeps its tick
+    mine = client.get("/api/verification").json()
+    assert (mine["status"], mine["reason"]) == ("needs_fix", "new_offer")  # the host is asked for the guide's proofs
+    second = live_place(client)  # another home may still go live
+    assert client.get(f"/api/places/{second}").status_code == 200
+    assert client.post(f"/api/provider/guides/{guide['id']}/publish").status_code == 400  # but the guide may not
+
+
+def test_the_image_never_believes_a_forwarded_address_from_anyone():  # E2E-15
+    from pathlib import Path
+
+    dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text(encoding="utf-8")
+    assert '--forwarded-allow-ips="*"' not in dockerfile and "FORWARDED_ALLOW_IPS=*" not in dockerfile
+    assert "FORWARDED_ALLOW_IPS=127.0.0.1" in dockerfile
+
+
+def test_a_host_can_hide_a_home_and_show_it_again(client):  # E2E-06
+    from tests.helpers import live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    assert client.post(f"/api/host/places/{place_id}/unpublish").json()["status"] == "draft"
+    assert client.get(f"/api/places/{place_id}").status_code == 404  # guests no longer see it
+    assert client.post(f"/api/host/places/{place_id}/publish").json()["status"] == "live"
+    account(client, "other@example.com")
+    assert client.post(f"/api/host/places/{place_id}/unpublish").status_code == 403
+
+
+def test_cars_rides_and_tours_have_the_same_furthest_date_as_stays(client):  # E2E-04
+    from tests.test_more_services import DRIVER, GUIDE, day, host_id, listing
+    from tests.test_services import live_car
+
+    account(client, "host@example.com")
+    car_id = live_car(client)
+    driver = listing("transport", DRIVER, owner=host_id(client))
+    guide = listing("guides", GUIDE, price=70, owner=host_id(client))
+    account(client, "guest@example.com", role="guest")
+    far = day(800)
+    answers = [
+        client.post("/api/cars/quote", json={"car_id": car_id, "start": far, "end": day(802)}),
+        client.post("/api/transport/quote", json={"driver_id": driver, "date": far, "time": "10:00", "start": "airport_damascus", "end": "damascus"}),
+        client.post("/api/guides/quote", json={"guide_id": guide, "date": far, "length": "half", "people": 2}),
+    ]
+    assert [(a.status_code, a.json()["detail"]) for a in answers] == [(400, "too_far_ahead")] * 3
+    # 20 months ahead is fine for all of them (it used to fail for rides and tours)
+    assert client.post("/api/guides/quote", json={"guide_id": guide, "date": day(600), "length": "half", "people": 2}).status_code == 200
+
+
+def test_without_the_ai_a_car_question_gets_cars_and_a_guide_question_gets_guides(client, monkeypatch):  # E2E-14
+    from app.features import assistant
+
+    monkeypatch.setattr(assistant, "available", lambda: False)
+    for text, service in (("I need a rental car in Damascus", "car_rental"), ("بدي سيارة بدمشق", "car_rental"),
+                          ("a tour guide in Palmyra", "guides"), ("taxi from the airport", "transport")):
+        body = client.post("/api/assistant", json={"message": text, "lang": "en"}).json()
+        assert body["fallback"] is True and body["service"] == service, text
+        assert body["places"] == [] and (body["cars"] or body["services"]), text
+    houses = client.post("/api/assistant", json={"message": "a house in Damascus for 2 people", "lang": "en"}).json()
+    assert houses["service"] == "stays" and houses["places"]  # stays still get places
+    assert assistant.wanted_service("I will pay by card") is None  # "card" is not "car"

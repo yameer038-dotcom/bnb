@@ -165,7 +165,7 @@ export default {
     hosts_only: "Only hosts can do this.",
     invalid: "Please check the form and try again.",
     not_yours: "This listing belongs to another host.",
-    has_bookings: "This listing has booking requests, so it cannot be deleted.",
+    has_bookings: "This listing has booking requests, so it cannot be deleted. You can hide it from guests instead.",
     incomplete: "Add a name, type, city and price before publishing.",
     not_pending: "This request was already answered.",
     request_not_found: "This request was not found.",

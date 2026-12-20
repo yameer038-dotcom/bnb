@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
 import { trustApi } from '../trustApi.js'
@@ -184,7 +185,7 @@ export default function Verification() {
                     {slots.filter((s) => s.slice(0, 10) === day).map((s) => (
                       <button key={s} type="button" className={`slot${v.call_slot && new Date(v.call_slot).getTime() === new Date(s).getTime() ? ' on' : ''}`}
                         onClick={() => run(() => trustApi.pickCall(s), true)}>
-                        {new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-arab' : lang, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Damascus' }).format(new Date(s))}
+                        {new Intl.DateTimeFormat(intlLocale(lang), { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Damascus' }).format(new Date(s))}
                       </button>
                     ))}
                   </div>

@@ -1,19 +1,18 @@
-// Dates, times and counts for the trust features. In Arabic: Syrian month names
-// (كانون الثاني) and Arabic-Indic digits (٣), as the trust plan asks.
+// Dates, times and counts for the trust features. In Arabic: Syrian month names (كانون الثاني) and Western
+// digits (3), like the rest of the app (E2E-13; the trust plan first asked for ٣).
+import { intlLocale as locale } from './intlLocale.js'
 
-const locale = (lang) => (lang === 'ar' ? 'ar-SY-u-nu-arab' : lang)
-
-/** "3 Jan" / "٣ كانون الثاني", or with opts any Intl date format. */
+/** "3 Jan" / "3 كانون الثاني", or with opts any Intl date format. */
 export function dateText(iso, lang, opts = { day: 'numeric', month: 'short' }) {
   const d = typeof iso === 'string' && iso.length === 10 ? new Date(`${iso}T00:00:00`) : new Date(iso)
   const o = lang === 'ar' && opts.month === 'short' ? { ...opts, month: 'long' } : opts
   return new Intl.DateTimeFormat(locale(lang), o).format(d)
 }
 
-/** "November 2026" / "تشرين الثاني ٢٠٢٦". */
+/** "November 2026" / "تشرين الثاني 2026". */
 export const monthYear = (iso, lang) => dateText(iso, lang, { month: 'long', year: 'numeric' })
 
-/** A number in the language's digits: 3 / ٣. */
+/** A number as people write it in the app: 3 in every language. */
 export const num = (n, lang) => new Intl.NumberFormat(locale(lang), { useGrouping: false }).format(n)
 
 /** "2:00 pm", "12:00 noon" / "٢:٠٠ ظهراً" / "14:00". */

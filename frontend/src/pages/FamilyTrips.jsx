@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
@@ -89,7 +90,7 @@ function TripCard({ trip, meta }) {
   const total = trip.items.reduce((s, r) => s + r.total, 0)
   const hasStay = trip.items.some((r) => r.kind === 'stay')
   const hasOther = trip.items.some((r) => r.kind !== 'stay')
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(lang, opts).format(new Date(`${iso}T00:00:00`))
+  const fmt = (iso, opts) => new Intl.DateTimeFormat(intlLocale(lang), opts).format(new Date(`${iso}T00:00:00`))
   const list = steps(trip)
   const stayToMessage = trip.items.find((r) => r.kind === 'stay' && PAID.includes(r.payment_status ?? 'unpaid'))
 
@@ -237,7 +238,7 @@ export default function FamilyTrips({ meta }) {
     const n = daysBetween(today, iso)
     if (n <= 0) return g.when.today
     if (n === 1) return g.when.tomorrow
-    if (n < 7) return fill(g.when.on, { day: new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(`${iso}T00:00:00`)) })
+    if (n < 7) return fill(g.when.on, { day: new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long' }).format(new Date(`${iso}T00:00:00`)) })
     return fill(g.when.in, { n })
   }
   const cityOf = (trip) => point((trip.items.find((r) => r.kind === 'stay') ?? trip.items[0]).city ?? '')
@@ -329,7 +330,7 @@ function OwnTrip({ trip, meta }) {
   useEffect(() => {
     if (stay) api.place(stay.place_id).then(setPlace).catch(() => {})
   }, [stay?.place_id])
-  const fmt = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  const fmt = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
   return (
     <a className="dash-card own-trip" href={stay ? `#/place/${stay.place_id}` : '#/trips'}>
       <span className="own-trip-photo">{place && <Cover place={place} area={false} />}</span>

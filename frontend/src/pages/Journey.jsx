@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { KEY, emptyJourney } from '../journeyLink.js'
 import { useUser } from '../auth.js'
 import SignInToBook from '../components/SignInToBook.jsx'
@@ -81,8 +82,9 @@ function RouteMap({ meta, legs, done = 0 }) {
       const icon = L.divIcon({ className: 'route-stop-wrap', html: `<span class="route-stop${i < done ? ' done' : ''}">${i + 1}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] })
       L.marker(p, { icon, title: name(k) }).addTo(layer).bindTooltip(name(k), { direction: 'top', offset: [0, -12] })
     })
-    if (line.length) m.fitBounds(L.latLngBounds(line).pad(0.3), { maxZoom: 9 })
-    else m.setView([34.8, 38.0], 6)
+    // No animation: the plan can be left while an animated move is still running (E2E-05).
+    if (line.length) m.fitBounds(L.latLngBounds(line).pad(0.3), { maxZoom: 9, animate: false })
+    else m.setView([34.8, 38.0], 6, { animate: false })
     return () => layer.remove()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- redraw when the route changes, not on every render
   }, [key, done])
@@ -98,7 +100,7 @@ function RouteMap({ meta, legs, done = 0 }) {
 function Timeline({ meta, legs, picks = {}, current, onJump }) {
   const { t, tr, lang } = useLang()
   const name = usePointName(meta)
-  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
   return (
     <ol className="timeline">
       {legs.map((leg, i) => {
@@ -244,7 +246,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
     guide: fill(t.jr.chooseGuide, { city: name(leg.city) }),
   }
   const { lang: language } = useLang()
-  const day = (iso) => new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(language), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
 
   function choose(item) {
     setFlash(item.id)
@@ -554,7 +556,7 @@ export default function Journey({ meta }) {
 function ReviewLine({ meta, leg, pick }) {
   const { t, tr, lang } = useLang()
   const name = usePointName(meta)
-  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
   return (
     <>
       <strong>{legTitle(t, leg, name)}</strong>
@@ -566,6 +568,6 @@ function ReviewLine({ meta, leg, pick }) {
 
 function TripDates({ start, end }) {
   const { lang } = useLang()
-  const day = (iso) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
   return <p className="muted">{day(start)} – {day(end)}</p>
 }

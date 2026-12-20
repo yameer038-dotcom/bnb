@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useUser } from '../auth.js'
 import { useDataSaver } from '../dataSaver.js'
 import { useLang } from '../i18n/index.js'
@@ -15,8 +16,14 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
   const { user } = useUser()
   const [dataSaver, setDataSaver] = useDataSaver()
   const currency = useCurrency()
+  const menu = useRef(null)
+  const closeOnEscape = (e) => {
+    if (e.key !== 'Escape' || !menu.current?.open) return
+    menu.current.open = false
+    menu.current.querySelector('summary')?.focus()
+  }
   return (
-    <details className="menu">
+    <details className="menu" ref={menu} onKeyDown={closeOnEscape}>
       <summary aria-label={t.accountMenu}>
         <MenuIcon size={18} />
         <span className="avatar" aria-hidden="true">

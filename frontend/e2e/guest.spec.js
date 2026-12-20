@@ -1,6 +1,6 @@
 // Guest mode: what a traveller does, from the first visit to a cancelled booking.
 import { expect, test } from './fixtures.js'
-import { GUEST, english, freshStart, hostPlaceId, inDays, signIn } from './helpers.js'
+import { GUEST, apiContext, english, freshGuest, freshStart, hostPlaceId, inDays, signIn } from './helpers.js'
 
 test.describe('a visitor whose browser is in Arabic', () => {
   test.use({ locale: 'ar-SY' })
@@ -43,9 +43,10 @@ test.describe('in English', () => {
   })
 
   test('a guest books a stay with a card, sees it in trips and cancels it', async ({ page, playwright, baseURL }, testInfo) => {
+    const guestEmail = await freshGuest(playwright, baseURL, testInfo) // bookings are limited per account
     const placeId = await hostPlaceId(playwright, baseURL)
     const start = freshStart(testInfo)
-    await signIn(page, GUEST)
+    await signIn(page, guestEmail)
     await page.goto(`/#/book/${placeId}?check_in=${inDays(start)}&check_out=${inDays(start + 2)}&guests=2`)
     await page.getByRole('button', { name: 'Visa / Mastercard' }).click()
     await page.getByRole('button', { name: /Request to book/ }).click()
@@ -91,9 +92,8 @@ test.describe('in English', () => {
 })
 
 test('an address that does not exist says so instead of loading for ever', async ({ page }) => {
-  // KNOWN BUG (found by these tests on 2026-12-20): an unknown #/ address shows "Loading…" for ever.
+  // Was bug E2E-01 (fixed 2026-12-20): an unknown #/ address shows "Loading…" for ever.
   // Marked as an expected failure: the run stays green, and Playwright reports it once the bug is fixed.
-  test.fail()
   await english(page)
   await page.goto('/#/no-such-page')
   await expect(page.getByText('Loading…')).toBeHidden({ timeout: 10_000 })

@@ -1,4 +1,5 @@
 import { money, useLang } from '../i18n/index.js'
+import { intlLocale } from '../intlLocale.js'
 
 /** Nights with the same rate and price, in order of first appearance. */
 export function groupNights(breakdown) {
@@ -14,7 +15,7 @@ export function groupNights(breakdown) {
 /** Lines of a quote's price, for the <dl> of the booking summary. */
 export default function PriceBreakdown({ quote }) {
   const { lang, t } = useLang()
-  const format = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+  const format = new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
   const day = (iso) => format.format(new Date(`${iso}T00:00:00`))
   const breakdown = quote.breakdown ?? []
 
@@ -47,7 +48,7 @@ export default function PriceBreakdown({ quote }) {
 /** Every night with its date and price, folded away under the summary. */
 export function NightList({ quote }) {
   const { lang, t } = useLang()
-  const format = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+  const format = new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
   const breakdown = quote.breakdown ?? []
   if (quote.kind === 'day' || breakdown.length < 2) return null
   return (

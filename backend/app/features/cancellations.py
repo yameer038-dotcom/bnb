@@ -6,7 +6,7 @@ accepted booking, and then the fee is always refundable. Only accepted bookings
 block dates, so a cancelled booking frees them.
 """
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session

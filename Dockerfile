@@ -15,6 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
     API_DOCS=off \
+    FORWARDED_ALLOW_IPS=127.0.0.1 \
     DATABASE_URL=sqlite:////data/bnb.db \
     UPLOADS_DIR=/data/uploads \
     PRIVATE_DIR=/data/private \
@@ -39,4 +40,7 @@ VOLUME ["/data"]
 EXPOSE 8000
 
 # Shell form so $PORT is read at start (hosts often set it); exec lets uvicorn get stop signals.
-CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips="*"
+# --proxy-headers: the client's address comes from X-Forwarded-For, but only from the proxies listed in
+# FORWARDED_ALLOW_IPS (read by uvicorn). Never "*": anyone could then fake their address and skip the limits on
+# login, sign-up, booking and the AI (E2E-15). Set it to your host's proxy addresses (docs/deploy.md).
+CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers

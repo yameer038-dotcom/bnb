@@ -19,7 +19,7 @@ from .availability import is_taken
 from .expiry import run_forever
 from .legal import TERMS_VERSION
 from .ratelimit import current_ip, require
-from .booking_rules import pending_requests_like, refuse_own_listing, refuse_used_number
+from .booking_rules import pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
@@ -114,12 +114,10 @@ def find_place(db: Session, place_id: str) -> Place:
 
 
 MAX_NIGHTS = 90  # one stay; the server builds a price for every night, so an endless stay would pin it (MON-03)
-MAX_DAYS_AHEAD = 730  # about two years
 
 
 def refuse_unreasonable_dates(start: date, end: date | None = None) -> None:
-    if start > syria_today() + timedelta(days=MAX_DAYS_AHEAD):
-        raise HTTPException(400, "too_far_ahead")
+    refuse_too_far(start)
     if end is not None and (end - start).days > MAX_NIGHTS:
         raise HTTPException(400, "stay_too_long")
 

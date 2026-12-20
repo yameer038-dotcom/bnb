@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { hashParams, nextDay, stayQuery, today } from '../stayDates.js'
@@ -69,7 +70,7 @@ export default function TripPlanner({ meta }) {
   const chosen = loaded ? PARTS.map((part) => [part, parts[part].items.find((x) => x.id === picked[part])]).filter(([, x]) => x) : []
   const total = chosen.reduce((sum, [part, x]) => sum + parts[part].price(x), 0)
   const payNow = chosen.reduce((sum, [part, x]) => sum + Math.round(parts[part].price(x) * 10) / 100, 0)
-  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
 
   const titles = loaded ? {
     stay: m.stayPart, car: m.carPart,

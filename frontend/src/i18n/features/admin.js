@@ -3,6 +3,7 @@ export default {
   en: {
     admin: 'Admin',
     adminTabs: { overview: 'Overview', places: 'Listings', bookings: 'Bookings', reports: 'Reports', rate: 'Exchange rate' },
+    adminRoles: { guest: 'Guests', host: 'Hosts', admin: 'Admins' },
     adminUsers: 'Users',
     adminPlaces: 'Listings',
     adminBookings: 'Bookings',
@@ -44,6 +45,7 @@ export default {
   ar: {
     admin: 'الإدارة',
     adminTabs: { overview: 'نظرة عامة', places: 'الإعلانات', bookings: 'الحجوزات', reports: 'البلاغات', rate: 'سعر الصرف' },
+    adminRoles: { guest: 'ضيوف', host: 'مضيفون', admin: 'مشرفون' },
     adminUsers: 'المستخدمون',
     adminPlaces: 'الإعلانات',
     adminBookings: 'الحجوزات',
@@ -85,6 +87,7 @@ export default {
   fr: {
     admin: 'Administration',
     adminTabs: { overview: 'Aperçu', places: 'Annonces', bookings: 'Réservations', reports: 'Signalements', rate: 'Taux de change' },
+    adminRoles: { guest: 'Voyageurs', host: 'Hôtes', admin: 'Admins' },
     adminUsers: 'Utilisateurs',
     adminPlaces: 'Annonces',
     adminBookings: 'Réservations',
@@ -126,6 +129,7 @@ export default {
   de: {
     admin: 'Verwaltung',
     adminTabs: { overview: 'Übersicht', places: 'Unterkünfte', bookings: 'Buchungen', reports: 'Meldungen', rate: 'Wechselkurs' },
+    adminRoles: { guest: 'Gäste', host: 'Gastgeber', admin: 'Admins' },
     adminUsers: 'Nutzer',
     adminPlaces: 'Unterkünfte',
     adminBookings: 'Buchungen',

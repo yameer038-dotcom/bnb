@@ -165,7 +165,7 @@ export default {
     hosts_only: "Réservé aux hôtes.",
     invalid: "Vérifiez le formulaire et réessayez.",
     not_yours: "Ce logement appartient à un autre hôte.",
-    has_bookings: "Ce logement a des demandes de réservation et ne peut pas être supprimé.",
+    has_bookings: "Ce logement a des demandes de réservation et ne peut pas être supprimé. Vous pouvez plutôt le masquer aux clients.",
     incomplete: "Ajoutez un nom, un type, une ville et un prix avant de publier.",
     not_pending: "Cette demande a déjà reçu une réponse.",
     request_not_found: "Cette demande est introuvable.",

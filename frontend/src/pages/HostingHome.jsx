@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
@@ -101,7 +102,7 @@ function DateBlock({ iso }) {
   const d = new Date(`${iso}T00:00:00`)
   return (
     <div className="date-block" aria-hidden="true">
-      <span>{new Intl.DateTimeFormat(lang, { month: 'short' }).format(d)}</span>
+      <span>{new Intl.DateTimeFormat(intlLocale(lang), { month: 'short' }).format(d)}</span>
       <strong>{d.getDate()}</strong>
     </div>
   )
@@ -116,7 +117,7 @@ export default function HostingHome() {
   const [error, setError] = useState('')
   const h = t.hd
   const today = isoToday()
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(lang, opts).format(new Date(`${iso}T00:00:00`))
+  const fmt = (iso, opts) => new Intl.DateTimeFormat(intlLocale(lang), opts).format(new Date(`${iso}T00:00:00`))
 
   if (!data) return <p>{t.loading}</p>
   const { stays, services, conversations, places, contacts } = data
@@ -203,7 +204,7 @@ export default function HostingHome() {
                   <div className="needs-body">
                     <div className="needs-title">
                       <strong>{fill(h.request, { name: firstName(r.guest_name) || who(r) })}</strong>
-                      <Chip tone="amber">{due && due > new Date() ? fill(h.answerBy, { time: new Intl.DateTimeFormat(lang, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(due) }) : h.answerSoon}</Chip>
+                      <Chip tone="amber">{due && due > new Date() ? fill(h.answerBy, { time: new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(due) }) : h.answerSoon}</Chip>
                       {r.service && <Chip tone="blue">{t.svc.tags[r.service]}</Chip>}
                     </div>
                     <div className="muted-line">
@@ -358,7 +359,7 @@ export function HostEarnings() {
             <tbody>
               {rows.map(([key, m]) => (
                 <tr key={key}>
-                  <th scope="row">{new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(`${key}-01T00:00:00`))}</th>
+                  <th scope="row">{new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric' }).format(new Date(`${key}-01T00:00:00`))}</th>
                   <td>{m.count}</td>
                   <td>{money(m.total)}</td>
                 </tr>

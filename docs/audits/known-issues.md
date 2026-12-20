@@ -59,7 +59,21 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | DEP-01 | Packages not pinned; no security audit in CI | Low | fixed | 2026-12-19 | 2026-12-19 (2) |
 | CODE-01 | Long files; "for someone else" written four times | Low | open | 2026-12-19 | 2026-12-19 (2) |
 | PROD-03 | No calendar (iCal) sync | Low | open | 2026-12-19 | 2026-12-19 (2) |
-| E2E-01 | An unknown #/ address shows "Loading…" for ever instead of "page not found" | Low | open | 2026-12-20 | 2026-12-20 |
+| E2E-01 | An unknown #/ address shows "Loading…" for ever instead of "page not found" | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-15 | Every per-address limit could be skipped with a made-up X-Forwarded-For header (Docker image) | High | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-08 | Publishing a first guide or driver took the tick off all the host's homes and cars | High | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-03 | Saving a draft home before choosing a type and city gave an error 500 | High | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-02 | House rules promised "half back"; the server gives the whole fee or nothing | High | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-06 | A host could not take a home offline | Medium | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-07 | Phones had no "Report this listing", "Ask us" or fee note on the place page | Medium | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-04 | Car rentals had no limit on how far ahead; rides and guides one year, stays two | Medium | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-05 | Trip builder JavaScript error when leaving the plan while its map moved | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-09 | The account menu did not close with Escape | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-10 | Event ticket buttons were named only "+" and "-" | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-11 | Long photo credits ran off the screen on phones | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-12 | The admin overview showed raw role keys | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-13 | Arabic pages mixed two kinds of digits and two month names | Low | fixed | 2026-12-20 | 2026-12-20 |
+| E2E-14 | Without the AI, the assistant answered car and guide questions with houses | Low | fixed | 2026-12-20 | 2026-12-20 |
 
 ## Decisions
 
@@ -131,6 +145,15 @@ The four decision items (2026-12-20, using the recommended option of each decisi
 - **MON-01** one rule per booking (`backend/app/booking_rules.py`): the home's rule when booked, kept even if the host changes it later; the server tells the screens (`refundable_now`); the old 7-day sentence is gone. Refunds themselves are still not built (nothing moves money).
 - **PROD-04** every booking route answers `401 sign_in` without an account; the pages show a note with sign-in and sign-up links that bring the guest back to the same page (`?next=`). Not done: a confirmed phone before booking.
 - **LEGAL-01** (partly) draft privacy policy and terms in four languages at `#/privacy` and `#/terms`, linked from the footer; sign-up needs a tick and records the accepted version and time; ID photos need the host's consent first (recorded). Still a draft: needs the owner's and a lawyer's review, the operator's name and contact, and the governing law.
+
+The app-tester's first run (2026-12-20, report `docs/audits/TEST-2026-12-20.md`) found E2E-02 to E2E-15; all are fixed, each with the end-to-end test that found it (its expected-failure mark removed) and, for the server ones, a backend test:
+
+- **E2E-15** the image no longer believes `X-Forwarded-For` from anyone: `FORWARDED_ALLOW_IPS` (default `127.0.0.1`) must name the host's proxy (`docs/deploy.md`).
+- **E2E-08** a verified host who adds a guide or driver keeps the tick on what was checked (`kept_offers`); only the new offer waits for its proofs.
+- **E2E-03** a draft keeps an empty type and city until chosen; publishing still needs both. **E2E-06** `POST /api/host/places/{id}/unpublish` and a "Hide from guests" button.
+- **E2E-02** the house rules now say exactly what the server does (the 10% fee back up to 1, 5 or 14 days before, then not). **E2E-04** one furthest date (730 days, `booking_rules.MAX_DAYS_AHEAD`) for stays, cars, rides and tours.
+- **E2E-07** the fee note, "Ask us" and "Report" also show on phones. **E2E-14** without the AI, words for cars, drivers, guides and events show those, not houses.
+- Low: E2E-01 a "page not found" screen; E2E-05 no map animation; E2E-09 Escape closes the account menu; E2E-10 ticket buttons named by ticket; E2E-11 credits wrap; E2E-12 role names in four languages; E2E-13 one Arabic date and number style everywhere (Syrian months, Western digits, like the prices: the trust screens used to show ٣).
 
 End-to-end tests (2026-12-20): **TEST-01** (partly) Playwright runs the real app in a real browser (desktop and phone) against a throw-away server (`tools/test_server.py`): 13 journeys in guest, host and admin mode, each failing on any JavaScript error or server error. `npm run e2e` in `frontend/`; the `app-tester` agent (`/apptest`) extends them. **E2E-01** was found by them (marked as a known failure in `e2e/guest.spec.js`).
 

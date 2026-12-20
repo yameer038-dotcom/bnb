@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { talkApi } from '../talkApi.js'
 
@@ -6,7 +7,7 @@ const POLL_MS = 15000
 
 function Time({ iso }) {
   const { lang } = useLang()
-  const format = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  const format = new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   return <time dateTime={iso}>{format.format(new Date(iso))}</time>
 }
 

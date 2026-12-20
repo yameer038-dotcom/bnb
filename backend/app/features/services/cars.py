@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ...booking_rules import refuse_too_far
 from ...limits import MAX_ROWS
 from ...clock import syria_today
 from ...auth import optional_user, require_host, require_user
@@ -323,6 +324,7 @@ def stay_address(db: Session, user: User | None, car: ServiceListing, rental: Re
 def make_car_quote(db: Session, rental: Rental, user: User | None) -> CarQuote:
     """Prices are always computed here, never taken from the browser."""
     car = find_car(db, rental.car_id)
+    refuse_too_far(rental.start)
     days = rental_days(rental.start, rental.end)
     priced = price_rental(car, days, rental.with_driver, rental.delivery)
     address = stay_address(db, user, car, rental) if rental.delivery == "stay" else None

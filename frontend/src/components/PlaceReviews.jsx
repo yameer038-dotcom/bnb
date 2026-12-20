@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
 import Rating, { Stars } from './Rating.jsx'
 
 function When({ iso }) {
   const { lang } = useLang()
-  return <time dateTime={iso}>{new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(iso))}</time>
+  return <time dateTime={iso}>{new Intl.DateTimeFormat(intlLocale(lang), { month: 'long', year: 'numeric' }).format(new Date(iso))}</time>
 }
 
 function ReplyForm({ review, onDone }) {

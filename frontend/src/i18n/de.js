@@ -165,7 +165,7 @@ export default {
     hosts_only: "Das können nur Gastgeber.",
     invalid: "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
     not_yours: "Diese Unterkunft gehört einem anderen Gastgeber.",
-    has_bookings: "Für diese Unterkunft gibt es Buchungsanfragen, daher kann sie nicht gelöscht werden.",
+    has_bookings: "Für diese Unterkunft gibt es Buchungsanfragen, daher kann sie nicht gelöscht werden. Sie können sie stattdessen für Gäste ausblenden.",
     incomplete: "Fügen Sie vor dem Veröffentlichen Name, Art, Stadt und Preis hinzu.",
     not_pending: "Diese Anfrage wurde schon beantwortet.",
     request_not_found: "Diese Anfrage wurde nicht gefunden.",

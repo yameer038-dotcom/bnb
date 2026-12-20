@@ -85,6 +85,8 @@ class Verification(Base):
     licensed_guide: Mapped[bool] = mapped_column(default=False)
     checked: Mapped[list] = mapped_column(JSON, default=list)  # the admin's checklist at the last approval
     offline: Mapped[list] = mapped_column(JSON, default=list)  # listings taken offline by a removal
+    # While a verified host adds a new kind of offer (a guide, say), the tick stays on what was already checked (E2E-08).
+    kept_offers: Mapped[list | None] = mapped_column(JSON, default=list)
     history: Mapped[list] = mapped_column(JSON, default=list)  # what was decided, when and by whom
 
 
@@ -108,11 +110,17 @@ def expired(row: Verification | None) -> bool:
     return bool(row and row.status == "verified" and row.verified_at and _utc(row.verified_at) + VALID_FOR < _now())
 
 
+def keeps_tick(row: Verification | None) -> bool:
+    """Verified before, now checking a new kind of offer: the tick stays on the offers already checked."""
+    return bool(row and row.kept_offers and row.status in ("needs_fix", "waiting") and row.verified_at
+                and _utc(row.verified_at) + VALID_FOR >= _now())
+
+
 def is_verified(db: Session, user_id: int | None) -> bool:
     if user_id is None:
         return False
     row = db.get(Verification, user_id)
-    return bool(row and row.status == "verified" and not expired(row))
+    return bool(row and ((row.status == "verified" and not expired(row)) or keeps_tick(row)))
 
 
 def require_verified(db: Session, user: User, offer: str | None = None) -> None:
@@ -120,8 +128,14 @@ def require_verified(db: Session, user: User, offer: str | None = None) -> None:
     if not is_verified(db, user.id):
         raise HTTPException(400, "not_verified")
     row = db.get(Verification, user.id)
+    if keeps_tick(row):  # a new offer is being checked: only what was checked before may go live
+        if offer and offer not in row.kept_offers:
+            raise HTTPException(400, "not_verified")
+        return
     if offer and row.offers and offer not in row.offers:
         # Checked for something else (a home, say): a car, driver or guide needs its own proofs first.
+        # The tick stays on the home meanwhile (E2E-08); only the new offer waits.
+        row.kept_offers = list(row.offers)
         row.status, row.reason = "needs_fix", "new_offer"
         row.history = [*row.history, {"at": _now().isoformat(), "by": None, "action": "recheck", "reason": "new_offer"}]
         db.commit()
@@ -170,7 +184,8 @@ def steps(user: User, row: Verification, offers: list[str]) -> dict:
 def recheck(db: Session, user_id: int, why: str) -> None:
     """A verified host changed their phone or a home's address: the tick has to be given again."""
     row = db.get(Verification, user_id)
-    if row and row.status == "verified":
+    if row and (row.status == "verified" or keeps_tick(row)):
+        row.kept_offers = []  # a new phone or address: the whole tick is checked again
         row.status, row.reason = "needs_fix", why
         row.history = [*row.history, {"at": _now().isoformat(), "by": None, "action": "recheck", "reason": why}]
 
@@ -362,7 +377,7 @@ def public_tick(db: Session, user_id: int | None) -> dict | None:
     if not is_verified(db, user_id):
         return None
     row = db.get(Verification, user_id)
-    offers = row.offers or ["home"]
+    offers = (row.kept_offers if row.status != "verified" else row.offers) or ["home"]
     checks = ["id"]
     if "home" in offers:
         checks.append("home_call")
@@ -486,13 +501,14 @@ def decide(user_id: int, body: Decision, db: Session = Depends(get_db), admin: U
         if set(body.checked) != set(CHECKS) - ({"call_done"} if not (NEEDS_CALL & set(row.offers or [])) else set()):
             raise HTTPException(400, "checklist_incomplete")
         row.status, row.reason, row.verified_at, row.checked = "verified", None, _now(), list(body.checked)
+        row.kept_offers = []
         row.licensed_guide = bool(body.licensed_guide and "guide" in (row.offers or []))
         _set_live(db, row.offline or [], "live")  # back online after a removal was fixed
         row.offline = []
     elif body.action == "fix":
         row.status, row.reason = "needs_fix", reason
     else:
-        row.status, row.reason = "removed", reason
+        row.status, row.reason, row.kept_offers = "removed", reason, []
     row.decided_at = _now()
     row.history = [*row.history, {"at": _now().isoformat(), "by": admin.id, "by_name": admin.name, "action": body.action,
                                   "reason": reason or None, "checked": list(body.checked)}]
@@ -529,11 +545,12 @@ class Affected(BaseModel):
 def remove(user_id: int, body: Removal, db: Session = Depends(get_db), admin: User = Depends(require_admin)) -> dict:
     """Take a tick away: the host's listings go offline until it is given back. Returns the guests to tell."""
     row = db.get(Verification, user_id)
-    if row is None or row.status != "verified":
+    if row is None or not (row.status == "verified" or keeps_tick(row)):
         raise HTTPException(409, "not_verified")
     offline = _live_listings(db, user_id)
     _set_live(db, offline, "draft")
     row.status, row.reason, row.offline, row.decided_at = "removed", body.reason.strip(), offline, _now()
+    row.kept_offers = []
     row.history = [*row.history, {"at": _now().isoformat(), "by": admin.id, "by_name": admin.name, "action": "remove", "reason": body.reason.strip()}]
     today = _now().date()
     bookings = db.scalars(select(BookingRecord).join(Place, BookingRecord.place_id == Place.id).where(

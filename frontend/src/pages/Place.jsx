@@ -112,6 +112,13 @@ export default function Place({ place, meta }) {
           <AskUs place={place} checkIn={dates.check_in} checkOut={dates.check_out} />
           <ReportListing placeId={place.id} />
         </aside>
+        {/* Phones hide the card above (they show a Reserve bar), so these come again here (E2E-07). */}
+        <div className="place-phone-extras">
+          <p className="muted">{t.feeNote}</p>
+          <p className="muted">{t.payOptions}</p>
+          <AskUs place={place} checkIn={dates.check_in} checkOut={dates.check_out} />
+          <ReportListing placeId={place.id} />
+        </div>
         <ReviewsBox place={place} />
         <LocationBox place={place} meta={meta} />
         </div>

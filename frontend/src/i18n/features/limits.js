@@ -1,6 +1,10 @@
 // Limits on dates and stays.
 export default {
   en: {
+    stepMore: 'More',
+    stepFewer: 'Fewer',
+    pageNotFound: 'This page does not exist.',
+    goHome: 'Go to the home page',
     mustSignIn: 'Sign in or create an account to send your request, so we can tell you the answer. You will come back to this page.',
     errors: {
       stay_too_long: 'A stay can be at most 90 nights. For longer, book in parts.',
@@ -9,6 +13,10 @@ export default {
     },
   },
   ar: {
+    stepMore: 'زيادة',
+    stepFewer: 'إنقاص',
+    pageNotFound: 'هذه الصفحة غير موجودة.',
+    goHome: 'اذهب إلى الصفحة الرئيسية',
     mustSignIn: 'سجّل دخولك أو أنشئ حساب لتبعت طلبك، حتى نقدر نخبرك بالجواب. رح ترجع لهالصفحة.',
     errors: {
       stay_too_long: 'أقصى مدة للإقامة 90 ليلة. للمدة الأطول احجز على دفعات.',
@@ -17,6 +25,10 @@ export default {
     },
   },
   fr: {
+    stepMore: 'Plus',
+    stepFewer: 'Moins',
+    pageNotFound: "Cette page n'existe pas.",
+    goHome: "Aller à l'accueil",
     mustSignIn: "Connectez-vous ou créez un compte pour envoyer votre demande : c'est ainsi que nous vous donnons la réponse. Vous reviendrez sur cette page.",
     errors: {
       stay_too_long: 'Un séjour dure au plus 90 nuits. Pour plus long, réservez en plusieurs fois.',
@@ -25,6 +37,10 @@ export default {
     },
   },
   de: {
+    stepMore: 'Mehr',
+    stepFewer: 'Weniger',
+    pageNotFound: 'Diese Seite gibt es nicht.',
+    goHome: 'Zur Startseite',
     mustSignIn: 'Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Anfrage zu senden, damit wir Ihnen die Antwort mitteilen können. Sie kommen zu dieser Seite zurück.',
     errors: {
       stay_too_long: 'Ein Aufenthalt dauert höchstens 90 Nächte. Für länger buchen Sie in Teilen.',

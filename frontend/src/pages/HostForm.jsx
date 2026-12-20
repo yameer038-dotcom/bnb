@@ -22,9 +22,9 @@ function Stepper({ label, value, min, max, onChange }) {
     <div className="between">
       <span>{label}</span>
       <span className="stepper">
-        <button type="button" aria-label={`${t.fewer}: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+        <button type="button" aria-label={`${t.stepFewer}: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
         <output aria-live="polite">{value}</output>
-        <button type="button" aria-label={`${t.more}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+        <button type="button" aria-label={`${t.stepMore}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
       </span>
     </div>
   )
@@ -73,6 +73,15 @@ export default function HostForm({ meta, placeId }) {
     } catch (e) {
       setError(e.message)
       setSaving(false)
+    }
+  }
+
+  async function hide() {
+    try {
+      await api.unpublishPlace(placeId)
+      window.location.hash = '#/host'
+    } catch (e) {
+      setError(e.message)
     }
   }
 
@@ -229,6 +238,7 @@ export default function HostForm({ meta, placeId }) {
           <button className="button" disabled={saving}>{t.review}</button>
         </div>
       )}
+      {placeId && status === 'live' && <button type="button" className="outline" onClick={hide}>{t.svc.unpublish}</button>}
       {placeId && <button type="button" className="link danger" onClick={remove}>{t.deleteListing}</button>}
     </form>
   )

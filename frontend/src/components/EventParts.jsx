@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
@@ -79,7 +80,7 @@ export function EventPicture({ category = 'festival', label }) {
 /** "Every Thursday and Friday", in the page's language. */
 export function weeklyText(t, lang, weekdays) {
   if (!weekdays?.length) return ''
-  const names = weekdays.map((d) => new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + d))))
+  const names = weekdays.map((d) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + d))))
   const list = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(names)
   return fill(t.ev.every, { days: list })
 }
@@ -96,7 +97,7 @@ export function priceText(t, event) {
 /** An event in the results: picture, when, where, and the lowest price. */
 export function EventCard({ event, query = '' }) {
   const { t, tr, lang } = useLang()
-  const day = (iso) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
+  const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
   const next = event.upcoming?.[0]
   return (
     <article className="card car-card event-card">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import TripExtras, { useTripExtras } from '../components/TripExtras.jsx'
@@ -9,7 +10,7 @@ import BackLink from '../components/BackLink.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
-  const format = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  const format = new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' })
   const day = (iso) => format.format(new Date(`${iso}T00:00:00`))
   return <span>{to ? `${day(from)} – ${day(to)}` : day(from)}</span>
 }

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
-from datetime import date
+from datetime import date, timedelta
 
 from .clock import syria_today
 from .models import BookingRecord, User
@@ -21,6 +21,15 @@ from .models import BookingRecord, User
 # (frontend/src/trustFormat.js FULL_REFUND_DAYS) say the same, and the server decides (MON-01).
 FULL_REFUND_DAYS = {"flexible": 1, "moderate": 5, "firm": 14}
 DEFAULT_RULE = "moderate"
+
+# How far ahead anything can be booked: stays, cars, rides and tours (and the trip builder's start). One number, so a
+# trip planned two years ahead does not fail on its guide step (E2E-04).
+MAX_DAYS_AHEAD = 730
+
+
+def refuse_too_far(first_day: date) -> None:
+    if first_day > syria_today() + timedelta(days=MAX_DAYS_AHEAD):
+        raise HTTPException(400, "too_far_ahead")
 
 
 def guest_fee_refundable(first_day: date, today: date | None = None, rule: str | None = None) -> bool:

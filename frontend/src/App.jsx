@@ -241,7 +241,13 @@ export default function App() {
   else if (onPlacePage) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} meta={meta} />
   } else if (page === '') content = <Assistant meta={meta} />
-  else if (meta) content = <Home meta={meta} search={search} />
+  else if (page === 'browse') content = meta ? <Home meta={meta} search={search} /> : <p>{t.loading}</p>
+  else content = ( // an address the app does not know (E2E-01)
+    <section className="narrow stack">
+      <h1>{t.pageNotFound}</h1>
+      <a className="button" href="#/">{t.goHome}</a>
+    </section>
+  )
 
   return (
     <LangContext.Provider value={lang}>

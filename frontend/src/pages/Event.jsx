@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { intlLocale } from '../intlLocale.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { hashParams } from '../stayDates.js'
@@ -31,7 +32,7 @@ function EventDetails({ event }) {
   const tickets = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
   const body = day && Object.keys(tickets).length ? { event_id: event.id, date: day, tickets } : null
   const { quote, error } = useQuote(servicesApi.ticketQuote, body)
-  const fmt = (iso, opts) => new Intl.DateTimeFormat(lang, opts).format(new Date(`${iso}T00:00:00`))
+  const fmt = (iso, opts) => new Intl.DateTimeFormat(intlLocale(lang), opts).format(new Date(`${iso}T00:00:00`))
   const chosen = event.upcoming.find((d) => d.date === day)
   const step = (kind, by) => setCounts((c) => ({ ...c, [kind]: Math.max(0, Math.min(20, (c[kind] ?? 0) + by)) }))
 
@@ -84,9 +85,9 @@ function EventDetails({ event }) {
                 <li key={k} className="between">
                   <span><strong>{t.ev.ticketTypes[k]}</strong> <span className="muted">{event.tickets[k] ? money(event.tickets[k]) : t.ev.free}</span></span>
                   <span className="stepper">
-                    <button type="button" className="outline" aria-label="−" disabled={!counts[k]} onClick={() => step(k, -1)}>−</button>
+                    <button type="button" className="outline" aria-label={`${t.stepFewer}: ${t.ev.ticketTypes[k]}`} disabled={!counts[k]} onClick={() => step(k, -1)}>−</button>
                     <output aria-live="polite">{counts[k] ?? 0}</output>
-                    <button type="button" className="outline" aria-label="+" onClick={() => step(k, 1)}>+</button>
+                    <button type="button" className="outline" aria-label={`${t.stepMore}: ${t.ev.ticketTypes[k]}`} onClick={() => step(k, 1)}>+</button>
                   </span>
                 </li>
               ))}

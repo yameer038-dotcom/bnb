@@ -12,6 +12,7 @@ free search rules answer instead.
 """
 
 import json
+import re
 import logging
 import os
 import secrets
@@ -872,9 +873,69 @@ def run_turn_gemini(db: Session, history: list, message: str, lang: str) -> dict
     return _result(db, state, reply)
 
 
+# Without the AI, these words still point to the right service (E2E-14): a car question gets cars, not houses.
+SERVICE_WORDS = {
+    "car_rental": ("car", "cars", "rent a car", "rental car", "سيارة", "سيارات", "سياره", "voiture", "location de voiture",
+                   "auto", "mietwagen", "autovermietung"),
+    "transport": ("driver", "taxi", "ride", "airport pickup", "airport transfer", "سائق", "سواق", "تكسي", "تاكسي", "توصيلة",
+                  "chauffeur", "transfert", "fahrer", "abholung"),
+    "guides": ("guide", "tour guide", "مرشد", "دليل سياحي", "guide touristique", "reiseführer", "führung", "fremdenführer"),
+    "events": ("event", "events", "concert", "festival", "tickets", "فعالية", "فعاليات", "حفلة", "مهرجان", "événement",
+               "concert", "veranstaltung", "konzert"),
+}
+
+
+def _says(query: str, word: str) -> bool:
+    """Latin words must stand alone ("car", not "card"); Arabic ones may carry a prefix such as "بـ" or "ال"."""
+    if any("\u0600" <= ch <= "\u06ff" for ch in word):
+        return word in query
+    return re.search(rf"(?<![\w]){re.escape(word)}(?![\w])", query) is not None
+
+
+def wanted_service(message: str) -> str | None:
+    from ..ai_search import normalize
+
+    query = f" {normalize(message)} "
+    for service, words in SERVICE_WORDS.items():
+        if any(_says(query, normalize(word)) for word in words):
+            return service
+    return None
+
+
+def _service_fallback(db: Session, message: str, service: str) -> dict:
+    """Live listings of the service the person named, in their city when they named one."""
+    from ..ai_search import rules
+    from .services.cars import car_out, find_car
+    from .services.events import event_out, find_event
+    from .services.guides import find_guide, guide_out
+    from .services.models import ServiceListing
+    from .services.transport import driver_out, find_driver
+
+    city = rules(message).city
+    query = select(ServiceListing.id).where(ServiceListing.service == service, ServiceListing.status == "live")
+    ids = list(db.scalars(query.where(ServiceListing.city == city).order_by(ServiceListing.position).limit(SHOWN_LIMIT))) if city else []
+    if not ids:  # nothing in that city (or no city): show some anyway
+        ids = list(db.scalars(query.order_by(ServiceListing.position).limit(SHOWN_LIMIT)))
+    out = {"reply": "", "places": [], "booking": None, "cars": [], "car_booking": None, "services": [], "drafts": [], "trip": None,
+           "service": service}
+    if service == "car_rental":
+        out["cars"] = [car_out(db, find_car(db, i)).model_dump() for i in ids]
+    elif service == "transport":
+        out["services"] = [driver_out(db, find_driver(db, i)).model_dump() for i in ids]
+    elif service == "guides":
+        out["services"] = [guide_out(db, find_guide(db, i)).model_dump() for i in ids]
+    else:
+        out["services"] = [event_out(db, find_event(db, i), limit=4).model_dump() for i in ids]
+    return out
+
+
 def _fallback(db: Session, message: str) -> dict:
     """The free search rules, when the assistant can't run."""
     from ..main import search
+
+    service = wanted_service(message)
+    if service:
+        return _service_fallback(db, message, service)
 
     class _Req:
         query_params: dict = {}
