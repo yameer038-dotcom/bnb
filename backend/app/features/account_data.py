@@ -6,6 +6,7 @@ with the person's name removed), listings with bookings are taken offline, every
 the phone, the ID photos, messages, saved places, assistant chats, reports and codes.
 """
 import json
+import logging
 import secrets
 from datetime import date, datetime, timedelta, timezone
 
@@ -85,8 +86,8 @@ def change_email(body: EmailChange, request: Request, db: Session = Depends(get_
 
         notify.send("email", old, "SYRIAbnb: the sign-in email of your account was changed. If this was not you, reset your password.\n"
                                   "تم تغيير بريد الدخول لحسابك في SYRIAbnb. إذا لم تكن أنت، أعد تعيين كلمة السر.")
-    except Exception:
-        pass  # the change is done; a failed notice is not a reason to undo it
+    except Exception:  # the change is done; a failed notice is not a reason to undo it
+        logging.getLogger("account").warning("could not tell the old address about an email change")
     return {"email": user.email}
 
 

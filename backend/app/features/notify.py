@@ -84,11 +84,13 @@ def check_ready_for_production() -> None:
 
 
 def _post_json(url: str, payload: dict, token: str = "") -> None:
+    if not url.lower().startswith(("https://", "http://")):
+        raise NotConfigured("the address must start with https:// (or http:// inside a private network)")
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # raises on an error status
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")  # noqa: S310
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310 (the scheme is checked above)  # raises on an error status
         response.read()
 
 
