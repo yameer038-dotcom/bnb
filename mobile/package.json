@@ -1,0 +1,11 @@
+{
+  "name": "syriabnb-lan",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android app that opens SYRIAbnb from a laptop on the same Wi-Fi",
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  }
+}

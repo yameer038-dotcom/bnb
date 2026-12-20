@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f5d46" />
+  <title>SYRIAbnb</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+      font: 17px/1.5 system-ui, sans-serif; color: #1d2420; background: #f7f4ee; }
+    main { width: 100%; max-width: 420px; }
+    h1 { margin: 0 0 4px; font-size: 28px; color: #2f5d46; }
+    p { margin: 8px 0; }
+    .muted { color: #5c645e; font-size: 15px; }
+    label { display: block; margin: 20px 0 6px; font-weight: 600; }
+    input { width: 100%; padding: 14px; font-size: 18px; border: 2px solid #cfc7b4; border-radius: 12px; background: #fff; direction: ltr; text-align: left; }
+    input:focus { outline: 3px solid #2f5d46; border-color: #2f5d46; }
+    button { width: 100%; margin-top: 14px; padding: 15px; font-size: 18px; font-weight: 700; border: 0; border-radius: 12px; background: #2f5d46; color: #fff; }
+    button.link { background: none; color: #2f5d46; text-decoration: underline; font-weight: 600; margin-top: 6px; }
+    .error { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fbe3df; color: #8a1f11; }
+    .busy { margin-top: 16px; color: #2f5d46; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SYRIAbnb</h1>
+    <p class="muted">Opens the app from your laptop. The phone and the laptop must be on the same Wi-Fi, and the laptop's server must be running.<br />
+      يفتح التطبيق من اللابتوب. لازم يكون الموبايل واللابتوب على نفس الواي فاي، وسيرفر اللابتوب شغّال.</p>
+
+    <form id="form" autocomplete="off">
+      <label for="address">Laptop address · عنوان اللابتوب</label>
+      <input id="address" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.0.102:8000" />
+      <button type="submit">Connect · اتصال</button>
+    </form>
+
+    <div id="busy" class="busy" hidden>
+      <p>Connecting to <strong id="where"></strong> …<br />جاري الاتصال …</p>
+      <button type="button" class="link" id="change">Change address · غيّر العنوان</button>
+    </div>
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+
+  <script>
+    const KEY = 'laptop-address'
+    const form = document.getElementById('form')
+    const input = document.getElementById('address')
+    const busy = document.getElementById('busy')
+    const where = document.getElementById('where')
+    const error = document.getElementById('error')
+    let attempt = 0
+
+    // "192.168.0.102", "http://192.168.0.102:8000/" and "192.168.0.102:8000" all become host:port (default port 8000)
+    function clean(text) {
+      let a = (text || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')
+      if (!a) return ''
+      if (!/:\d+$/.test(a)) a += ':8000'
+      return a
+    }
+
+    async function connect(address) {
+      const mine = ++attempt
+      error.hidden = true
+      form.hidden = true
+      busy.hidden = false
+      where.textContent = address
+      try {
+        // "no-cors": we only need to know that something answers; the page is then opened for real
+        await fetch(`http://${address}/api/health`, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(6000) })
+        if (mine !== attempt) return
+        localStorage.setItem(KEY, address)
+        location.replace(`http://${address}/`)
+      } catch {
+        if (mine !== attempt) return
+        busy.hidden = true
+        form.hidden = false
+        input.value = address
+        error.hidden = false
+        error.innerHTML = `Cannot reach the laptop at <strong>${address}</strong>. Check that the laptop is on, its server is running, and both are on the same Wi-Fi.<br /><br />ما قدرنا نوصل للابتوب على <strong dir="ltr">${address}</strong>. تأكد إنه شغّال وإن السيرفر شغّال وإن الاتنين على نفس الواي فاي.`
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const address = clean(input.value)
+      if (address) connect(address)
+    })
+    document.getElementById('change').addEventListener('click', () => {
+      attempt++ // forget the running attempt
+      busy.hidden = true
+      form.hidden = false
+      input.focus()
+    })
+
+    const saved = localStorage.getItem(KEY)
+    if (saved) {
+      input.value = saved
+      connect(saved)
+    }
+  </script>
+</body>
+</html>

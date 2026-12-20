@@ -17,3 +17,6 @@ frontend/playwright-report/
 frontend/src/i18n/bundles/
 
 frontend/personas-results/
+
+mobile/out/
+mobile/node_modules/

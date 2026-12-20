@@ -1,0 +1,10 @@
+{
+  "appId": "com.syriabnb.lan",
+  "appName": "SYRIAbnb LAN",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  }
+}
