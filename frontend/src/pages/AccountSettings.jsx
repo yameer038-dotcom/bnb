@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { DEMO } from '../demo.js'
 import { clearPrivateData } from '../privacy.js'
+import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import BackLink from '../components/BackLink.jsx'
 
@@ -118,9 +119,14 @@ export default function AccountSettings() {
 
 /** Change the password, download my data, delete my account (LEGAL-02). Not in the static demo. */
 function DataControls() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [form, setForm] = useState({ old: '', next: '' })
   const [done, setDone] = useState(false)
+  const [emailForm, setEmailForm] = useState({ email: '', password: '' })
+  const [emailDone, setEmailDone] = useState(false)
+  const [sessions, setSessions] = useState(null)
+  const loadSessions = () => api.sessions().then(setSessions).catch(() => setSessions([]))
+  useEffect(() => { loadSessions() }, [])
   const [error, setError] = useState('')
   const [asking, setAsking] = useState(false)
   const [password, setPassword] = useState('')
@@ -143,6 +149,34 @@ function DataControls() {
     }
   }
 
+  async function changeEmail(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setEmailDone(false)
+    try {
+      await api.changeEmail(emailForm.password, emailForm.email)
+      setEmailForm({ email: '', password: '' })
+      setEmailDone(true)
+      loadSessions()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function endSession(id) {
+    setError('')
+    try {
+      if (id) await api.endSession(id)
+      else await api.endOtherSessions()
+      loadSessions()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   async function deleteAccount(event) {
     event.preventDefault()
     setBusy(true)
@@ -160,6 +194,18 @@ function DataControls() {
 
   return (
     <>
+      <h2>{t.acctEmailTitle}</h2>
+      <form className="stack" onSubmit={changeEmail}>
+        <label>{t.acctNewEmail}
+          <input className="field" type="email" required dir="ltr" autoComplete="email" maxLength={254} value={emailForm.email} onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })} />
+        </label>
+        <label>{t.acctEmailPassword}
+          <input className="field" type="password" required autoComplete="current-password" maxLength={200} value={emailForm.password} onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })} />
+        </label>
+        <button className="outline" disabled={busy}>{t.acctEmailButton}</button>
+        {emailDone && <p className="note" role="status">{t.acctEmailDone}</p>}
+      </form>
+
       <h2>{t.acctPasswordTitle}</h2>
       <form className="stack" onSubmit={changePassword}>
         <label>{t.acctOldPassword}
@@ -171,6 +217,16 @@ function DataControls() {
         <button className="outline" disabled={busy}>{t.acctPasswordButton}</button>
         {done && <p className="note" role="status">{t.acctPasswordDone}</p>}
       </form>
+
+      <h2>{t.acctSessionsTitle}</h2>
+      <p className="muted">{t.acctSessionsText}</p>
+      {sessions?.map((s) => (
+        <div key={s.id} className="between">
+          <span>{s.current ? <strong>{t.acctThisBrowser}</strong> : t.acctOtherBrowser} <span className="muted">· {new Date(s.started_at).toLocaleDateString(intlLocale(lang))}</span></span>
+          {!s.current && <button type="button" className="link danger" onClick={() => endSession(s.id)}>{t.acctSignOutThere}</button>}
+        </div>
+      ))}
+      {sessions?.some((s) => !s.current) && <button type="button" className="outline" onClick={() => endSession(null)}>{t.acctSignOutOthers}</button>}
 
       <h2>{t.acctDataTitle}</h2>
       <p className="muted">{t.acctDataText}</p>

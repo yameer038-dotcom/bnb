@@ -23,9 +23,11 @@ them from editing the same lines, so they merge cleanly.
   `app/features/notify.py` (`send(channel, to, text)`), which only logs in development.
 
 ## Frontend
-- Put a feature's text in `frontend/src/i18n/features/<feature>.js` as
-  `export default { en: {...}, ar: {...}, fr: {...}, de: {...} }`, with the same keys in
-  all four languages, and add it to `frontend/src/i18n/features/index.js`.
+- Put a feature's text in `frontend/src/i18n/features/<feature>.js` as four exports,
+  `export const en = {...}`, `ar`, `fr` and `de`, with the same keys in all four languages, and add its name to
+  the list in `frontend/src/i18n/features/index.js`. The app downloads only the chosen language: `npm` builds
+  `src/i18n/bundles/<language>.js` from these files before every build, dev run and test
+  (`frontend/scripts/make-i18n-bundles.mjs`; the generated files are not committed).
   `npm test` checks the languages match.
 - Put pages in `frontend/src/pages/` and components in `frontend/src/components/`.
   Add routes to `App.jsx` and API calls to `api.js` with as few changed lines as you can.

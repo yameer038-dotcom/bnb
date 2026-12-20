@@ -9,7 +9,7 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 |---|---|---|---|---|---|
 | OPS-01 | Nothing can send codes or messages (log only) | Critical | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | OPS-02 | Demo data and a known-password script can reach production | High | fixed | 2026-12-19 | 2026-12-19 (2) |
-| OPS-03 | A failed alert turns a saved booking into an error 500 | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| OPS-03 | A failed alert turns a saved booking into an error 500 | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | OPS-04 | Docker image cannot write photo folders; they are outside the /data volume | High | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | SEC-04 | Trip-builder reader: no sign-in, no limit, paid AI | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | MON-03 | No maximum stay length: one request can pin the server | High | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
@@ -18,7 +18,7 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | LEGAL-01 | No privacy policy or terms | High | partly fixed | 2026-12-19 | 2026-12-19 (2) |
 | PRIV-01 | ID photo deletion runs only when an admin opens the queue (also: old sessions, codes, login failures never deleted) | High | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-01 | Three different cancellation rules shown or applied | High | fixed | 2026-12-19 | 2026-12-19 (2) |
-| PERF-01 | One 950 KB script file (273 KB gzip) | High | partly fixed | 2026-12-19 | 2026-12-19 (2) |
+| PERF-01 | One 950 KB script file (273 KB gzip) | High | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-02 | Unanswered ticket requests hold seats forever | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
 | MON-04 | Pending requests never close; hosts can accept past dates | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | MON-05 | A retry after a lost answer makes a duplicate booking | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
@@ -29,13 +29,13 @@ Details and fixes: `AUDIT-2026-12-19.md` (first, quick audit) and `AUDIT-2026-12
 | UX-03 | Multi-day car rentals vanish from Family trips on day one | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | TRUST-02 | A host whose tick was removed has no way back | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | TRUST-01 | Expired or reset tick leaves listings live | Medium | decision (D3) | 2026-12-19 | 2026-12-19 (2) |
-| PROD-05 | Admins cannot hide a car, driver, guide or event; reports only for homes | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PROD-05 | Admins cannot hide a car, driver, guide or event; reports only for homes | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | SEC-05 | Anyone can lock a person out of their account (login limit by email only) | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
-| SEC-06 | No limits on sign-up, anonymous booking, call-slot hoarding | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| SEC-06 | No limits on sign-up, anonymous booking, call-slot hoarding | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | PRIV-05 | Uploaded place photos keep GPS data | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
-| LEGAL-02 | No account deletion, data export or password change | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| LEGAL-02 | No account deletion, data export or password change | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | PERF-05 | Google Fonts stylesheet blocks first paint (and privacy) | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
-| PERF-06 | Host photos served at original size | Medium | partly fixed | 2026-12-19 (2) | 2026-12-19 (2) |
+| PERF-06 | Host photos served at original size | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | OPS-05 | Assistant has no circuit breaker when the AI is slow or down | Medium | fixed | 2026-12-19 (2) | 2026-12-19 (2) |
 | PRIV-02 | Relatives' names and phones stay in the browser | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
 | PRIV-03 | Assistant chats are never deleted | Medium | fixed | 2026-12-19 | 2026-12-19 (2) |
@@ -156,5 +156,15 @@ The app-tester's first run (2026-12-20, report `docs/audits/TEST-2026-12-20.md`)
 - Low: E2E-01 a "page not found" screen; E2E-05 no map animation; E2E-09 Escape closes the account menu; E2E-10 ticket buttons named by ticket; E2E-11 credits wrap; E2E-12 role names in four languages; E2E-13 one Arabic date and number style everywhere (Syrian months, Western digits, like the prices: the trust screens used to show ٣).
 
 End-to-end tests (2026-12-20): **TEST-01** (partly) Playwright runs the real app in a real browser (desktop and phone) against a throw-away server (`tools/test_server.py`): 13 journeys in guest, host and admin mode, each failing on any JavaScript error or server error. `npm run e2e` in `frontend/`; the `app-tester` agent (`/apptest`) extends them. **E2E-01** was found by them (marked as a known failure in `e2e/guest.spec.js`).
+
+Without needing any decision (2026-12-20, after the app tester):
+
+- **OPS-03** alerts are saved in a `message_queue` table before they are sent and tried up to 6 times (after 30 s, 2 min, 8 min, 32 min, 2 h) by a loop that runs every 30 seconds, so a restart or a provider outage loses nothing; sent messages lose their text at once and are forgotten after 2 days.
+- **PERF-01** only the chosen language is downloaded: a visitor now fetches about 132 KB compressed for the first page (the main script 108 KB plus one language 24 KB), where it was 280 KB at the start of the audit. The language texts are built from `i18n/features/*.js` into `i18n/bundles/` by an npm pre-step (see `docs/FEATURES.md`).
+- **PROD-05** guests can report cars, drivers, guides and events (`POST /api/listings/{id}/report`, a "Report this listing" box on each page); the admin report list shows what kind of listing it is and can hide it.
+- **LEGAL-02** change email (needs the password, signs out the other browsers, tells the old address) and "where you are signed in" (list, sign out one, sign out all others).
+- **SEC-06** a call time a host picked and never sent is given back to the others after 48 hours.
+- **PERF-06** `python -m app.clean_photos` converts photos uploaded before uploads were cleaned (also removes their GPS data); safe to run again.
+- Still open from the "partly fixed" list: SEC-01 (limits shared between server processes, needs the server decision D5), PERF-02 (the map still loads every place; the answer is compressed), TEST-01 (more journeys: messages, reviews, the phone-code step), OPS-01, OPS-04, LEGAL-01 (outside accounts and your review), and the open items PROD-01, PROD-02, PROD-03, CODE-01, I18N-01, SEC-03.
 
 Closed question: the filter panel does close with Escape.

@@ -120,3 +120,13 @@ check again before signing up. All prices in USD.
       since it has never been built.
 - [ ] Remember the app is a demo: bookings are pending requests and nothing is charged. Decide
       whether it may go public as it is.
+
+## Housekeeping commands
+
+Run from `backend/` (in the container: `docker exec <container> python -m app.<name>`):
+
+- `python -m app.clean_photos --dry-run`, then `python -m app.clean_photos`: re-saves photos uploaded before uploads were cleaned
+  (smaller, upright, without GPS data). Safe to run again.
+- The server itself runs a background job every 30 minutes (closes unanswered requests, deletes old chats, ID photos, sessions
+  and codes) and one every 30 seconds (sends alerts that failed the first time: they wait in the `message_queue` table and are
+  tried up to 6 times).

@@ -92,6 +92,9 @@ test('the first visit: time and size', async ({ page }, testInfo) => {
   await page.goto('/', { waitUntil: 'load' })
   const loaded = Date.now() - started
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // The browser records the first paint a moment after it happens (and, since only the chosen language is downloaded,
+  // the first content now comes after the text has arrived): wait for it instead of reading it too early.
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length), { timeout: 5_000 }).toBeGreaterThan(0)
   const timing = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0]
     const paint = performance.getEntriesByName('first-contentful-paint')[0]

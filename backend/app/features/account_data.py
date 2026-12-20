@@ -7,17 +7,18 @@ the phone, the ID photos, messages, saved places, assistant chats, reports and c
 """
 import json
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from ..auth import COOKIE, _token_hash, hash_password, require_user, verify_password
+from ..auth import COOKIE, SESSION_DAYS, _token_hash, hash_password, require_user, verify_password
 from ..clock import syria_today
 from ..db import get_db
 from ..models import AuthSession, BookingRecord, Place, User
+from ..schemas import _clean_email
 from ..ratelimit import require
 from ..storage import remove_files
 from .assistant import AssistantConversation
@@ -54,6 +55,79 @@ def change_password(body: PasswordChange, request: Request, db: Session = Depend
     user.password_hash = hash_password(body.new_password)
     keep = _token_hash(request.cookies.get(COOKIE, ""))
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != keep))
+    db.commit()
+    return {"ok": True}
+
+
+class EmailChange(BaseModel):
+    password: str = Field(max_length=200)
+    new_email: str = Field(max_length=254)
+
+    _email = field_validator("new_email")(_clean_email)
+
+
+@router.put("/email")
+def change_email(body: EmailChange, request: Request, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """A new sign-in email (LEGAL-02). It needs the password, signs out every other browser, and the old address is told."""
+    require("email_change", user, per_user=5, per_ip=20)
+    _check_password(user, body.password)
+    if body.new_email == user.email:
+        raise HTTPException(400, "same_email")
+    if db.scalar(select(func.count()).where(User.email == body.new_email)):
+        raise HTTPException(409, "email_taken")
+    old = user.email
+    user.email = body.new_email
+    keep = _token_hash(request.cookies.get(COOKIE, ""))
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != keep))
+    db.commit()
+    try:  # the old address hears about it: that is how an owner notices a stranger changing it
+        from . import notify
+
+        notify.send("email", old, "SYRIAbnb: the sign-in email of your account was changed. If this was not you, reset your password.\n"
+                                  "تم تغيير بريد الدخول لحسابك في SYRIAbnb. إذا لم تكن أنت، أعد تعيين كلمة السر.")
+    except Exception:
+        pass  # the change is done; a failed notice is not a reason to undo it
+    return {"email": user.email}
+
+
+class SessionOut(BaseModel):
+    id: str
+    started_at: datetime
+    expires_at: datetime
+    current: bool
+
+
+def _session_out(row: AuthSession, current_hash: str) -> SessionOut:
+    expires = row.expires_at.replace(tzinfo=timezone.utc)
+    return SessionOut(id=row.token_hash[:16], started_at=expires - timedelta(days=SESSION_DAYS), expires_at=expires,
+                      current=row.token_hash == current_hash)
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def my_sessions(request: Request, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """The browsers that are signed in to this account (LEGAL-02)."""
+    mine = _token_hash(request.cookies.get(COOKIE, ""))
+    rows = db.scalars(select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.expires_at > AuthSession.now())
+                      .order_by(AuthSession.expires_at.desc()).limit(50)).all()
+    return [_session_out(row, mine) for row in rows]
+
+
+@router.post("/sessions/end-others")
+def end_other_sessions(request: Request, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    keep = _token_hash(request.cookies.get(COOKIE, ""))
+    ended = db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != keep)).rowcount
+    db.commit()
+    return {"ended": ended}
+
+
+@router.delete("/sessions/{session_id}")
+def end_session_by_id(session_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    row = db.scalar(select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash.like(f"{session_id[:16]}%")))
+    if row is None or len(session_id) < 16:
+        raise HTTPException(404, "session_not_found")
+    if row.token_hash == _token_hash(request.cookies.get(COOKIE, "")):
+        raise HTTPException(409, "this_browser")  # use sign out for this one
+    db.delete(row)
     db.commit()
     return {"ok": True}
 

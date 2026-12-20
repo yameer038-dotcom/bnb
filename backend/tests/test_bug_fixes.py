@@ -1068,3 +1068,127 @@ def test_a_guest_can_report_a_car_and_the_admin_can_close_it_and_hide_it(client)
     assert client.get(f"/api/cars/{car_id}").status_code == 404  # hidden from guests
     assert client.get("/api/admin/reports?status=closed").json()[0]["kind"] == "car_rental"
     assert client.get("/api/admin/overview").json()["open_reports"] == 0
+
+
+def test_a_person_can_change_their_email_and_the_old_address_is_told(client):  # LEGAL-02
+    from fastapi.testclient import TestClient
+
+    from app.features import notify
+    from app.main import app
+
+    account(client, "old@example.com", role="guest")
+    account(client, "taken@example.com", role="guest")
+    client.cookies.clear()
+    client.post("/api/auth/login", json={"email": "old@example.com", "password": "long enough"})
+    other = TestClient(app)
+    other.post("/api/auth/login", json={"email": "old@example.com", "password": "long enough"})
+
+    wrong = client.put("/api/account/email", json={"password": "nope nope", "new_email": "new@example.com"})
+    assert (wrong.status_code, wrong.json()["detail"]) == (403, "wrong_password")
+    assert client.put("/api/account/email", json={"password": "long enough", "new_email": "taken@example.com"}).json()["detail"] == "email_taken"
+    assert client.put("/api/account/email", json={"password": "long enough", "new_email": "old@example.com"}).json()["detail"] == "same_email"
+    assert client.put("/api/account/email", json={"password": "long enough", "new_email": "not an email"}).status_code == 422
+
+    notify.outbox.clear()
+    assert client.put("/api/account/email", json={"password": "long enough", "new_email": "New@Example.com"}).json() == {"email": "new@example.com"}
+    assert [(m.channel, m.to) for m in notify.outbox] == [("email", "old@example.com")]  # the old address hears about it
+    assert client.get("/api/auth/me").json()["email"] == "new@example.com"
+    assert other.get("/api/auth/me").status_code == 401  # the other browser was signed out
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json={"email": "old@example.com", "password": "long enough"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "new@example.com", "password": "long enough"}).status_code == 200
+
+
+def test_a_person_sees_where_they_are_signed_in_and_can_end_the_others(client):  # LEGAL-02
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    account(client, "guest@example.com", role="guest")
+    phone = TestClient(app)
+    phone.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"})
+    laptop = TestClient(app)
+    laptop.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"})
+
+    listed = client.get("/api/account/sessions").json()
+    assert len(listed) == 3 and [s["current"] for s in listed].count(True) == 1
+    assert all("token" not in str(s).lower() for s in listed)  # only short ids, never the secret
+    other = next(s for s in listed if not s["current"])
+    assert client.delete(f"/api/account/sessions/{other['id']}").status_code == 200
+    assert client.delete(f"/api/account/sessions/{next(s for s in listed if s['current'])['id']}").json()["detail"] == "this_browser"
+    assert client.delete("/api/account/sessions/0123456789abcdef").status_code == 404
+    assert client.post("/api/account/sessions/end-others").json() == {"ended": 1}
+    assert len(client.get("/api/account/sessions").json()) == 1
+    assert client.get("/api/auth/me").status_code == 200  # this browser stays signed in
+    # nobody can end someone else's sign-in
+    account(client, "other@example.com", role="guest")
+    assert client.delete(f"/api/account/sessions/{listed[0]['id']}").status_code == 404
+
+
+def test_a_call_time_a_host_never_used_goes_back_to_the_others(client):  # SEC-06
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.features.verification import HOLD_HOURS, Verification
+    from tests.test_verification import JPEG, new_host
+
+    new_host(client, "slow@example.com")
+    client.put("/api/verification/consent")
+    slots = client.get("/api/verification/slots").json()
+    mine = slots[0]
+    assert client.put("/api/verification/call", json={"at": mine}).status_code == 200
+    me = client.get("/api/auth/me").json()["id"]
+    assert mine not in client.get("/api/verification/slots").json()  # held
+
+    new_host(client, "other@example.com")
+    client.put("/api/verification/consent")
+    taken = client.put("/api/verification/call", json={"at": mine})
+    assert (taken.status_code, taken.json()["detail"]) == (409, "slot_taken")
+
+    with SessionLocal() as db:  # two days pass and "slow" never sent the request
+        db.get(Verification, me).call_slot_picked_at = datetime.now(timezone.utc) - timedelta(hours=HOLD_HOURS + 1)
+        db.commit()
+    assert mine in client.get("/api/verification/slots").json()  # free again
+    assert client.put("/api/verification/call", json={"at": mine}).status_code == 200  # the other host takes it
+    from tests.helpers import sign_in
+
+    sign_in(client, "slow@example.com")
+    out = client.get("/api/verification").json()
+    assert out["call_slot"] is None and out["steps"]["call"] is False  # and "slow" is asked to pick again
+    retaken = client.put("/api/verification/call", json={"at": mine})
+    assert (retaken.status_code, retaken.json()["detail"]) == (409, "slot_taken")  # not their own old time any more
+
+
+def test_old_photos_are_converted_to_clean_webp_and_nothing_is_lost(client):  # PERF-06
+    from io import BytesIO
+
+    from PIL import ExifTags, Image
+
+    from app.clean_photos import clean_all
+    from app.db import SessionLocal
+    from app.models import Place
+    from app.storage import thumb_name, uploads_dir
+    from tests.helpers import live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    exif = Image.Exif()
+    exif[ExifTags.Base.Make] = "SomePhone"
+    original = BytesIO()
+    Image.new("RGB", (3000, 2000), "green").save(original, "JPEG", exif=exif)
+    (uploads_dir() / "legacy.jpg").write_bytes(original.getvalue())  # uploaded before photos were cleaned
+    (uploads_dir() / "broken.jpg").write_bytes(b"not an image")
+    with SessionLocal() as db:
+        db.get(Place, place_id).photos = ["legacy.jpg", "broken.jpg", "missing.jpg"]
+        db.commit()
+        assert clean_all(db, dry_run=True) == {"converted": 1, "already_clean": 0, "unreadable": 2}
+        assert db.get(Place, place_id).photos[0] == "legacy.jpg" and (uploads_dir() / "legacy.jpg").exists()  # a dry run changes nothing
+        assert clean_all(db) == {"converted": 1, "already_clean": 0, "unreadable": 2}
+        photos = db.get(Place, place_id).photos
+    assert photos[0].endswith(".webp") and photos[1:] == ["broken.jpg", "missing.jpg"]
+    assert not (uploads_dir() / "legacy.jpg").exists()  # the original, with its hidden data, is gone
+    big = Image.open(uploads_dir() / photos[0])
+    assert max(big.size) == 1600 and not big.getexif()
+    assert (uploads_dir() / thumb_name(photos[0])).exists()
+    with SessionLocal() as db:
+        assert clean_all(db) == {"converted": 0, "already_clean": 1, "unreadable": 2}  # running it again changes nothing

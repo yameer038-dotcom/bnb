@@ -30,7 +30,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import JSON, DateTime, ForeignKey, String, select
+from sqlalchemy import JSON, DateTime, ForeignKey, String, and_, or_, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..legal import TERMS_VERSION
@@ -87,6 +87,8 @@ class Verification(Base):
     offline: Mapped[list] = mapped_column(JSON, default=list)  # listings taken offline by a removal
     # While a verified host adds a new kind of offer (a guide, say), the tick stays on what was already checked (E2E-08).
     kept_offers: Mapped[list | None] = mapped_column(JSON, default=list)
+    # When the call time was picked: a time a host picks but never sends (SEC-06) is given back after HOLD_HOURS.
+    call_slot_picked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     history: Mapped[list] = mapped_column(JSON, default=list)  # what was decided, when and by whom
 
 
@@ -163,6 +165,19 @@ def needed(offers: list[str]) -> list[str]:
     return list(dict.fromkeys(slots))
 
 
+HOLD_HOURS = 48  # a picked call time is kept this long for a host who has not sent the request yet
+
+
+def hold_lapsed(row: Verification, now: datetime | None = None) -> bool:
+    """The host picked a call time, did not send the request in time, and the time went back to the others."""
+    return bool(row.call_slot and row.status in ("not_started", "needs_fix") and row.call_slot_picked_at
+                and _utc(row.call_slot_picked_at) < (now or _now()) - timedelta(hours=HOLD_HOURS))
+
+
+def effective_slot(row: Verification) -> datetime | None:
+    return None if hold_lapsed(row) else row.call_slot
+
+
 def stale_call(row: Verification) -> bool:
     """A call from before the last tick does not count for a new check (after expiry or a recheck)."""
     return bool((expired(row) or row.status == "needs_fix") and row.verified_at and row.call_slot
@@ -177,7 +192,7 @@ def steps(user: User, row: Verification, offers: list[str]) -> dict:
         "phone": bool(user.phone_verified),
         "id": all(files.get(s) for s in ("id_front", "id_back", "selfie")),
         "proof": all(files.get(s) for s in proofs) and ("home" not in offers or bool(row.home_proof_type)),
-        "call": (not call_needed) or (row.call_slot is not None and not stale_call(row)),
+        "call": (not call_needed) or (effective_slot(row) is not None and not stale_call(row)),
     }
 
 
@@ -231,7 +246,7 @@ def _out(db: Session, user: User, row: Verification) -> VerificationOut:
     verified_at = _utc(row.verified_at)
     return VerificationOut(
         status=status, reason=reason, offers=offers, needed=needed(offers), have=sorted(k for k, v in (row.files or {}).items() if v),
-        home_proof_type=row.home_proof_type, call_slot=_utc(row.call_slot), call_needed=bool(NEEDS_CALL & set(offers)),
+        home_proof_type=row.home_proof_type, call_slot=_utc(effective_slot(row)), call_needed=bool(NEEDS_CALL & set(offers)),
         steps=s, done=sum(s.values()), verified_at=verified_at,
         expires_at=verified_at + VALID_FOR if verified_at else None, licensed_guide=bool(row.licensed_guide),
         consent=has_consent(row),
@@ -321,8 +336,12 @@ def free_slots(db: Session, now: datetime | None = None) -> list[datetime]:
     """Video call times: the next days, every 30 minutes in Damascus working hours, minus booked ones."""
     damascus = timezone(timedelta(hours=3))
     now = (now or _now()).astimezone(damascus)
-    taken = {_utc(s) for s in db.scalars(select(Verification.call_slot).where(
-        Verification.call_slot.is_not(None), Verification.status.in_(("not_started", "needs_fix", "waiting"))))}
+    cutoff = _now() - timedelta(hours=HOLD_HOURS)
+    holds = select(Verification.call_slot).where(Verification.call_slot.is_not(None), or_(
+        Verification.status == "waiting",  # sent: kept until the admin decides
+        and_(Verification.status.in_(("not_started", "needs_fix")),
+             or_(Verification.call_slot_picked_at.is_(None), Verification.call_slot_picked_at >= cutoff))))
+    taken = {_utc(s) for s in db.scalars(holds)}
     out = []
     for d in range(1, SLOT_DAYS + 1):
         day = (now + timedelta(days=d)).date()
@@ -348,9 +367,9 @@ def pick_call(body: Slot, db: Session = Depends(get_db), host: User = Depends(re
     row = get_verification(db, host.id)
     _editable(row)
     at = _utc(body.at)
-    if at not in free_slots(db) and at != _utc(row.call_slot):
+    if at not in free_slots(db) and at != _utc(effective_slot(row)):
         raise HTTPException(409, "slot_taken")
-    row.call_slot = at
+    row.call_slot, row.call_slot_picked_at = at, _now()
     db.commit()
     return _out(db, host, row)
 
