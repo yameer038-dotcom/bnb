@@ -64,7 +64,8 @@ def check_eslint() -> dict:
 NODE = r"""
 const { pathToFileURL } = await import('node:url'); const fs = await import('node:fs'); const path = await import('node:path');
 const [root] = process.argv.slice(1);
-const { LANGUAGES } = await import(pathToFileURL(path.join(root, 'src/i18n/languages.js')).href);
+const { LANGUAGES, loadStrings } = await import(pathToFileURL(path.join(root, 'src/i18n/languages.js')).href);
+await Promise.all(Object.keys(LANGUAGES).map(loadStrings)); // only the language in use is loaded by default
 const has = (o, p) => p.split('.').reduce((x, k) => (x !== undefined && x !== null && typeof x === 'object' ? x[k] : undefined), o);
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === 'i18n' ? [] : walk(path.join(d, e.name))) : /\.jsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const missing = [];
@@ -86,6 +87,7 @@ console.log(JSON.stringify({ missing, errors }));
 
 def check_translations() -> list[dict]:
     try:
+        run(["node", "scripts/make-i18n-bundles.mjs"], FRONTEND, timeout=60)  # the language files the app downloads
         done = run(["node", "--input-type=module", "-e", NODE, str(FRONTEND)], ROOT, timeout=60)
         data = json.loads(done.stdout.strip().splitlines()[-1])
     except Exception as error:
