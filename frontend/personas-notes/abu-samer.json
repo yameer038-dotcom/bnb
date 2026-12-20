@@ -1,0 +1,162 @@
+[
+ {
+  "task": "sign up as host from the menu",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": 5,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "task": "look for how to offer rides: Add your service",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "first click: \"your car\" (thinks of his taxi)",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "go back and open the driver and rides card",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "task": "fill the driver form (first price typed in lira)",
+  "outcome": "done",
+  "seconds": 12,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "fix prices in dollars and add cities",
+  "outcome": "done",
+  "seconds": 0,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "save",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "publish right away",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "follow whatever link says to verify the phone",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "phone: save number, get code, confirm",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "back to the ride and publish again",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": -18,
+  "keys": 0,
+  "screens": -10
+ },
+ {
+  "task": "look at Today to see what is asked of him",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "tick: open and read what is asked of a driver",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": -2,
+  "keys": 0,
+  "screens": -1
+ },
+ {
+  "task": "tick: consent, ID, selfie, papers, call, send",
+  "outcome": "done",
+  "seconds": 26,
+  "clicks": 12,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "publish the ride listing",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": -11,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "see how a guest sees his listing",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "first ride request: Today, then accept",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "look at ride requests page",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "earnings page",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "Today after accept, and the calendar tab",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ }
+]

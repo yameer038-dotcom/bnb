@@ -1,0 +1,258 @@
+[
+ {
+  "task": "find how to become a host from the home page",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "open sign up from the menu",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "sign up as host",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 4,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "open the add-house form from Today",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "press review with an empty form, then go back",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "type name and description, then the page reloads (phone interrupted)",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": -9,
+  "keys": 0,
+  "screens": -6
+ },
+ {
+  "task": "fill the form",
+  "outcome": "done",
+  "seconds": 0,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "guests, bedrooms, amenities",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 10,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "house rules and cancellation",
+  "outcome": "done",
+  "seconds": 0,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "save as draft",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "open the draft again with Continue",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "add a photo on the edit screen",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "review and publish",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "follow the phone link",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "type a wrong phone, then the right one",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "ask for the WhatsApp code",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "type a wrong code, then the right one",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "back to My places (menu) and publish again",
+  "outcome": "done",
+  "seconds": 10,
+  "clicks": 4,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "task": "open the tick page from Today",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "tick: try uploading an ID before agreeing",
+  "outcome": "done",
+  "seconds": 0,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "tick: agree to the consent",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "tick: ID front, back, selfie",
+  "outcome": "done",
+  "seconds": 16,
+  "clicks": 6,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "tick: proof of the house",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": 4,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "tick: pick a video-call time and send",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "after sending: what does the app say is missing? (Today, My places, review)",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "after approval: what does Hiba see without being told? reload Today",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": -44,
+  "keys": 0,
+  "screens": -11
+ },
+ {
+  "task": "publish now that the tick is there",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "first booking request: find it and accept it",
+  "outcome": "done",
+  "seconds": 11,
+  "clicks": 4,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "task": "block two dates for a family visit in the calendar",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "select two days and close them",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "press the close button",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "check next month shows the accepted booking",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ }
+]

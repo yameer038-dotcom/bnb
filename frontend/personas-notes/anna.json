@@ -1,0 +1,122 @@
+[
+ {
+  "task": "home: ask the assistant in German for the whole trip",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trip builder: free text",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "trip builder: add steps by hand",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 7,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trip builder: step by step",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trip builder: step 2 empty, go back and change the dates",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trip builder: new start date and go on",
+  "outcome": "done",
+  "seconds": 15,
+  "clicks": 8,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trip builder: review, sign up, pay with card, send all",
+  "outcome": "done",
+  "seconds": 9,
+  "clicks": 5,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "trips page after sending",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "euros: look for a currency choice",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "quick plan #/plan: Damascus 3 nights with airport and guide",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "normal way: browse Palmyra, open place, tick, cancellation",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "the verified tick: find a verified place",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "first time in Syria, privacy, terms, account",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 4
+ },
+ {
+  "task": "euros: open account menu, pick Euro",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 1,
+  "screens": 1
+ },
+ {
+  "task": "one event: events page and an event",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 2
+ }
+]

@@ -1,0 +1,143 @@
+// Um Khaled (simulated): 58, from Homs, in Germany 9 years, Arabic only, laptop 1366x768, books a house in Latakia and
+// an airport car for her son's family. This is an AI playing a person, not a real person.
+import { test, expect } from '@playwright/test'
+import { addressFor, diary, watchEffort } from './helpers.js'
+
+test.use({ locale: 'ar-SY', viewport: { width: 1366, height: 768 }, extraHTTPHeaders: { 'X-Forwarded-For': addressFor('um-khaled') } })
+
+const OUT = 'personas-results/um-khaled'
+const text = async (page, n = 1800) => (await page.locator('main, body').first().innerText()).replace(/\n+/g, ' | ').slice(0, n)
+
+test('um khaled', async ({ page }) => {
+  page.setDefaultTimeout(8000)
+  const effort = await watchEffort(page)
+  const d = diary('um-khaled', effort)
+  await page.goto('/')
+  const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` })
+  const say = async (tag) => { await page.waitForTimeout(900); console.log(`#### ${tag} ${page.url()}\n` + await text(page)) }
+  try {
+    // ---- 1. home, assistant
+    await d.task('home: ask the assistant for a house in Latakia', async () => {
+      await page.goto('/')
+      await say('home'); await shot('01-home')
+      await page.locator('textarea').fill('بدي بيت باللاذقية لستة أشخاص خمس ليالي الشهر الجاي')
+      await page.getByRole('button', { name: 'إرسال' }).click()
+      await page.waitForTimeout(2500)
+      await say('assistant'); await shot('02-assistant')
+    })
+    // ---- 2. browse with search bar
+    await d.task('search Latakia, dates, 6 guests on the map page', async () => {
+      await page.getByRole('link', { name: /تصفّح على الخريطة/ }).click()
+      await page.getByText('أين', { exact: true }).first().click()
+      await page.keyboard.type('اللاذقية')
+      await page.getByRole('button', { name: /^التواريخ/ }).click()
+      const dates = page.locator('input[type=date]')
+      await dates.nth(0).fill('2027-01-20'); await dates.nth(1).fill('2027-01-25')
+      await page.getByRole('button', { name: /^الضيوف/ }).click()
+      for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'زيادة' }).click()
+      await shot('03-search-filled')
+      await page.getByRole('button', { name: 'بحث', exact: true }).click()
+      await say('search-6-guests'); await shot('04-search-result')
+    })
+    await d.task('open the chalet and press book', async () => {
+      await page.goto('/#/place/mountain-chalet?check_in=2027-01-20&check_out=2027-01-25&guests=5')
+      await say('place'); await shot('05-place')
+      await page.getByRole('link', { name: 'احجز' }).first().click()
+      await say('book-anon'); await shot('06-book-anon')
+    })
+    await d.task('sign up from the booking page', async () => {
+      await page.getByRole('link', { name: 'إنشاء حساب' }).click()
+      await page.getByLabel('اسمك').fill('أم خالد')
+      await page.locator('input[type=email]').fill('umkhaled@example.com')
+      await page.locator('input[type=password]').fill('khaled2027')
+      await page.locator('input[type=checkbox]').last().check()
+      await shot('07-signup')
+      await page.getByRole('button', { name: 'إنشاء حساب' }).click()
+      await page.waitForTimeout(1500)
+      await say('after-signup'); await shot('08-after-signup')
+    })
+    await d.task('fill the booking for her son, pay by ShamCash, send', async () => {
+      if (!/#\/book/.test(page.url())) await page.goto('/#/book/mountain-chalet?check_in=2027-01-20&check_out=2027-01-25&guests=5')
+      await say('book-signed'); await shot('09-book-signed')
+      await page.getByLabel('أحجز لشخص آخر').check()
+      await page.getByLabel('اسمه').fill('خالد')
+      await page.getByLabel('رقم هاتفه').fill('0176 1234567')
+      await page.getByRole('button', { name: 'شام كاش' }).click()
+      await page.screenshot({ path: OUT + '/10-book-filled.png', fullPage: true })
+      await page.getByRole('button', { name: /إرسال طلب الحجز/ }).click()
+      await page.waitForTimeout(800)
+      await say('book-empty-txn'); await shot('11-empty-txn')
+      await page.getByLabel(/اكتب أي أرقام/).fill('123456789')
+      await page.getByRole('button', { name: /إرسال طلب الحجز/ }).click()
+      await page.waitForTimeout(1500)
+      await say('book-sent'); await page.screenshot({ path: OUT + '/12-sent.png', fullPage: true })
+    })
+    await d.task('see the booking later (trips, family), tell Khaled', async () => {
+      await page.goto('/#/trips'); await say('trips'); await shot('13-trips')
+      await page.goto('/#/family'); await say('family'); await shot('14-family')
+      const tell = page.getByRole('button', { name: /ابعت التفاصيل/ }).or(page.getByRole('link', { name: /ابعت التفاصيل/ }))
+      const popup = page.waitForEvent('popup', { timeout: 3000 }).catch(() => null)
+      await tell.first().click()
+      const p2 = await popup
+      console.log('POPUP', p2 ? p2.url() : 'none')
+      await say('after-tell'); await page.screenshot({ path: OUT + '/14b-tell.png' })
+    })
+    await d.task('car with a driver from Damascus airport', async () => {
+      await page.goto('/#/transport'); await say('transport'); await shot('15-transport')
+      const sel = page.locator('select')
+      await sel.nth(2).selectOption({ label: 'مطار دمشق' }); await sel.nth(3).selectOption({ label: 'اللاذقية' })
+      await page.locator('input[type=date]').fill('2027-01-20')
+      await page.locator('input[type=number]').fill('6')
+      await say('transport-filtered'); await shot('16-transport-filtered')
+      const cards = page.locator('a[href*="#/ride/"]')
+      console.log('RIDE CARDS', await cards.count())
+      await cards.first().click()
+      await say('ride'); await page.screenshot({ path: OUT + '/17-ride.png', fullPage: true })
+    })
+    await d.task('book the ride for Khaled and pay', async () => {
+      await page.locator('input[type=time]').fill('15:30').catch(() => console.log('no time field'))
+      await page.getByLabel('أحجز لشخص آخر').check()
+      await page.getByLabel('اسمه').fill('خالد')
+      await page.getByLabel('رقم هاتفه').fill('+49 176 1234567')
+      await page.getByRole('button', { name: 'شام كاش' }).click()
+      await page.getByLabel(/اكتب أي أرقام/).fill('987654321')
+      await page.screenshot({ path: OUT + '/18-ride-filled.png', fullPage: true })
+      await page.getByRole('button', { name: /إرسال طلب الحجز/ }).click()
+      await page.waitForTimeout(1500)
+      await say('ride-sent'); await page.screenshot({ path: OUT + '/19-ride-sent.png', fullPage: true })
+    })
+    await d.task('look at all trips, then cancel only the stay', async () => {
+      await page.goto('/#/trips'); await say('trips2'); await page.screenshot({ path: OUT + '/20-trips2.png', fullPage: true })
+      await page.goto('/#/family'); await say('family2'); await page.screenshot({ path: OUT + '/21-family2.png', fullPage: true })
+      await page.goto('/#/trips')
+      await page.locator('article', { hasText: 'شاليه جبلي' }).getByRole('button', { name: 'إلغاء الحجز' }).click()
+      await say('cancel-ask'); await shot('22-cancel-ask')
+      await page.locator('article', { hasText: 'شاليه جبلي' }).getByRole('button', { name: /نعم/ }).click()
+      await page.waitForTimeout(1200)
+      await say('cancel-done'); await shot('23-cancel-done')
+      await page.goto('/#/family'); await say('family3'); await page.screenshot({ path: OUT + '/24-family3.png', fullPage: true })
+    })
+    await d.task('come back later: reload, sign in again', async () => {
+      await page.goto('/#/account'); await say('account'); await shot('25-account')
+    })
+    await d.task('mistakes: reload mid-form, Arabic digits, back button', async () => {
+      await page.goto('/#/book/sea-view-apartment?check_in=2027-02-10&check_out=2027-02-12&guests=2')
+      await page.getByLabel('أحجز لشخص آخر').check()
+      await page.getByLabel('اسمه').fill('خالد')
+      await page.getByRole('button', { name: 'شام كاش' }).click()
+      await page.getByLabel(/اكتب أي أرقام/).fill('١٢٣٤٥٦٧٨')
+      await page.reload(); await page.waitForTimeout(1200)
+      console.log('AFTER RELOAD checkbox', await page.getByLabel('أحجز لشخص آخر').isChecked(), 'name', await page.getByLabel('اسمه').inputValue().catch(() => '(field gone)'), 'txn', await page.getByLabel(/اكتب أي أرقام/).inputValue().catch(() => '(field gone)'))
+      await page.getByLabel('أحجز لشخص آخر').check(); await page.getByLabel('اسمه').fill('خالد'); await page.getByLabel('رقم هاتفه').fill('٠١٧٦١٢٣٤٥٦٧')
+      await page.getByRole('button', { name: 'شام كاش' }).click()
+      await page.getByLabel(/اكتب أي أرقام/).fill('١٢٣٤٥٦٧٨')
+      await page.getByRole('button', { name: /إرسال طلب الحجز/ }).click(); await page.waitForTimeout(1200)
+      await say('arabic-digits'); await page.screenshot({ path: OUT + '/26-arabic-digits.png', fullPage: true })
+      await page.goBack(); await page.waitForTimeout(800); console.log('BACK ->', page.url())
+    })
+    await d.task('first-time page and terms as Um Khaled', async () => {
+      await page.goto('/#/first-time'); await say('first-time'); await shot('27-first-time')
+      await page.goto('/#/terms'); await say('terms')
+    })
+  } catch (e) { console.log('SPEC ERROR', String(e).slice(0, 400)) } finally { d.save() }
+})

@@ -1,0 +1,20 @@
+[
+ {
+  "at": 4,
+  "kind": "unclear",
+  "text": "After signing in, the page URL is http://127.0.0.1:8034/#/. I looked for an Admin link: SYRIAbnb | Demo | Plan | Family trips | Saved | Messages | Services | العربية | English | Français | Deutsch | A",
+  "where": "header"
+ },
+ {
+  "at": 900,
+  "kind": "error",
+  "text": "Spec crashed: Cannot read properties of undefined (reading 'clicks')",
+  "where": "spec"
+ },
+ {
+  "at": 900,
+  "kind": "unclear",
+  "text": "Browser dialogs seen all morning: []",
+  "where": "all"
+ }
+]

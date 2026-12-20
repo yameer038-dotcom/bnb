@@ -1,0 +1,204 @@
+[
+ {
+  "at": 2,
+  "kind": "missing",
+  "text": "First Tab stop is: 1. a \"SYRIAbnb\"  (is there a \"skip to main content\" link?)",
+  "where": "home"
+ },
+ {
+  "task": "Tab through the top of the home page",
+  "outcome": "done",
+  "seconds": 0,
+  "clicks": 0,
+  "keys": 14,
+  "screens": 0
+ },
+ {
+  "at": 6,
+  "kind": "good",
+  "text": "Signed in with Enter inside the password field",
+  "where": "signin"
+ },
+ {
+  "task": "Sign in as a guest by keyboard",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 28,
+  "screens": 2
+ },
+ {
+  "at": 7,
+  "kind": "unclear",
+  "text": "On the home page at 200% there is no search form for stays (only the assistant box, which needs the AI and here answers with simple rules). The stay search is behind the small link \"Browse on the map instead\", 17 Tab presses from the top.",
+  "where": "home"
+ },
+ {
+  "at": 13,
+  "kind": "good",
+  "text": "After Enter on Filters, focus is {\"tag\":\"button\",\"name\":\"Close\",\"inDialog\":true}",
+  "where": "filters"
+ },
+ {
+  "task": "Search Hama for 2 guests",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 1,
+  "keys": 9,
+  "screens": -1
+ },
+ {
+  "at": 13,
+  "kind": "good",
+  "text": "Tabs from the filters button to the first listing: 4",
+  "where": "results"
+ },
+ {
+  "at": 16,
+  "kind": "confused",
+  "text": "After Enter on a listing the new page opens, focus is on: body \"\" (a keyboard user is not moved to the new page heading)",
+  "where": "place"
+ },
+ {
+  "task": "Open a place in Hama",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 6,
+  "screens": 1
+ },
+ {
+  "at": 17,
+  "kind": "good",
+  "text": "House rules reached with 3 PageDown presses at 200% (they are plain text, so scrolling is enough; there is no link or jump-to-rules control, and Tab alone does not go there).",
+  "where": "place"
+ },
+ {
+  "task": "Read the house rules on the place page",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 1,
+  "keys": 3,
+  "screens": 0
+ },
+ {
+  "at": 19,
+  "kind": "stuck",
+  "text": "No date input reachable with Tab on the place page",
+  "where": "place"
+ },
+ {
+  "task": "Send a booking request (card)",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 84,
+  "screens": 1
+ },
+ {
+  "at": 23,
+  "kind": "good",
+  "text": "After sending: Request sent to the host. This is a demo, so no money was taken. DEMO-C1D683F707A7 See your trips. Where did focus go? {\"tag\":\"body\",\"name\":\"\",\"indicator\":true}",
+  "where": "booking"
+ },
+ {
+  "at": 23,
+  "kind": "unclear",
+  "text": "Screen reader / keyboard: is the confirmation announced (role=status) and does focus move to it? Focus after send: ",
+  "where": "booking"
+ },
+ {
+  "task": "Pay by card and request",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 2,
+  "keys": 20,
+  "screens": 0
+ },
+ {
+  "at": 25,
+  "kind": "good",
+  "text": "Account menu by Tab: a:My bookings",
+  "where": "account menu"
+ },
+ {
+  "at": 26,
+  "kind": "good",
+  "text": "Escape on the account menu: still open 0, focus is summary \"Account menu\"",
+  "where": "account menu"
+ },
+ {
+  "at": 29,
+  "kind": "confused",
+  "text": "Every card has a button named just \"Cancel booking\"; the order of the list is not newest first. Cards passed before reaching the Riverside farmhouse trip: [\"Transport Abu Fadi, Hyundai Elantra Accepted Dec 24, 2026 For: Umm Ghassan · +963933333333\",\"Stay Riverside farmhouse Waiting for the host Dec 28, 2026 – Dec 31, 2026 Guests: 2 · ⁦$16\"]",
+  "where": "trips"
+ },
+ {
+  "at": 29,
+  "kind": "unclear",
+  "text": "Trips page: which trip does the focused \"Cancel booking\" belong to? The button is named only \"Cancel booking\" (no trip name), so a screen reader hears the same name on every card.",
+  "where": "trips"
+ },
+ {
+  "task": "Find the trip and cancel it",
+  "outcome": "done",
+  "seconds": 9,
+  "clicks": -2,
+  "keys": -146,
+  "screens": -2
+ },
+ {
+  "at": 34,
+  "kind": "good",
+  "text": "Filter panel keeps focus inside for 45 Tab presses: true (outside 0)",
+  "where": "filters"
+ },
+ {
+  "at": 35,
+  "kind": "good",
+  "text": "Escape closes the filter panel; focus returns to: button \"Filters\"",
+  "where": "filters"
+ },
+ {
+  "task": "Filters panel: guests, dates, focus trap and Escape",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 49,
+  "screens": 1
+ },
+ {
+  "at": 42,
+  "kind": "confused",
+  "text": "Could not reach Requests by Tab; used the address",
+  "where": "hosting"
+ },
+ {
+  "task": "Host: open hosting page and accept a request",
+  "outcome": "done",
+  "seconds": 10,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "at": 52,
+  "kind": "unclear",
+  "text": "Unnamed control counts per page: {\"home\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":0,\"unnamedTextbox\":0,\"headings\":1},\"signin\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":0,\"unnamedTextbox\":0,\"headings\":1},\"place\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":1,\"unnamedTextbox\":0,\"headings\":12},\"trips\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":0,\"unnamedTextbox\":0,\"headings\":1},\"services\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":0,\"unnamedTextbox\":0,\"headings\":1},\"assistant\":{\"unnamedButtons\":0,\"unnamedLinks\":0,\"unnamedImg\":0,\"unnamedTextbox\":0,\"headings\":1}}",
+  "where": "a11y names"
+ },
+ {
+  "task": "Accessible names of the main pages",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": -6,
+  "keys": -67,
+  "screens": 3
+ },
+ {
+  "at": 52,
+  "kind": "unclear",
+  "text": "Focus stops recorded: 285; unnamed 0; no indicator 7; off-screen/hidden 5",
+  "where": "all"
+ }
+]

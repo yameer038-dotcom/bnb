@@ -1,0 +1,136 @@
+[
+ {
+  "task": "open home on slow line",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "assistant: dialect sentence",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "assistant: second dialect sentence",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "heart on the result while signed out",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "browse list (map link)",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "open the Hama test farm card",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "sign up on the phone",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "save two favourites",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "at": 53,
+  "kind": "stuck",
+  "text": "The \"book\" button at the bottom of the place page is covered by the bottom tab bar (Plan/Family/Saved/Messages/Account); only a sliver shows",
+  "where": "place page, signed in, 360x640"
+ },
+ {
+  "task": "open booking from the place page",
+  "outcome": "done",
+  "seconds": 17,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "booking form (reached by address: the button was covered)",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": -9,
+  "keys": 0,
+  "screens": -10
+ },
+ {
+  "task": "send with the line cut for 20 seconds (request never leaves)",
+  "outcome": "done",
+  "seconds": 24,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "send when the answer is lost (request reaches server, answer never arrives)",
+  "outcome": "done",
+  "seconds": 14,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "success path then ask the host (before payment check)",
+  "outcome": "done",
+  "seconds": 15,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 3
+ },
+ {
+  "task": "after payment check: ask the host a question",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "open host conversation and write in dialect",
+  "outcome": "done",
+  "seconds": 8,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "later: check the status of the booking",
+  "outcome": "done",
+  "seconds": 13,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 3
+ }
+]

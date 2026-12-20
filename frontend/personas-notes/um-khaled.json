@@ -1,0 +1,98 @@
+[
+ {
+  "task": "home: ask the assistant for a house in Latakia",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "search Latakia, dates, 6 guests on the map page",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 12,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "open the chalet and press book",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "sign up from the booking page",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "fill the booking for her son, pay by ShamCash, send",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 4,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "see the booking later (trips, family), tell Khaled",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "car with a driver from Damascus airport",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "book the ride for Khaled and pay",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "look at all trips, then cancel only the stay",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 4
+ },
+ {
+  "task": "come back later: reload, sign in again",
+  "outcome": "done",
+  "seconds": 1,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "mistakes: reload mid-form, Arabic digits, back button",
+  "outcome": "done",
+  "seconds": 13,
+  "clicks": -25,
+  "keys": 0,
+  "screens": -13
+ },
+ {
+  "task": "first-time page and terms as Um Khaled",
+  "outcome": "done",
+  "seconds": 2,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 2
+ }
+]

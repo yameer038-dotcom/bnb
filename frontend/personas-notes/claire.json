@@ -1,0 +1,150 @@
+[
+ {
+  "task": "open home (French)",
+  "outcome": "done",
+  "seconds": 3,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "assistant: French request",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 0,
+  "keys": 1,
+  "screens": 0
+ },
+ {
+  "task": "open the Damascus card and read the place page",
+  "outcome": "done",
+  "seconds": 6,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "signed out: press Reserve",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "create an account from the booking note",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "sign up and come back to the booking",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "fill the booking: 4 people, 3 nights in January, Visa",
+  "outcome": "done",
+  "seconds": 4,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "send the request",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 1,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "trips: look at the booking before cancelling",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "change her mind: cancel the booking",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 0
+ },
+ {
+  "task": "ask the host a question after cancelling",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 2
+ },
+ {
+  "task": "how to reach the platform if something goes wrong",
+  "outcome": "done",
+  "seconds": 29,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 4
+ },
+ {
+  "task": "report a listing that looks fake",
+  "outcome": "done",
+  "seconds": 9,
+  "clicks": 2,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "at": 102,
+  "kind": "stuck",
+  "text": "Reserve button covered by the bottom tab bar on a Pixel 7 too",
+  "where": "place page signed in"
+ },
+ {
+  "task": "is the Reserve button reachable on her phone (signed in)?",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "at": 127,
+  "kind": "stuck",
+  "text": "Pressing 'Ecrire a l'hote' on a paid Damascus booking shows only 'Ce logement n'a pas de compte hote a contacter.' (demo listing has no host account)",
+  "where": "booking page / trips card"
+ },
+ {
+  "task": "a second booking (Visa) so that she can write to the host",
+  "outcome": "done",
+  "seconds": 25,
+  "clicks": 3,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "look at her trips afterwards",
+  "outcome": "done",
+  "seconds": 5,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 1
+ },
+ {
+  "task": "privacy policy and terms in French",
+  "outcome": "done",
+  "seconds": 7,
+  "clicks": 0,
+  "keys": 0,
+  "screens": 2
+ }
+]
