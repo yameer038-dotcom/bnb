@@ -207,8 +207,8 @@ def bookings(status: str = "", payment: str = "", pay_method: str = "", q: str =
     elif pay_method:
         query = query.where(BookingRecord.pay_method == pay_method)
     if q.strip():
-        needle = f"%{q.strip()}%"
-        query = query.where(or_(BookingRecord.reference.ilike(needle), BookingRecord.place_id.ilike(needle)))
+        needle = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(or_(BookingRecord.reference.ilike(needle, escape="\\"), BookingRecord.place_id.ilike(needle, escape="\\")))
     if payment == "card":
         query = query.where(BookingRecord.pay_method == "card")
     elif payment == "unpaid":

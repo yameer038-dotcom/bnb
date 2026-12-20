@@ -19,7 +19,7 @@ const TABS = [['plan', '#/', 'search'], ['map', '#/browse', 'map'], ['family', '
 export function GuestNav({ tab }) {
   const { t } = useLang()
   return (
-    <nav className="guest-nav" aria-label={t.gd.nav.family}>
+    <nav className="guest-nav" aria-label={t.gd.nav.label}>
       {TABS.filter(([key]) => key !== 'profile').map(([key, href]) => (
         <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>{t.gd.nav[key]}</a>
       ))}
@@ -30,7 +30,7 @@ export function GuestNav({ tab }) {
 export function GuestTabs({ tab }) {
   const { t } = useLang()
   return (
-    <nav className="guest-bottom" aria-label={t.gd.nav.family}>
+    <nav className="guest-bottom" aria-label={t.gd.nav.label}>
       {TABS.map(([key, href, icon]) => (
         <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>
           <ServiceIcon name={icon} size={22} />

@@ -175,3 +175,10 @@ Simulated users (2026-12-20, `docs/audits/USERS-2026-12-20.md`): eight AI-played
 - The rest of the list (host "what is missing" list, admin warnings, driver wording, keyboard focus, lost-answer message, names in greetings, a support contact...) is open: see section 3 of that report.
 
 Closed question: the filter panel does close with Escape.
+
+Bug hunt 2026-12-21 (after the Map tab): no High bugs; three Medium and six Low, all fixed:
+
+- **MED-1** a wallet transfer number typed in Arabic or Persian digits was a different number from the same one in 0-9, so the "one number, one person" rule (MON-07) could be bypassed, and `²` was accepted as a number. `booking_rules.clean_number` turns them into 0-9 and refuses anything else, for stays, services and the re-sent number.
+- **MED-2** deleting an account left the reviews the person wrote (free text). They are now deleted and the home's rating is worked out again.
+- **MED-3** the laptop server for phones (`tools/lan_server.py`) gave anyone on the Wi-Fi the admin account with the published demo password. The admin now gets its own random password on first start (printed in the window, kept in `~/bnb-lan-data/admin-password.txt`); guest and host keep `demo12345`.
+- Low: ending a session accepted `%` as a wildcard (exact id now); a backend test could fail because the server's startup cleanup raced it; the "Browse on the map instead" link flashed for signed-in people while the app checked who they were; on wide screens the guest tabs vanished on the map page (a thin tab row now); the tab bar was named "Family trips" for screen readers ("Main menu" in four languages); the admin search treated `%` and `_` as wildcards; the laptop server's `.env` reader ignored `export` and an empty variable hid the file's value.

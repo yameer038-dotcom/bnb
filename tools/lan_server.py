@@ -9,7 +9,7 @@ What it does
   needs one address.
 - It uses its own data folder, ~/bnb-lan-data (database, uploaded photos, ID photos), never backend/bnb.db. The first
   start fills it with the example places, cars, drivers, guides, events and the demo accounts
-  (guest@demo.test, host@demo.test, admin@demo.test, password demo12345).
+  (guest@demo.test and host@demo.test with password demo12345; admin@demo.test gets its own password, printed in the window).
 - AI search and the assistant work when backend/.env holds a Gemini key (it is read from there, as always).
 - Messages (codes, alerts) only go to this window's log: nothing is sent.
 
@@ -49,6 +49,27 @@ def lan_addresses() -> list[str]:
     return [a for a in found if not a.startswith("127.")]
 
 
+def secure_admin(file: Path) -> str:
+    """Anyone on the Wi-Fi can reach this server, so the admin account gets its own password (made once, kept in
+    a file next to the data) instead of the published demo one. Returns the password."""
+    import secrets
+
+    if file.is_file():
+        return file.read_text(encoding="utf-8").strip()
+    from app.auth import hash_password
+    from app.db import SessionLocal
+    from app.models import User
+
+    password = secrets.token_urlsafe(9)
+    with SessionLocal() as db:
+        admin = db.query(User).filter(User.email == "admin@demo.test").one_or_none()
+        if admin is not None:
+            admin.password_hash = hash_password(password)
+            db.commit()
+    file.write_text(password, encoding="utf-8")
+    return password
+
+
 def ensure_built() -> None:
     if (FRONTEND / "dist" / "index.html").is_file():
         return
@@ -85,7 +106,9 @@ def main() -> None:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, _, value = line.partition("=")
-                os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+                key = key.removeprefix("export ").strip()
+                if not os.environ.get(key):  # a variable set but empty does not hide the file's value
+                    os.environ[key] = value.strip().strip('"').strip("'")
     for name in ("APP_ENV", "SECURE_COOKIES"):  # plain http on the local network
         os.environ.pop(name, None)
 
@@ -96,6 +119,7 @@ def main() -> None:
         from app import demo_accounts
 
         demo_accounts.main()
+    admin_password = secure_admin(DATA / "admin-password.txt")
 
     from app import gemini
 
@@ -106,6 +130,8 @@ def main() -> None:
         print(f"  On the phone, enter this address in the app:   {address}:{args.port}")
     if not addresses:
         print("  No local network address found. Is this laptop connected to Wi-Fi?")
+    print(f"  Admin sign-in (kept private to this laptop): admin@demo.test / {admin_password}")
+    print("  The guest and host demo accounts keep the password demo12345.")
     if addresses:
         try:
             import qrcode  # optional: pip install qrcode

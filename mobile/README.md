@@ -20,7 +20,7 @@ laptop's window and enter it in the app (open the app, then "Change address" whi
 ## Things to know
 
 - The laptop's server uses its own data in `~/bnb-lan-data` (never `backend/bnb.db`). `python tools/lan_server.py --fresh`
-  starts again from the examples. Demo accounts: `guest@demo.test`, `host@demo.test`, `admin@demo.test`, password `demo12345`.
+  starts again from the examples. Demo accounts: `guest@demo.test` and `host@demo.test`, password `demo12345`. The admin (`admin@demo.test`) has its own password: the server window prints it, and it is kept in `~/bnb-lan-data/admin-password.txt`.
 - AI search and the assistant work when `backend/.env` holds the Gemini key.
 - **Anyone on the same Wi-Fi can open the server** and sign in with those demo accounts. Use a network you trust.
 - Messages (codes, alerts) only appear in the laptop window: nothing is sent.

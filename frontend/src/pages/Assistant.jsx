@@ -146,7 +146,8 @@ function HeroPhoto({ city }) {
 
 export default function Assistant({ meta }) {
   const { t, tr, lang } = useLang()
-  const signedIn = Boolean(useContext(UserContext)?.user)
+  const { user } = useContext(UserContext)
+  const hideBrowse = user !== null  // undefined while the app is still checking: show neither link until it knows
   const a = t.assistant
   const [messages, setMessages] = useState(saved.messages)
   const [conversationId, setConversationId] = useState(saved.conversationId)
@@ -267,7 +268,7 @@ export default function Assistant({ meta }) {
         </div>
         <ServiceChips />
         {/* Signed-in guests have the Map tab; visitors keep this link. */}
-        {!signedIn && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
+        {!hideBrowse && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
         <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
       </section>
     )
@@ -317,7 +318,7 @@ export default function Assistant({ meta }) {
         {box}
         <div className="assistant-dock-links">
           <button type="button" className="link" onClick={restart}>{a.newChat}</button>
-          {!signedIn && <a href="#/browse">{a.browse}</a>}
+          {!hideBrowse && <a href="#/browse">{a.browse}</a>}
         </div>
       </div>
     </section>

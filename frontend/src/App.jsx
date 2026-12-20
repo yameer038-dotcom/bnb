@@ -283,6 +283,8 @@ function Shell({ lang, wanted, setLang }) {
           </div>
         </header>
         )}
+        {/* On the map page the search bar takes the header's place, so a signed-in guest gets their tabs in a thin row (wide screens; phones have the bottom bar). */}
+        {!hosting && user && page === 'browse' && <div className="guest-nav-row"><GuestNav tab={guestTab(page)} /></div>}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}

@@ -123,8 +123,11 @@ def end_other_sessions(request: Request, db: Session = Depends(get_db), user: Us
 
 @router.delete("/sessions/{session_id}")
 def end_session_by_id(session_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(require_user)):
-    row = db.scalar(select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash.like(f"{session_id[:16]}%")))
-    if row is None or len(session_id) < 16:
+    if len(session_id) != 16:
+        raise HTTPException(404, "session_not_found")
+    row = next((r for r in db.scalars(select(AuthSession).where(AuthSession.user_id == user.id))
+                if r.token_hash[:16] == session_id), None)  # an exact match: '%' and '_' mean nothing here
+    if row is None:
         raise HTTPException(404, "session_not_found")
     if row.token_hash == _token_hash(request.cookies.get(COOKIE, "")):
         raise HTTPException(409, "this_browser")  # use sign out for this one
@@ -222,6 +225,19 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
     for model in (SavedPlace, AssistantConversation, Report, OneTimeCode, AuthSession):
         db.execute(delete(model).where(model.user_id == user.id))
     db.execute(delete(LoginFailure).where(LoginFailure.email == user.email))
+
+    # reviews they wrote: the text is personal, so the reviews go and the homes' ratings are worked out again
+    from .reviews import update_rating
+
+    reviewed_ids = set()
+    for review in db.scalars(select(Review).where(Review.guest_id == user.id)).all():
+        reviewed_ids.add(review.place_id)
+        db.delete(review)
+    db.flush()
+    for place_id in reviewed_ids:
+        reviewed = db.get(Place, place_id)
+        if reviewed is not None:
+            update_rating(db, reviewed)
 
     # listings: gone when nothing was ever booked, otherwise offline (their bookings are money records)
     photo_names: list[str] = []

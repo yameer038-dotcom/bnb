@@ -20,7 +20,7 @@ from ...auth import require_admin, require_host, require_user
 from ...availability import accept_lock, lock_place
 from ...expiry import expire_stale
 from ...ratelimit import require
-from ...booking_rules import NewNumber, resend_transfer_number, pending_requests_like, refuse_own_listing, refuse_used_number
+from ...booking_rules import NewNumber, clean_number, resend_transfer_number, pending_requests_like, refuse_own_listing, refuse_used_number
 from ...data import BOOKING_FEE_PERCENT, WALLETS
 from ...db import get_db
 from ...models import User
@@ -70,8 +70,8 @@ def create_booking(db: Session, listing: ServiceListing, start: date, end: date,
 
     for_name, for_phone = someone_else(pay)
     wallet = pay.pay_method in WALLETS
-    number = pay.transaction_number.strip() if wallet else ""
-    if wallet and not number.isdigit():
+    number = clean_number(pay.transaction_number) if wallet else ""
+    if wallet and not number:
         raise HTTPException(400, "need_transaction")
     refuse_own_listing(listing.owner_id, user)
     for first in pending_requests_like(db, ServiceBooking, user, listing_id=listing.id, start_date=start, end_date=end,
@@ -275,8 +275,8 @@ def admin_bookings(status: str = "", payment: str = "", pay_method: str = "", q:
     elif pay_method:
         query = query.where(ServiceBooking.pay_method == pay_method)
     if q.strip():
-        needle = f"%{q.strip()}%"
-        query = query.where(or_(ServiceBooking.reference.ilike(needle), ServiceBooking.listing_id.ilike(needle)))
+        needle = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(or_(ServiceBooking.reference.ilike(needle, escape="\\"), ServiceBooking.listing_id.ilike(needle, escape="\\")))
     rows = [_admin_out(db, *row) for row in db.execute(query.limit(MAX_ROWS)).all()]
     return [row for row in rows if row.payment_status == payment] if payment else rows
 

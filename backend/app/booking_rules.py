@@ -69,6 +69,16 @@ def pending_requests_like(db: Session, model, user: User | None, **same) -> list
     return list(db.scalars(query.limit(5)))
 
 
+_DIGITS = {**{ord(c): str(i) for i, c in enumerate("٠١٢٣٤٥٦٧٨٩")}, **{ord(c): str(i) for i, c in enumerate("۰۱۲۳۴۵۶۷۸۹")}}
+
+
+def clean_number(raw: str) -> str:
+    """A wallet transfer number as plain 0-9, or "" when it is not a number. Arabic-keyboard digits become 0-9, so
+    the same number typed two ways is still the same number (MON-07); other 'digits' such as ² are refused."""
+    number = raw.strip().translate(_DIGITS)
+    return number if number.isascii() and number.isdigit() else ""
+
+
 class NewNumber(BaseModel):
     transaction_number: str
 
@@ -80,8 +90,8 @@ def resend_transfer_number(db: Session, booking, user: User, body: NewNumber) ->
         raise HTTPException(403, "not_yours")
     if booking.status != "pending" or booking.payment_status != "rejected":
         raise HTTPException(409, "cannot_resend")
-    number = body.transaction_number.strip()
-    if not number.isdigit() or len(number) > 40:
+    number = clean_number(body.transaction_number)
+    if not number or len(number) > 40:
         raise HTTPException(400, "need_transaction")
     refuse_used_number(db, booking.pay_method, number, user)
     booking.transaction_number = number

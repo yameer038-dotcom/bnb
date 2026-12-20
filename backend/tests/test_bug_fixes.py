@@ -400,7 +400,7 @@ def test_assistant_chats_are_deleted_after_90_days(client):  # PRIV-03
             AssistantConversation(id="recent", messages=[], turns=1, updated_at=datetime.now(timezone.utc) - timedelta(days=89)),
         ])
         db.commit()
-        assert purge_old_chats(db) == 1
+        purge_old_chats(db)  # the server's own cleanup job may have just done it: only the end state matters
         assert [c.id for c in db.query(AssistantConversation)] == ["recent"]
 
 
@@ -1226,3 +1226,56 @@ def test_booking_for_someone_abroad_needs_the_country_code(client):  # UX-UMKHAL
     assert client.post("/api/bookings", json={**body, "for_phone": "+49 176 1234567"}).status_code == 201
     assert client.post("/api/bookings", json={**body, "check_in": str(start + timedelta(days=9)), "check_out": str(start + timedelta(days=11)),
                                               "for_phone": "0933123456"}).status_code == 201  # a Syrian mobile, written the Syrian way
+
+
+def test_a_transfer_number_typed_in_arabic_digits_is_the_same_number(client):  # MON-07, found by the bug hunt 2026-12-21
+    from tests.helpers import live_place, wallet_book
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    assert wallet_book(client, place_id, start_in_days=5, number="40512").status_code == 201
+    account(client, "other@example.com", role="guest")
+    again = wallet_book(client, place_id, start_in_days=40, number="٤٠٥١٢")
+    assert (again.status_code, again.json()["detail"]) == (409, "transaction_used")
+    persian = wallet_book(client, place_id, start_in_days=50, number="۴۰۵۱۲")
+    assert persian.status_code == 409
+    for odd in ("²³", "12 34", "12a", ""):
+        assert wallet_book(client, place_id, start_in_days=60, number=odd).status_code == 400
+    assert wallet_book(client, place_id, start_in_days=70, number="٩٩٩").status_code == 201  # saved as 999
+
+
+def test_ending_a_session_needs_its_exact_id(client):  # '%' used to match any of the user's sessions
+    account(client, "guest@example.com", role="guest")
+    client.post("/api/auth/login", json={"email": "guest@example.com", "password": "long enough"})
+    before = len(client.get("/api/account/sessions").json())
+    assert before >= 2
+    assert client.delete("/api/account/sessions/" + "%25" * 16).status_code == 404
+    assert client.delete("/api/account/sessions/%25").status_code == 404
+    assert len(client.get("/api/account/sessions").json()) == before
+
+
+def test_deleting_an_account_deletes_the_reviews_they_wrote(client):  # LEGAL-02
+    from tests.test_reviews import review, setup, stay
+
+    place_id = setup(client)
+    reference = stay(client, place_id)
+    assert review(client, reference, 4).status_code == 201
+    assert client.get(f"/api/places/{place_id}").json()["review_count"] == 1
+    assert client.request("DELETE", "/api/account", json={"password": "long enough"}).status_code == 200
+    assert client.get(f"/api/places/{place_id}/reviews").json() == []
+    place = client.get(f"/api/places/{place_id}").json()
+    assert place["review_count"] == 0 and place["rating"] is None
+
+
+def test_the_admin_search_takes_percent_signs_literally(client):
+    from tests.helpers import admin, book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    assert book(client, place_id).status_code == 201
+    admin(client)
+    assert len(client.get("/api/admin/bookings", params={"q": "DEMO"}).json()) == 1
+    assert client.get("/api/admin/bookings", params={"q": "%"}).json() == []  # not "match everything"
+    assert client.get("/api/admin/bookings", params={"q": "_"}).json() == []

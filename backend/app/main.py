@@ -19,7 +19,7 @@ from .availability import is_taken
 from .expiry import run_forever, run_outbox_forever
 from .legal import TERMS_VERSION
 from .ratelimit import current_ip, require
-from .booking_rules import pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
+from .booking_rules import clean_number, pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
@@ -303,8 +303,8 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
     result = make_quote(db, request)
     for_name, for_phone = someone_else(request)
     wallet = request.pay_method in WALLETS
-    number = request.transaction_number.strip() if wallet else ""
-    if wallet and not number.isdigit():
+    number = clean_number(request.transaction_number) if wallet else ""
+    if wallet and not number:
         raise HTTPException(400, "need_transaction")
     booked_place = db.get(Place, request.place_id)
     refuse_own_listing(booked_place.owner_id, user)
