@@ -1003,3 +1003,13 @@ bdi.wrap { white-space: normal; }
 /* Account settings: a link that looks like a button, and the delete button */
 .button-link { display: inline-block; text-align: center; text-decoration: none; }
 .danger-button { background: #a3281b; border-color: #a3281b; }
+
+/* The Reserve bar (place and car pages, phones) must sit ABOVE the bottom tabs a signed-in guest has; before, the tabs
+   (z-index 30) covered it and the button could not be pressed (UX-RAMI-01, UX-CLAIRE-01). The tabs are 56px high
+   plus the phone's safe area; the page gets room for both bars. */
+@media (max-width: 1080px) {
+  .guest-tabs-on .reserve-bar { bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 31; }
+  /* the room for both bars is at the bottom of the whole page (the footer is outside <main>) */
+  .guest-tabs-on:has(.reserve-bar) { padding-bottom: calc(56px + 84px + env(safe-area-inset-bottom)); }
+  .guest-tabs-on:has(.reserve-bar) main { padding-bottom: 0; }
+}

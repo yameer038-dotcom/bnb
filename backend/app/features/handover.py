@@ -4,6 +4,7 @@ The guest sees the host's phone and the host sees the guest's, but only when tha
 person's phone is verified. Before acceptance nothing is shown.
 """
 
+import re
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import or_, select
@@ -13,6 +14,8 @@ from ..limits import MAX_ROWS
 from ..auth import require_user
 from ..db import get_db
 from ..models import BookingRecord, Place, User
+
+_ASCII = {**{ord(c): str(i) for i, c in enumerate("٠١٢٣٤٥٦٧٨٩")}, **{ord(c): str(i) for i, c in enumerate("۰۱۲۳۴۵۶۷۸۹")}}  # Arabic-keyboard digits
 
 router = APIRouter(prefix="/api")
 
@@ -31,16 +34,28 @@ def verified_phone(user: User | None) -> str | None:
     return user.phone.strip()
 
 
-def whatsapp_digits(phone: str | None) -> str | None:
-    """International digits for wa.me: +963…, 00963… and Syrian 09… all give 963…."""
+def international_digits(phone: str | None) -> str | None:
+    """The number as international digits (no +), or None when it cannot be told which country it is in.
+
+    +49…, 0049… and 49… are international. A number that starts with a single 0 is taken as Syrian only when it is a
+    Syrian mobile number (09 and 8 more digits). Anything else with a leading 0, such as a German 0176…, is NOT turned
+    into +963…: that would send a message to a stranger (UX-UMKHALED-01). The same rule is in frontend/src/phone.js.
+    """
     if not phone:
         return None
-    digits = "".join(c for c in phone if c.isdigit())
+    digits = "".join(c for c in phone.translate(_ASCII) if c.isdigit())
     if digits.startswith("00"):
         digits = digits[2:]
     elif digits.startswith("0"):
+        if not re.fullmatch(r"09[0-9]{8}", digits):
+            return None
         digits = "963" + digits[1:]
-    return digits or None
+    return digits if 7 <= len(digits) <= 15 else None
+
+
+def whatsapp_digits(phone: str | None) -> str | None:
+    """International digits for wa.me, or None when the country is unclear (no button is better than a wrong one)."""
+    return international_digits(phone)
 
 
 @router.get("/handover", response_model=list[Contact])

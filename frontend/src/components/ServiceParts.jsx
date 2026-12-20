@@ -174,7 +174,7 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
             <input className="field" required maxLength={80} autoComplete="off" value={other.name} onChange={setOtherField('name')} />
           </label>
           <label>{t.cal.theirPhone}
-            <input className="field" required type="tel" maxLength={32} dir="ltr" autoComplete="off" value={other.phone} onChange={setOtherField('phone')} />
+            <input className="field" required type="tel" maxLength={32} dir="ltr" autoComplete="off" placeholder="+963 9xx xxx xxx" value={other.phone} onChange={setOtherField('phone')} />
           </label>
         </div>
       )}

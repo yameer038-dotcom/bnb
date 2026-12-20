@@ -167,4 +167,11 @@ Without needing any decision (2026-12-20, after the app tester):
 - **PERF-06** `python -m app.clean_photos` converts photos uploaded before uploads were cleaned (also removes their GPS data); safe to run again.
 - Still open from the "partly fixed" list: SEC-01 (limits shared between server processes, needs the server decision D5), PERF-02 (the map still loads every place; the answer is compressed), TEST-01 (more journeys: messages, reviews, the phone-code step), OPS-01, OPS-04, LEGAL-01 (outside accounts and your review), and the open items PROD-01, PROD-02, PROD-03, CODE-01, I18N-01, SEC-03.
 
+Simulated users (2026-12-20, `docs/audits/USERS-2026-12-20.md`): eight AI-played people found where the app is hard to use. Fixed first, the three that stopped or misled the most:
+
+- **UX-RAMI-01 / UX-CLAIRE-01** the Reserve bar sits above the bottom tabs of a signed-in guest on a phone (and the page has room for both), so the button can be pressed; tested by clicking it on the phone layout.
+- **UX-UMKHALED-01** a phone number is turned into +963 only when it is a Syrian mobile (09 and 8 digits); `0176…` is no longer rewritten (the WhatsApp button is hidden rather than sent to a stranger), and a booking for someone else with such a number asks for the country code (`phone_country_needed`); the "their phone" fields say so. One rule on the server (`international_digits`) and in the browser (`phone.js`), with the same table of cases tested in both.
+- **UX-ANNA-02** "Paid now" is "To pay now (10% of each)" and the cash part is shown ("The rest, in cash to each host or driver") on the trip review and the quick plan.
+- The rest of the list (host "what is missing" list, admin warnings, driver wording, keyboard focus, lost-answer message, names in greetings, a support contact...) is open: see section 3 of that report.
+
 Closed question: the filter panel does close with Escape.

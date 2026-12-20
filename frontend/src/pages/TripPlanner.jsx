@@ -175,6 +175,7 @@ export default function TripPlanner({ meta }) {
               ))}
               <div className="between total"><dt>{m.tripTotal}</dt><dd>{money(total)}</dd></div>
               <div className="between"><dt>{m.payNowAll}</dt><dd>{money(payNow)}</dd></div>
+              <div className="between"><dt>{m.payLaterAll}</dt><dd>{money(Math.round((total - payNow) * 100) / 100)}</dd></div>
             </dl>
             {chosen.length > 0 && (
               <>

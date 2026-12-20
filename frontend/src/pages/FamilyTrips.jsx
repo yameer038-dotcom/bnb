@@ -180,7 +180,7 @@ function AddPerson({ meta, onSave, onCancel }) {
       <strong>{t.gd.addTitle}</strong>
       <div className="add-person-fields">
         <label>{t.gd.name}<input className="field" required maxLength={80} value={form.name} onChange={set('name')} /></label>
-        <label>{t.gd.phone}<input className="field" type="tel" dir="ltr" maxLength={32} value={form.phone} onChange={set('phone')} /></label>
+        <label>{t.gd.phone}<input className="field" type="tel" dir="ltr" maxLength={32} placeholder="+963 9xx xxx xxx" value={form.phone} onChange={set('phone')} /></label>
         <label>{t.gd.city}
           <select className="field" value={form.city} onChange={set('city')}>
             <option value="">…</option>

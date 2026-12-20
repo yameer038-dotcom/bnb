@@ -1,3 +1,4 @@
+import { waDigits } from '../phone.js'
 import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
@@ -208,13 +209,6 @@ export default function Verification() {
 
 const CHECKS = ['name_matches', 'face_matches', 'proof_matches', 'call_done']
 const PHOTO_ORDER = ['id_front', 'selfie', 'id_back', 'home_proof', 'car_registration', 'car_insurance', 'car_photo', 'driving_licence', 'guide_card']
-const waDigits = (phone) => {
-  if (!phone) return null
-  let d = phone.replace(/\D/g, '')
-  if (d.startsWith('00')) d = d.slice(2)
-  else if (d.startsWith('0')) d = `963${d.slice(1)}`
-  return d
-}
 
 function AdminDetail({ userId, onDecided }) {
   const { t, lang } = useLang()

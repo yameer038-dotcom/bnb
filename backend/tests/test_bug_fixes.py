@@ -1192,3 +1192,37 @@ def test_old_photos_are_converted_to_clean_webp_and_nothing_is_lost(client):  # 
     assert (uploads_dir() / thumb_name(photos[0])).exists()
     with SessionLocal() as db:
         assert clean_all(db) == {"converted": 0, "already_clean": 1, "unreadable": 2}  # running it again changes nothing
+
+
+PHONE_CASES = [  # the same table as frontend/src/phone.test.js
+    ("+963 933 123 456", "963933123456"), ("00963933123456", "963933123456"), ("0933123456", "963933123456"),
+    ("\u0660\u0669\u0663\u0663\u0661\u0662\u0663\u0664\u0665\u0666", "963933123456"),
+    ("+49 176 1234567", "491761234567"), ("0049 176 1234567", "491761234567"),
+    ("0176 1234567", None), ("01761234567", None), ("030 1234567", None), ("06 12 34 56 78", None),
+    ("0912345678901", None), ("12345", None), ("", None), (None, None),
+]
+
+
+def test_a_foreign_number_is_never_turned_into_a_syrian_one():  # UX-UMKHALED-01
+    from app.features.handover import international_digits, whatsapp_digits
+
+    for phone, expected in PHONE_CASES:
+        assert international_digits(phone) == expected == whatsapp_digits(phone), phone
+
+
+def test_booking_for_someone_abroad_needs_the_country_code(client):  # UX-UMKHALED-01
+    from datetime import timedelta
+
+    from tests.helpers import live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    start = syria_today() + timedelta(days=20)
+    body = {"place_id": place_id, "check_in": str(start), "check_out": str(start + timedelta(days=2)), "guests": 2, "pay_method": "card",
+            "for_name": "Khaled", "for_phone": "0176 1234567"}
+    refused = client.post("/api/bookings", json=body)
+    assert (refused.status_code, refused.json()["detail"]) == (400, "phone_country_needed")
+    assert client.post("/api/bookings", json={**body, "for_phone": "+49 176 1234567"}).status_code == 201
+    assert client.post("/api/bookings", json={**body, "check_in": str(start + timedelta(days=9)), "check_out": str(start + timedelta(days=11)),
+                                              "for_phone": "0933123456"}).status_code == 201  # a Syrian mobile, written the Syrian way

@@ -49,7 +49,7 @@ test('a guest books for a relative and the trip shows who is coming', async ({ p
   await page.goto(bookUrl('mountain-chalet', start, start + 3))
   await page.getByLabel("I'm booking for someone else").check()
   await page.getByLabel('Their name').fill('Umm Fadi')
-  await page.getByLabel('Their phone number').fill('+963 944 123 456')
+  await page.getByLabel(/^Their WhatsApp number, with the country code/).fill('+963 944 123 456')
   await page.getByRole('button', { name: 'Visa / Mastercard' }).click()
   await page.getByRole('button', { name: /Request to book/ }).click()
   await expect(page.getByText('Request sent to the host').first()).toBeVisible()

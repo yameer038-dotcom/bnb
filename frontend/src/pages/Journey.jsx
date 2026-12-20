@@ -526,7 +526,7 @@ export default function Journey({ meta }) {
                 <input className="field" required maxLength={80} autoComplete="off" value={other.name} onChange={(e) => setOther((o) => ({ ...o, name: e.target.value }))} />
               </label>
               <label>{t.cal.theirPhone}
-                <input className="field" required type="tel" maxLength={32} dir="ltr" autoComplete="off" value={other.phone} onChange={(e) => setOther((o) => ({ ...o, phone: e.target.value }))} />
+                <input className="field" required type="tel" maxLength={32} dir="ltr" autoComplete="off" placeholder="+963 9xx xxx xxx" value={other.phone} onChange={(e) => setOther((o) => ({ ...o, phone: e.target.value }))} />
               </label>
             </div>
             <p className="muted">{t.jr.forOtherHint}</p>
@@ -546,6 +546,7 @@ export default function Journey({ meta }) {
         <dl className="car-lines">
           <div className="between total"><dt>{t.jr.tripTotal}</dt><dd>{money(total)}</dd></div>
           <div className="between"><dt>{t.jr.payNow}</dt><dd>{money(payNow)}</dd></div>
+          <div className="between"><dt>{t.jr.payLater}</dt><dd>{money(Math.round((total - payNow) * 100) / 100)}</dd></div>
         </dl>
         <TripDates start={journey.start} end={end} />
       </aside>

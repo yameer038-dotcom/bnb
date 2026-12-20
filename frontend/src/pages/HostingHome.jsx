@@ -1,3 +1,4 @@
+import { waDigits } from '../phone.js'
 import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
@@ -62,14 +63,7 @@ const PAID = ['card', 'confirmed']
 const initials = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
 export const firstName = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] ?? ''
 
-/** International digits for wa.me, like the server's whatsapp_digits. */
-export function waDigits(phone) {
-  if (!phone) return null
-  let digits = phone.replace(/\D/g, '')
-  if (digits.startsWith('00')) digits = digits.slice(2)
-  else if (digits.startsWith('0')) digits = `963${digits.slice(1)}`
-  return digits || null
-}
+export { waDigits }
 
 /** Everything the Today page shows, loaded together. */
 function useHostData() {

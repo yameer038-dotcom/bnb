@@ -173,9 +173,13 @@ def someone_else(request: BookingRequest) -> tuple[str | None, str | None]:
         return None, None
     if not (name and phone):
         raise HTTPException(400, "need_guest_details")
+    from .features.handover import international_digits
+
     digits = phone.removeprefix("+").replace(" ", "").replace("-", "")
     if not (digits.isdigit() and 6 <= len(digits) <= 15):
         raise HTTPException(400, "bad_phone")
+    if international_digits(phone) is None:  # a leading 0 that is not a Syrian mobile: which country?
+        raise HTTPException(400, "phone_country_needed")
     return name, phone
 
 
