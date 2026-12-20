@@ -79,6 +79,13 @@ def main() -> None:
         "NOTIFY_BACKEND": "log",
         "API_DOCS": "off",
     })
+    env_file = BACKEND / ".env"  # the Gemini key etc. (never printed)
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, _, value = line.partition("=")
+                os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
     for name in ("APP_ENV", "SECURE_COOKIES"):  # plain http on the local network
         os.environ.pop(name, None)
 
@@ -99,6 +106,20 @@ def main() -> None:
         print(f"  On the phone, enter this address in the app:   {address}:{args.port}")
     if not addresses:
         print("  No local network address found. Is this laptop connected to Wi-Fi?")
+    if addresses:
+        try:
+            import qrcode  # optional: pip install qrcode
+            qr = qrcode.QRCode(border=1)
+            qr.add_data(f"http://{addresses[0]}:{args.port}/")
+            print("  iPhone / any phone: point the camera at this code to open the site in the browser:")
+            qr.make()
+            if os.name == "nt":
+                os.system("")  # lets the Windows console show colours
+            white, black, end = "\x1b[47m  \x1b[0m", "\x1b[40m  \x1b[0m", ""
+            for row in qr.get_matrix():
+                print("  " + "".join(black if cell else white for cell in row))
+        except ImportError:
+            print("  (Install the 'qrcode' package to also get a QR code here.)")
     print(f"  On this laptop:                                http://localhost:{args.port}")
     print(f"  AI search:  {'ON (Gemini key found in backend/.env)' if gemini.provider() else 'OFF (no key: the free search rules are used)'}")
     print(f"  Data folder: {DATA}")

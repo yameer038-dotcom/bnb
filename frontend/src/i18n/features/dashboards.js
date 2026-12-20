@@ -66,7 +66,7 @@ export const en = {
     menu: { services: 'Services you offer', requests: 'Requests', earnings: 'Earnings', account: 'Account' },
   },
   gd: {
-    nav: { plan: 'Plan', family: 'Family trips', familyShort: 'Family', saved: 'Saved', messages: 'Messages', profile: 'Profile' },
+    nav: { plan: 'Plan', map: 'Map', family: 'Family trips', familyShort: 'Family', saved: 'Saved', messages: 'Messages', profile: 'Profile' },
     hi: 'Hi {name}',
     nextFor: '{who}’s trip to {city} starts {when}.',
     nextOwn: 'Your trip to {city} starts {when}.',
@@ -191,7 +191,7 @@ export const ar = {
     menu: { services: 'الخدمات يلي بتقدمها', requests: 'الطلبات', earnings: 'الأرباح', account: 'الحساب' },
   },
   gd: {
-    nav: { plan: 'خطّط', family: 'رحلات العيلة', familyShort: 'العيلة', saved: 'المحفوظ', messages: 'الرسائل', profile: 'حسابي' },
+    nav: { plan: 'خطّط', map: 'الخريطة', family: 'رحلات العيلة', familyShort: 'العيلة', saved: 'المحفوظ', messages: 'الرسائل', profile: 'حسابي' },
     hi: 'أهلاً {name}',
     nextFor: 'رحلة {who} على {city} بتبلّش {when}.',
     nextOwn: 'رحلتك على {city} بتبلّش {when}.',
@@ -316,7 +316,7 @@ export const fr = {
     menu: { services: 'Vos services', requests: 'Demandes', earnings: 'Revenus', account: 'Compte' },
   },
   gd: {
-    nav: { plan: 'Planifier', family: 'Voyages en famille', familyShort: 'Famille', saved: 'Favoris', messages: 'Messages', profile: 'Profil' },
+    nav: { plan: 'Planifier', map: 'Carte', family: 'Voyages en famille', familyShort: 'Famille', saved: 'Favoris', messages: 'Messages', profile: 'Profil' },
     hi: 'Bonjour {name}',
     nextFor: 'Le voyage de {who} à {city} commence {when}.',
     nextOwn: 'Votre voyage à {city} commence {when}.',
@@ -441,7 +441,7 @@ export const de = {
     menu: { services: 'Ihre Dienste', requests: 'Anfragen', earnings: 'Einnahmen', account: 'Konto' },
   },
   gd: {
-    nav: { plan: 'Planen', family: 'Familienreisen', familyShort: 'Familie', saved: 'Gemerkt', messages: 'Nachrichten', profile: 'Profil' },
+    nav: { plan: 'Planen', map: 'Karte', family: 'Familienreisen', familyShort: 'Familie', saved: 'Gemerkt', messages: 'Nachrichten', profile: 'Profil' },
     hi: 'Hallo {name}',
     nextFor: 'Die Reise von {who} nach {city} beginnt {when}.',
     nextOwn: 'Ihre Reise nach {city} beginnt {when}.',

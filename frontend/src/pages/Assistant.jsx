@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { send } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
 import PlaceCard from '../components/PlaceCard.jsx'
@@ -13,6 +13,7 @@ import homePhotos from '../homePhotos.json'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { PAGES } from './Services.jsx'
 import { Mark } from '../components/Icons.jsx'
+import { UserContext } from '../auth.js'
 
 // The conversation survives page changes (for example a look at a place and back).
 // It also keeps the answer of a question asked just before leaving the page, and is emptied on sign-out.
@@ -145,6 +146,7 @@ function HeroPhoto({ city }) {
 
 export default function Assistant({ meta }) {
   const { t, tr, lang } = useLang()
+  const signedIn = Boolean(useContext(UserContext)?.user)
   const a = t.assistant
   const [messages, setMessages] = useState(saved.messages)
   const [conversationId, setConversationId] = useState(saved.conversationId)
@@ -264,7 +266,8 @@ export default function Assistant({ meta }) {
           ))}
         </div>
         <ServiceChips />
-        <a className="assistant-browse" href="#/browse">{a.browse}</a>
+        {/* Signed-in guests have the Map tab; visitors keep this link. */}
+        {!signedIn && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
         <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
       </section>
     )
@@ -314,7 +317,7 @@ export default function Assistant({ meta }) {
         {box}
         <div className="assistant-dock-links">
           <button type="button" className="link" onClick={restart}>{a.newChat}</button>
-          <a href="#/browse">{a.browse}</a>
+          {!signedIn && <a href="#/browse">{a.browse}</a>}
         </div>
       </div>
     </section>
