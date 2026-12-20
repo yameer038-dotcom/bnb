@@ -3,7 +3,7 @@
 // reports from guests, and the exchange rate.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from './fixtures.js'
-import { ADMIN, APPLICANT, GUEST, PASSWORD, apiAs, apiContext, english, net, signIn } from './helpers.js'
+import { ADMIN, APPLICANT, GUEST, PASSWORD, apiAs, apiContext, english, freshGuest, net, signIn } from './helpers.js'
 
 const PHOTO = fileURLToPath(new URL('./small-photo.jpg', import.meta.url))
 
@@ -180,4 +180,19 @@ test.describe('admin', () => {
     await row.getByRole('spinbutton').fill(before)
     await row.getByRole('button', { name: 'Save' }).click()
   })
+})
+
+test('a guest can report a car, a driver, a guide and an event', async ({ page, playwright, baseURL }, testInfo) => {
+  const guest = await freshGuest(playwright, baseURL, testInfo)
+  await signIn(page, guest)
+  const api = await apiAs(playwright, baseURL, guest)
+  for (const [path, service] of [['car', 'cars'], ['ride', 'transport'], ['guide', 'guides'], ['event', 'events']]) {
+    const list = await (await api.get(`/api/${service}`)).json()
+    expect(list.length, `example ${service} exist`).toBeGreaterThan(0)
+    await page.goto(`/#/${path}/${list[0].id}`)
+    await page.getByText('Report this listing').first().click()
+    await page.getByRole('button', { name: 'Send report' }).click()
+    await expect(page.getByText('Thank you. An admin will look at it.')).toBeVisible()
+  }
+  await api.dispose()
 })

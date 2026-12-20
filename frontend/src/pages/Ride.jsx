@@ -1,3 +1,4 @@
+import ReportListing from '../components/ReportListing.jsx'
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -129,6 +130,7 @@ function RideDetails({ driver, meta }) {
             {quote && <QuoteLines quote={quote} laterLabel={t.more.payOnRide} later={quote.pay_on_ride} />}
             <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(priced)}
               send={(pay) => servicesApi.bookRide({ ...body, ...pay })} />
+            <ReportListing placeId={driver.id} service />
           </aside>
         </div>
       </div>

@@ -1,4 +1,4 @@
-"""Signed-in users report a listing; admins close reports, optionally suspending the place."""
+"""Signed-in users report a listing (a home, a car, a driver, a guide or an event); admins close reports, optionally hiding the listing."""
 
 from datetime import datetime, timezone
 from typing import Literal
@@ -21,7 +21,8 @@ class Report(Base):
     __tablename__ = "reports"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    place_id: Mapped[str] = mapped_column(ForeignKey("places.id"), index=True)
+    # The id of a home or of a service listing (car, driver, guide, event): `place_id` is the old column name.
+    place_id: Mapped[str] = mapped_column(String(64), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     reason: Mapped[str] = mapped_column(String(16))
     text: Mapped[str] = mapped_column(String(500), default="")
@@ -43,6 +44,7 @@ class ReportOut(BaseModel):
     place_id: str
     place_name: dict[str, str]
     place_status: str
+    kind: str = "home"  # home, car_rental, transport, guides or events
     reporter_email: str
     reason: str
     text: str
@@ -50,8 +52,20 @@ class ReportOut(BaseModel):
     created_at: UtcDatetime
 
 
-def _out(report: Report, place: Place, user: User) -> ReportOut:
-    return ReportOut(id=report.id, place_id=place.id, place_name=place.name, place_status=place.status,
+def _listing(db: Session, listing_id: str):
+    """The home or the service listing a report is about, and what it is ("home" or the service name)."""
+    from .services.models import ServiceListing
+
+    place = db.get(Place, listing_id)
+    if place is not None:
+        return place, "home"
+    listing = db.get(ServiceListing, listing_id)
+    return (listing, listing.service) if listing is not None else (None, None)
+
+
+def _out(report: Report, listing, kind: str, user: User) -> ReportOut:
+    name = listing.name if kind == "home" else (listing.title or {})
+    return ReportOut(id=report.id, place_id=listing.id, place_name=name, place_status=listing.status, kind=kind,
                      reporter_email=user.email, reason=report.reason, text=report.text,
                      status=report.status, created_at=report.created_at)
 
@@ -67,17 +81,31 @@ def report_place(place_id: str, body: ReportIn, db: Session = Depends(get_db), u
     return {"id": report.id, "status": report.status}
 
 
+@router.post("/listings/{listing_id}/report", status_code=201)
+def report_listing(listing_id: str, body: ReportIn, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """The same for a car, a driver, a guide or an event (PROD-05)."""
+    from .services.models import ServiceListing
+
+    listing = db.get(ServiceListing, listing_id)
+    if listing is None or listing.status != "live":
+        raise HTTPException(404, "listing_not_found")
+    report = Report(place_id=listing.id, user_id=user.id, reason=body.reason, text=body.text.strip(), status="open")
+    db.add(report)
+    db.commit()
+    return {"id": report.id, "status": report.status}
+
+
 @router.get("/admin/reports", response_model=list[ReportOut])
 def reports(status: str = "open", db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    query = (
-        select(Report, Place, User)
-        .join(Place, Report.place_id == Place.id)
-        .join(User, Report.user_id == User.id)
-        .order_by(Report.created_at.desc())
-    )
+    query = select(Report, User).join(User, Report.user_id == User.id).order_by(Report.created_at.desc())
     if status:
         query = query.where(Report.status == status)
-    return [_out(*row) for row in db.execute(query.limit(MAX_ROWS)).all()]
+    out = []
+    for report, user in db.execute(query.limit(MAX_ROWS)).all():
+        listing, kind = _listing(db, report.place_id)
+        if listing is not None:  # a listing that was deleted since takes its reports with it
+            out.append(_out(report, listing, kind, user))
+    return out
 
 
 class CloseIn(BaseModel):
@@ -86,7 +114,7 @@ class CloseIn(BaseModel):
 
 @router.post("/admin/reports/{report_id}/close", response_model=ReportOut)
 def close_report(report_id: int, body: CloseIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    from .admin import set_suspended
+    from .admin import set_listing_suspended, set_suspended
 
     report = db.get(Report, report_id)
     if report is None:
@@ -95,7 +123,8 @@ def close_report(report_id: int, body: CloseIn, db: Session = Depends(get_db), a
         raise HTTPException(409, "not_open")
     report.status = "closed"
     report.closed_at = datetime.now(timezone.utc)
-    if body.suspend:
-        set_suspended(db, report.place_id, True)
+    listing, kind = _listing(db, report.place_id)
+    if body.suspend and listing is not None:
+        (set_suspended if kind == "home" else set_listing_suspended)(db, report.place_id, True)
     db.commit()
-    return _out(report, db.get(Place, report.place_id), db.get(User, report.user_id))
+    return _out(report, listing, kind, db.get(User, report.user_id))

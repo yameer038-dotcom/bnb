@@ -79,6 +79,7 @@ export const api = {
   setRate: (rate) => send('PUT', '/admin/settings/rate', { rate }),
   setCurrencyRate: (code, rate) => send('PUT', `/admin/settings/rates/${code}`, { rate }),
   reportPlace: (id, data) => post(`/places/${encodeURIComponent(id)}/report`, data),
+  reportListing: (id, data) => post(`/listings/${encodeURIComponent(id)}/report`, data),
   cancelTrip: (ref) => post(`/trips/${encodeURIComponent(ref)}/cancel`),
   resendNumber: (ref, transaction_number) => send('PUT', `/trips/${encodeURIComponent(ref)}/payment`, { transaction_number }),
   hostCancel: (ref) => post(`/host/requests/${encodeURIComponent(ref)}/cancel`),

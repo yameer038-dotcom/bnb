@@ -14,3 +14,4 @@ docs/audits/scan-latest.json
 docs/audits/lint-latest.json
 frontend/e2e-results/
 frontend/playwright-report/
+frontend/src/i18n/bundles/

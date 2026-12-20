@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { UserContext } from './auth.js'
-import { LANGUAGES, LangContext, pickLang } from './i18n/index.js'
+import { LANGUAGES, LangContext, loadStrings, pickLang } from './i18n/index.js'
 import { themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Assistant, { resetAssistant } from './pages/Assistant.jsx'
@@ -128,9 +128,8 @@ const savedLang = () => {
   return pickLang(saved, navigator.languages)
 }
 
-export default function App() {
+function Shell({ lang, wanted, setLang }) {
   const [page, id, extra, more] = useRoute()
-  const [lang, setLang] = useState(savedLang)
   const [meta, setMeta] = useState(null)
   const [place, setPlace] = useState(null)
   const [error, setError] = useState('')
@@ -255,7 +254,7 @@ export default function App() {
       <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme}>
         {hosting ? (
           <HostingBar tab={hostingTab(page, id)}>
-            <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
+            <select className="lang" aria-label={t.language} value={wanted} onChange={(e) => setLang(e.target.value)}>
               {Object.entries(LANGUAGES).map(([code, { label }]) => (
                 <option key={code} value={code} lang={code}>{label}</option>
               ))}
@@ -274,7 +273,7 @@ export default function App() {
               {user?.role === 'host'
                 ? <a className="host-link side-link" href="#/hosting">{t.hm.switchToHosting}</a>
                 : user?.role !== 'admin' && <a className="host-link side-link" href={user ? '#/become-host' : '#/signup?as=host'}>{t.hm.becomeHost}</a>}
-              <select className="lang" aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value)}>
+              <select className="lang" aria-label={t.language} value={wanted} onChange={(e) => setLang(e.target.value)}>
                 {Object.entries(LANGUAGES).map(([code, { label }]) => (
                   <option key={code} value={code} lang={code}>{label}</option>
                 ))}
@@ -294,4 +293,25 @@ export default function App() {
       </UserContext.Provider>
     </LangContext.Provider>
   )
+}
+
+/**
+ * Loads the text of the chosen language first (only that language is downloaded), then shows the app. When the
+ * language is changed the old one stays on screen until the new text has arrived.
+ */
+export default function App() {
+  const [wanted, setWanted] = useState(savedLang)
+  const [shown, setShown] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let stale = false
+    setFailed(false)
+    loadStrings(wanted).then(() => !stale && setShown(wanted)).catch(() => !stale && setFailed(true))
+    return () => { stale = true }
+  }, [wanted])
+  if (shown) return <Shell lang={shown} wanted={wanted} setLang={setWanted} />
+  // Before any text is there, so no translation can be used: both languages, plain.
+  return failed
+    ? <p className="narrow note error" role="alert">Could not load the app. Check your internet connection and reload. · تعذّر تحميل التطبيق. تحقق من الاتصال بالإنترنت وأعد التحميل.</p>
+    : <div aria-busy="true" aria-label="Loading" />
 }

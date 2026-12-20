@@ -4,7 +4,7 @@ import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
 
 /** "Report this listing": a reason from a short list and optional details. Signed-in users only. */
-export default function ReportListing({ placeId }) {
+export default function ReportListing({ placeId, service = false }) {
   const { t } = useLang()
   const { user } = useUser()
   const [reason, setReason] = useState('wrong_info')
@@ -18,7 +18,7 @@ export default function ReportListing({ placeId }) {
     setSending(true)
     setError('')
     try {
-      await api.reportPlace(placeId, { reason, text })
+      await (service ? api.reportListing : api.reportPlace)(placeId, { reason, text })
       setSent(true)
     } catch (e) {
       setError(e.message)

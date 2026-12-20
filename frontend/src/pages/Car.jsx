@@ -1,3 +1,4 @@
+import ReportListing from '../components/ReportListing.jsx'
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -106,6 +107,7 @@ function CarDetails({ car }) {
             {!quote && !error && !waiting && <p className="muted">{t.loading}</p>}
             <a className="button" href={bookHref} aria-disabled={!quote}>{t.svc.reserve}</a>
             <p className="muted">{t.feeNote}</p>
+            <ReportListing placeId={car.id} service />
           </aside>
         </div>
       </div>

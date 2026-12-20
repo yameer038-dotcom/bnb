@@ -1,3 +1,4 @@
+import ReportListing from '../components/ReportListing.jsx'
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -105,6 +106,7 @@ function GuideDetails({ guide, meta }) {
             {quote && <QuoteLines quote={quote} laterLabel={t.more.payOnTour} later={quote.pay_on_tour} />}
             <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(priced)}
               send={(pay) => servicesApi.bookTour({ ...body, ...pay })} />
+            <ReportListing placeId={guide.id} service />
           </aside>
         </div>
       </div>

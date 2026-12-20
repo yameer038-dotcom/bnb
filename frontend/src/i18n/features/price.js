@@ -1,7 +1,5 @@
 // Prices in Syrian pounds next to dollars.
-export default {
-  en: { syp: 'SYP', errors: {} },
-  ar: { syp: 'ل.س', errors: {} },
-  fr: { syp: 'SYP', errors: {} },
-  de: { syp: 'SYP', errors: {} },
-}
+export const en = { syp: 'SYP', errors: {} }
+export const ar = { syp: 'ل.س', errors: {} }
+export const fr = { syp: 'SYP', errors: {} }
+export const de = { syp: 'SYP', errors: {} }

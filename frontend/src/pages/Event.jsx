@@ -1,3 +1,4 @@
+import ReportListing from '../components/ReportListing.jsx'
 import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { money, useLang } from '../i18n/index.js'
@@ -102,6 +103,7 @@ function EventDetails({ event }) {
             {open.length === 0 && <p className="note">{t.ev.soldOut}</p>}
             <PayAndSend quote={quote} quoteError={error} requestKey={JSON.stringify(body)}
               send={(pay) => servicesApi.bookTickets({ ...body, ...pay })} />
+            <ReportListing placeId={event.id} service />
           </aside>
         </div>
       </div>

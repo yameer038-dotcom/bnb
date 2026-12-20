@@ -15,7 +15,6 @@ import logging
 import re
 import secrets
 import threading
-import time
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -359,21 +358,30 @@ def _collect_alerts(session: Session, _context) -> None:
         log.exception("could not prepare a booking alert")
 
 
-RETRY_WAITS = (2, 10, 60)  # seconds before the 2nd, 3rd and 4th try (a real provider only)
-
-
-def _deliver(alerts: list, waits: tuple = ()) -> None:
+def _deliver(alerts: list) -> None:
+    """The log backend: written at once. A failed alert is logged, never raised (the booking is already saved)."""
     for alert in alerts:
         if not alert:
             continue
-        for attempt in range(len(waits) + 1):
-            try:
-                notify.send(*alert)
-                break
-            except Exception:  # the booking is already saved: a failed alert is logged, never raised
-                log.exception("could not send a booking alert (try %s)", attempt + 1)
-                if attempt < len(waits):
-                    time.sleep(waits[attempt])
+        try:
+            notify.send(*alert)
+        except Exception:
+            log.exception("could not send a booking alert")
+
+
+def _queue(alerts: list) -> None:
+    """A real provider: save the alerts first (a restart or an outage then loses nothing), then try to send."""
+    from ..db import SessionLocal
+
+    try:
+        with SessionLocal() as db:
+            for alert in alerts:
+                if alert:
+                    notify.enqueue(db, *alert)
+            db.commit()
+            notify.deliver_due(db)
+    except Exception:
+        log.exception("could not queue booking alerts")
 
 
 @event.listens_for(Session, "after_commit")
@@ -384,7 +392,7 @@ def _send_alerts(session: Session) -> None:
     if notify.backend() == "log":
         _deliver(alerts)  # only writes to the log, instantly
     else:  # a real provider can be slow: the guest must not wait for it
-        threading.Thread(target=_deliver, args=(alerts, RETRY_WAITS), daemon=True).start()
+        threading.Thread(target=_queue, args=(alerts,), daemon=True).start()
 
 
 @event.listens_for(Session, "after_rollback")

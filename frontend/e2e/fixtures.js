@@ -19,7 +19,7 @@ export const test = base.extend({
   extraHTTPHeaders: async ({ forwardedFor }, use) => use({ 'X-Forwarded-For': forwardedFor }),
   page: async ({ page, allowServerErrors }, use, testInfo) => {
     const problems = []
-    page.on('pageerror', (error) => problems.push(`JavaScript error: ${error.message}`))
+    page.on('pageerror', (error) => problems.push(`JavaScript error: ${error.message}\n${(error.stack ?? '').split('\n').slice(1, 7).join('\n')}`))
     page.on('response', (response) => {
       if (response.status() < 500) return
       if (allowServerErrors.some((pattern) => pattern.test(response.url()))) return

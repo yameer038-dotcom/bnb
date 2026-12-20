@@ -10,7 +10,11 @@
     "test": "node --test",
     "build:demo": "vite build --mode demo --base=/bnb/ --outDir dist-demo",
     "lint": "eslint src",
-    "e2e": "vite build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "prebuild": "node scripts/make-i18n-bundles.mjs",
+    "prebuild:demo": "node scripts/make-i18n-bundles.mjs",
+    "predev": "node scripts/make-i18n-bundles.mjs",
+    "pretest": "node scripts/make-i18n-bundles.mjs"
   },
   "dependencies": {
     "@fontsource/readex-pro": "^5.3.1",

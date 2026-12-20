@@ -89,6 +89,25 @@ def purge_old_data(db: Session) -> dict:
     return gone
 
 
+async def run_outbox_forever(every_seconds: int = 30) -> None:
+    """Sends queued alerts that are due (see features/notify.py), and forgets old ones."""
+    from .db import SessionLocal
+    from .features import notify
+
+    def once() -> None:
+        with SessionLocal() as db:
+            if notify.backend() == "live":
+                notify.deliver_due(db)
+            notify.purge_queue(db)
+
+    while True:
+        try:
+            await asyncio.to_thread(once)
+        except Exception:
+            log.exception("sending queued alerts failed")
+        await asyncio.sleep(every_seconds)
+
+
 async def run_forever(every_seconds: int = 1800) -> None:
     """Background loop started with the server (see main.lifespan): closes old requests, deletes old chats, ID photos and expired sessions and codes."""
     from .db import SessionLocal

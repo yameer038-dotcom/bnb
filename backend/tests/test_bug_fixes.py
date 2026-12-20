@@ -647,7 +647,7 @@ def test_a_failing_alert_never_undoes_or_breaks_a_booking(client, monkeypatch): 
     saved = book(client, place_id, start_in_days=5)  # the log path
     assert saved.status_code == 201
 
-    monkeypatch.setenv("NOTIFY_BACKEND", "whatsapp")  # a real provider: sent in the background
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")  # a real provider: sent in the background
     began = time.monotonic()
     slow = book(client, place_id, start_in_days=30)
     assert slow.status_code == 201 and time.monotonic() - began < 5
@@ -668,7 +668,7 @@ def test_a_slow_provider_does_not_make_the_guest_wait(client, monkeypatch):  # O
     account(client, "host@example.com")
     place_id = live_place(client)
     account(client, "guest@example.com", role="guest")
-    monkeypatch.setenv("NOTIFY_BACKEND", "whatsapp")
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
     monkeypatch.setattr(notify, "send", lambda *args: time.sleep(3))
     began = time.monotonic()
     assert book(client, place_id).status_code == 201
@@ -820,20 +820,56 @@ def test_a_code_that_cannot_be_sent_says_so_and_a_reset_never_leaks_it(client, m
     assert known.status_code == unknown.status_code == 200 and known.json() == unknown.json()
 
 
-def test_a_failed_alert_is_tried_again(monkeypatch):  # OPS-03
-    from app.features import notify, trust
+def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):  # OPS-03
+    from datetime import datetime, timedelta, timezone
 
-    tries = []
+    from app.db import SessionLocal
+    from app.features import notify
+    from app.features.notify import QueuedMessage
+
+    calls = []
 
     def flaky(channel, to, text):
-        tries.append(text)
-        if len(tries) < 3:
+        calls.append(text)
+        if len(calls) < 3:
             raise RuntimeError("provider hiccup")
         return True
 
     monkeypatch.setattr(notify, "send", flaky)
-    trust._deliver([("whatsapp", "+963933123456", "request")], waits=(0, 0))
-    assert len(tries) == 3
+    with SessionLocal() as db:
+        notify.enqueue(db, "whatsapp", "+963933123456", "request DEMO-1")
+        db.commit()
+        now = datetime.now(timezone.utc)
+        assert notify.deliver_due(db, now) == 0  # 1st try fails
+        row = db.query(QueuedMessage).one()
+        assert (row.attempts, row.last_error) == (1, "RuntimeError") and row.sent_at is None
+        assert notify.deliver_due(db, now + timedelta(seconds=5)) == 0  # not due yet: not tried
+        assert len(calls) == 1
+        assert notify.deliver_due(db, now + timedelta(seconds=40)) == 0  # 2nd try fails
+        assert notify.deliver_due(db, now + timedelta(minutes=10)) == 1  # 3rd try works
+        row = db.query(QueuedMessage).one()
+        assert row.sent_at is not None and row.text == ""  # the text is not kept once sent
+        assert notify.purge_queue(db, now + timedelta(days=1)) == 0
+        assert notify.purge_queue(db, now + timedelta(days=3)) == 1 and db.query(QueuedMessage).count() == 0
+
+
+def test_a_message_that_never_gets_through_is_given_up_after_six_tries(client, monkeypatch):  # OPS-03
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.features import notify
+    from app.features.notify import MAX_ATTEMPTS, QueuedMessage
+
+    monkeypatch.setattr(notify, "send", lambda *args: (_ for _ in ()).throw(RuntimeError("down")))
+    with SessionLocal() as db:
+        notify.enqueue(db, "sms", "+963933123456", "x")
+        db.commit()
+        now = datetime.now(timezone.utc)
+        for n in range(MAX_ATTEMPTS + 3):
+            notify.deliver_due(db, now + timedelta(days=n))
+        assert db.query(QueuedMessage).one().attempts == MAX_ATTEMPTS  # it stopped trying
+        assert notify.purge_queue(db, now + timedelta(days=10)) == 1
+
 
 
 def test_every_booking_route_asks_for_an_account(client):  # PROD-04
@@ -985,3 +1021,50 @@ def test_without_the_ai_a_car_question_gets_cars_and_a_guide_question_gets_guide
     houses = client.post("/api/assistant", json={"message": "a house in Damascus for 2 people", "lang": "en"}).json()
     assert houses["service"] == "stays" and houses["places"]  # stays still get places
     assert assistant.wanted_service("I will pay by card") is None  # "card" is not "car"
+
+
+def test_a_booking_alert_in_live_mode_is_queued_and_survives_a_provider_outage(client, monkeypatch):  # OPS-03
+    import time
+
+    from app.db import SessionLocal
+    from app.features import notify
+    from app.features.notify import QueuedMessage
+    from tests.helpers import book, live_place
+
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    monkeypatch.setattr(notify, "send", lambda *args: (_ for _ in ()).throw(RuntimeError("provider down")))
+    assert book(client, place_id).status_code == 201
+    for _ in range(40):  # the queueing runs in the background
+        with SessionLocal() as db:
+            rows = db.query(QueuedMessage).all()
+        if rows and rows[0].attempts:
+            break
+        time.sleep(0.1)
+    assert len(rows) == 1 and rows[0].sent_at is None and rows[0].attempts == 1  # kept, to be tried again
+    assert rows[0].to == "+963900000001"
+
+
+def test_a_guest_can_report_a_car_and_the_admin_can_close_it_and_hide_it(client):  # PROD-05
+    from tests.helpers import admin, sign_in
+    from tests.test_services import live_car
+
+    account(client, "host@example.com")
+    car_id = live_car(client)
+    account(client, "guest@example.com", role="guest")
+    sent = client.post(f"/api/listings/{car_id}/report", json={"reason": "fake", "text": "photos are not of this car"})
+    assert sent.status_code == 201
+    assert client.post("/api/listings/nope/report", json={"reason": "fake"}).status_code == 404
+    client.cookies.clear()
+    assert client.post(f"/api/listings/{car_id}/report", json={"reason": "fake"}).status_code == 401
+
+    admin(client)
+    [report] = client.get("/api/admin/reports").json()
+    assert (report["kind"], report["place_id"], report["reason"]) == ("car_rental", car_id, "fake")
+    closed = client.post(f"/api/admin/reports/{report['id']}/close", json={"suspend": True}).json()
+    assert closed["status"] == "closed" and closed["place_status"] == "suspended"
+    assert client.get(f"/api/cars/{car_id}").status_code == 404  # hidden from guests
+    assert client.get("/api/admin/reports?status=closed").json()[0]["kind"] == "car_rental"
+    assert client.get("/api/admin/overview").json()["open_reports"] == 0

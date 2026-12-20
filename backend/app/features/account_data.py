@@ -162,6 +162,7 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
             listing.status = "draft"
         else:
             photo_names += listing.photos or []
+            db.execute(delete(Report).where(Report.place_id == listing.id))
             db.delete(listing)
 
     # bookings stay, without the names of the person and of the relatives they booked for

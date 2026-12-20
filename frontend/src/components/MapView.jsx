@@ -90,15 +90,19 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
     map.current.on('zoomend', draw)
     map.current.on('moveend', () => latest.current.onBounds?.(map.current.getBounds()))
     return () => {
+      map.current.off() // no more events, and no animation left running on a removed map
+      map.current.stop()
       map.current.remove()
       map.current = null
     }
   }, [])
 
   useEffect(() => {
+    if (!map.current) return
     const points = places.filter((p) => p.lat != null).map((p) => [p.lat, p.lng])
-    if (points.length) map.current.fitBounds(points, { padding: [40, 40], maxZoom: 13 })
-    else map.current.setView(SYRIA, 6)
+    // No animation: a zoom animation still running when the visitor leaves the page fails after the map is gone.
+    if (points.length) map.current.fitBounds(points, { padding: [40, 40], maxZoom: 13, animate: false })
+    else map.current.setView(SYRIA, 6, { animate: false })
     draw()
   }, [places])
 
@@ -127,6 +131,8 @@ export function AreaMap({ lat, lng, label }) {
     const colour = getComputedStyle(element.current).getPropertyValue('--main').trim() || '#2f5d46'
     L.circle([lat, lng], { radius: 700, color: colour, fillColor: colour, fillOpacity: 0.2, weight: 2 }).addTo(map.current)
     return () => {
+      map.current.off()
+      map.current.stop()
       map.current.remove()
       map.current = null
     }

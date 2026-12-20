@@ -250,7 +250,7 @@ function Reports() {
       {reports?.map((r) => (
         <article key={r.id} className="listing">
           <div className="between">
-            <strong><a href={`#/place/${r.place_id}`}>{tr(r.place_name) || t.untitled}</a></strong>
+            <strong>{r.kind === 'home' ? <a href={`#/place/${r.place_id}`}>{tr(r.place_name) || t.untitled}</a> : <>{t.svc.tags[r.kind] ?? r.kind}: {tr(r.place_name) || t.untitled}</>}</strong>
             <span className={`status ${r.place_status}`}>{t.placeStatusNames[r.place_status] ?? r.place_status}</span>
           </div>
           <span><strong>{t.reportReasons[r.reason] ?? r.reason}</strong>{r.text && <> · <bdi>{r.text}</bdi></>}</span>

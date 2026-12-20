@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .clock import syria_today
 from .availability import is_taken
-from .expiry import run_forever
+from .expiry import run_forever, run_outbox_forever
 from .legal import TERMS_VERSION
 from .ratelimit import current_ip, require
 from .booking_rules import pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
@@ -41,8 +41,10 @@ from .features.day_use import offers_day_use
 async def lifespan(app: FastAPI):
     init_db()
     closer = asyncio.create_task(run_forever())  # closes requests nobody answered (app/expiry.py)
+    sender = asyncio.create_task(run_outbox_forever())  # sends alerts that failed the first time
     yield
     closer.cancel()
+    sender.cancel()
 
 
 def api_docs_urls() -> dict:
