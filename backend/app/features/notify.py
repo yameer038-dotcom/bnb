@@ -206,7 +206,7 @@ def _deliver_due(db: Session, now: datetime) -> int:
     # Only what is due is loaded, oldest first: fifty alerts that wait for a retry must not hide a newer one (BE4-05).
     due = db.scalars(select(QueuedMessage).where(QueuedMessage.sent_at.is_(None), QueuedMessage.attempts < MAX_ATTEMPTS,
                                                  QueuedMessage.next_try_at <= now.replace(tzinfo=None) if now.tzinfo else QueuedMessage.next_try_at <= now)
-                     .order_by(QueuedMessage.next_try_at, QueuedMessage.id).limit(50)).all()
+                     .order_by(QueuedMessage.attempts, QueuedMessage.next_try_at, QueuedMessage.id).limit(50)).all()  # first tries before retries: a new alert is never stuck behind failing ones
     for row in due:
         if _aware(row.next_try_at) > now:
             continue

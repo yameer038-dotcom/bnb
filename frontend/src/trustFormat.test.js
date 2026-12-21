@@ -28,3 +28,8 @@ test('the card shows free cancellation only while it is possible', () => {
   assert.equal(freeCancellation('firm', null, '2027-01-01'), false)
   assert.equal(freeCancellation('flexible', null, '2027-01-01'), true)
 })
+
+test('a call time is shown in Damascus time, whatever the browser\'s time zone is (FE3-04)', async () => {
+  const { dateText } = await import('./trustFormat.js')
+  assert.equal(dateText('2027-01-12T07:00:00Z', 'en', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Damascus' }), '10:00 AM')
+})

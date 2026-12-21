@@ -383,3 +383,33 @@ def test_the_alert_for_a_day_visit_names_one_day(client, caplog):  # BE4-24
     answer = client.post("/api/bookings", json={"place_id": place_id, "kind": "day", "check_in": _day(9), "guests": 2, "pay_method": "card"})
     assert answer.status_code == 201
     assert "day-visit request" in caplog.text
+
+
+def test_a_failing_channel_does_not_block_another_and_a_message_is_sent_once(client, monkeypatch):  # BE4-04, BE4-05
+    from app.features import notify
+    from app.features.notify import QueuedMessage
+
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    monkeypatch.setenv("SMTP_HOST", "smtp.invalid")
+    monkeypatch.setenv("SMTP_FROM", "hello@syriabnb.invalid")
+    monkeypatch.setenv("WHATSAPP_TOKEN", "t")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "1")
+    emails = []
+
+    def whatsapp_down(to, text):
+        raise RuntimeError("WhatsApp is down")
+
+    monkeypatch.setitem(notify._LIVE, "whatsapp", whatsapp_down)
+    monkeypatch.setitem(notify._LIVE, "email", lambda to, text: emails.append(to))
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        for n in range(50):
+            notify.enqueue(db, "whatsapp", f"+96393300{n:04d}", f"request {n}")
+        db.commit()
+        notify.deliver_due(db, now + timedelta(seconds=1))
+        notify.enqueue(db, "email", "guest@example.com", "Your request was accepted")
+        db.commit()
+        for minutes in (1, 2, 3):  # the failing WhatsApp rows retry later; the email must not wait for them
+            notify.deliver_due(db, now + timedelta(minutes=minutes))
+        assert emails == ["guest@example.com"]  # sent, and only once
+        assert db.query(QueuedMessage).filter(QueuedMessage.channel == "email", QueuedMessage.sent_at.is_not(None)).count() == 1
