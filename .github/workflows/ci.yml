@@ -32,7 +32,15 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Run tests
-        run: pytest
+        run: |
+          set +e
+          pytest -q --tb=short -p no:cacheprovider 2>&1 | tee "$RUNNER_TEMP/pytest.log"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # also as an annotation: it shows on the run's summary page and can be read without opening the log
+            echo "::error title=pytest failed::$(grep -E '^(FAILED|ERROR)|Error|assert ' "$RUNNER_TEMP/pytest.log" | head -25 | tr '\n' '|' | cut -c1-2500)"
+          fi
+          exit $code
 
   docker:
     name: Docker image starts
@@ -47,9 +55,9 @@ jobs:
       - name: Start it with an empty volume and ask for the home page data
         run: |
           docker volume create bnb-ci-data
-          docker run -d --name bnb-ci -p 8000:8000 -e APP_ENV=production -e SECURE_COOKIES=1 -v bnb-ci-data:/data bnb-ci
+          docker run -d --name bnb-ci -p 8000:8000 -e APP_ENV=production -e SECURE_COOKIES=1 -e NOTIFY_BACKEND=live -e SMS_WEBHOOK_URL=http://127.0.0.1:9/never-called -v bnb-ci-data:/data bnb-ci
           for i in $(seq 1 30); do curl -fs http://localhost:8000/api/health && break; sleep 2; done
-          curl -fs http://localhost:8000/api/health
+          curl -fs http://localhost:8000/api/health || { docker logs bnb-ci 2>&1 | tail -30; echo "::error title=container did not start::$(docker logs bnb-ci 2>&1 | tail -8 | tr '\n' '|' | cut -c1-1500)"; exit 1; }
           docker exec bnb-ci sh -c 'test -d /data/uploads -a -w /data/uploads -a -w /data/private'
           docker logs bnb-ci
 
