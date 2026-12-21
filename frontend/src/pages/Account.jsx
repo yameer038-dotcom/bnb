@@ -63,6 +63,7 @@ export default function Account({ mode }) {
     <form className="narrow stack" onSubmit={submit}>
       <BackLink />
       <h1>{signup ? t.signUp : t.signIn}</h1>
+      {hashParams().why === 'save' && <p className="note" role="status">{t.signInToSave}</p>}
       {signup && (
         <p className="side-chosen">
           <span className="muted">{t.hm.creatingAs}</span> <strong>{t.hm[role].title}</strong> <a href="#/signup">{t.hm.change}</a>

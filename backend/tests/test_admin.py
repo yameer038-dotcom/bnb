@@ -85,3 +85,22 @@ def test_bookings_list_and_filters(client):
     assert card["reference"] == card_ref
     assert client.get("/api/admin/bookings", params={"status": "accepted"}).json() == []
     assert len(client.get("/api/admin/bookings", params={"q": card_ref}).json()) == 1
+
+
+def test_overview_counts_the_id_checks_waiting_for_an_admin(client):
+    """An applicant once waited two days because nothing on the overview showed that a check was waiting."""
+    from datetime import datetime, timezone
+
+    from app.db import SessionLocal
+    from app.features.verification import Verification
+    from app.models import User
+    from tests.helpers import account, admin
+
+    account(client, "waiting@example.com")  # a host with a tick already: turn it into a check that waits
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == "waiting@example.com").one()
+        row = db.get(Verification, user.id)
+        row.status, row.sent_at, row.verified_at = "waiting", datetime.now(timezone.utc), None
+        db.commit()
+    admin(client)
+    assert client.get("/api/admin/overview").json()["verifications_waiting"] == 1

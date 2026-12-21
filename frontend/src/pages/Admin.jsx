@@ -9,6 +9,32 @@ import BackLink from '../components/BackLink.jsx'
 const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
 
+/**
+ * A button that says what will happen and asks once more (the admin's choices change what other people see).
+ * `disabledReason` is shown instead of a silent grey button.
+ */
+function ConfirmButton({ label, what, className, disabled, disabledReason, onConfirm }) {
+  const { t } = useLang()
+  const [asking, setAsking] = useState(false)
+  if (!asking) {
+    return (
+      <span className="confirm-wrap">
+        <button type="button" className={className} disabled={disabled} onClick={() => setAsking(true)}>{label}</button>
+        {disabled && disabledReason && <span className="muted">{disabledReason}</span>}
+      </span>
+    )
+  }
+  return (
+    <div className="stack-tight cancel-ask" role="group" aria-label={label} onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}>
+      <p className="note">{what}</p>
+      <div className="two">
+        <button type="button" className="outline" autoFocus onClick={() => setAsking(false)}>{t.adminBack}</button>
+        <button type="button" className="button" onClick={() => { setAsking(false); onConfirm() }}>{t.adminSure}: {label}</button>
+      </div>
+    </div>
+  )
+}
+
 function ErrorNote({ error }) {
   const { t } = useLang()
   return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : null
@@ -55,6 +81,10 @@ function Overview({ go }) {
       <button type="button" className="admin-stat" onClick={() => go('bookings')}>
         <strong className="big">{data.payments_to_check}</strong>
         <span>{t.adminPaymentsToCheck}</span>
+      </button>
+      <button type="button" className="admin-stat" onClick={() => go('verify')}>
+        <strong className="big">{data.verifications_waiting ?? 0}</strong>
+        <span>{t.adminWaitingChecks}</span>
       </button>
       <button type="button" className="admin-stat" onClick={() => go('reports')}>
         <strong className="big">{data.open_reports}</strong>
@@ -120,9 +150,9 @@ function Places() {
             </div>
             <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
           </div>
-          <button type="button" className={p.status === 'suspended' ? 'outline' : 'outline danger-outline'} disabled={busy === p.id} onClick={() => toggle(p)}>
-            {p.status === 'suspended' ? t.adminRestore : t.adminSuspend}
-          </button>
+          {p.status === 'suspended'
+            ? <button type="button" className="outline" disabled={busy === p.id} onClick={() => toggle(p)}>{t.adminRestore}</button>
+            : <ConfirmButton label={t.adminSuspend} what={t.adminWhatSuspend} className="outline danger-outline" disabled={busy === p.id} onConfirm={() => toggle(p)} />}
         </article>
       ))}
       <ErrorNote error={listingsError} />
@@ -136,9 +166,9 @@ function Places() {
             </div>
             <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
           </div>
-          <button type="button" className={p.status === 'suspended' ? 'outline' : 'outline danger-outline'} disabled={busy === p.id} onClick={() => toggleListing(p)}>
-            {p.status === 'suspended' ? t.adminRestore : t.adminSuspend}
-          </button>
+          {p.status === 'suspended'
+            ? <button type="button" className="outline" disabled={busy === p.id} onClick={() => toggleListing(p)}>{t.adminRestore}</button>
+            : <ConfirmButton label={t.adminSuspend} what={t.adminWhatSuspend} className="outline danger-outline" disabled={busy === p.id} onConfirm={() => toggleListing(p)} />}
         </article>
       ))}
     </div>
@@ -213,8 +243,8 @@ function Bookings() {
             )}
             {wallet && b.status === 'pending' && (
               <div className="two">
-                <button type="button" className="outline" disabled={busy === b.reference || b.payment_status === 'rejected'} onClick={() => decide(b.reference, 'rejected', b.service)}>{t.adminReject}</button>
-                <button type="button" className="button" disabled={busy === b.reference || b.payment_status === 'confirmed'} onClick={() => decide(b.reference, 'confirmed', b.service)}>{t.adminConfirm}</button>
+                <ConfirmButton label={t.adminReject} what={t.adminWhatReject} className="outline" disabled={busy === b.reference || b.payment_status === 'rejected'} disabledReason={t.adminAlreadyDecided} onConfirm={() => decide(b.reference, 'rejected', b.service)} />
+                <ConfirmButton label={t.adminConfirm} what={t.adminWhatConfirm} className="button" disabled={busy === b.reference || b.payment_status === 'confirmed'} disabledReason={t.adminAlreadyDecided} onConfirm={() => decide(b.reference, 'confirmed', b.service)} />
               </div>
             )}
           </article>
@@ -271,18 +301,30 @@ function Rate() {
   const [values, setValues] = useState(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
+  const [current, setCurrent] = useState({})  // the rates now in force, to catch a typo (1300 instead of 13000)
+  const [doubt, setDoubt] = useState('')      // the currency whose new number looks far from the current one
 
   useEffect(() => {
-    loadRates().then((r) => setValues(Object.fromEntries(CURRENCIES.map((c) => [c, r?.[c] ? String(r[c]) : '']))))
+    loadRates().then((r) => {
+      setCurrent(r ?? {})
+      setValues(Object.fromEntries(CURRENCIES.map((c) => [c, r?.[c] ? String(r[c]) : ''])))
+    })
   }, [])
 
-  async function save(code) {
+  async function save(code, sure = false) {
     setError('')
     setSaved('')
+    const was = Number(current[code]), now = Number(values[code])
+    if (!sure && was > 0 && now > 0 && Math.abs(now - was) / was > 0.5) {
+      setDoubt(code)
+      return
+    }
+    setDoubt('')
     try {
       const rates = await api.setCurrencyRate(code, values[code] === '' ? null : Number(values[code]))
       resetRates()
       setValues(Object.fromEntries(CURRENCIES.map((c) => [c, rates[c] ? String(rates[c]) : ''])))
+      setCurrent(rates)
       setSaved(code)
     } catch (e) {
       setError(e.message)
@@ -302,6 +344,12 @@ function Rate() {
           </label>
           <button className="button">{t.adminRateSave}</button>
           {saved === code && <span className="note" role="status">{t.adminRateSaved}</span>}
+          {doubt === code && (
+            <p className="note error" role="alert">
+              {t.adminRateJump.replace('{pct}', Math.round((Math.abs(Number(values[code]) - Number(current[code])) / Number(current[code])) * 100)).replace('{old}', current[code])}
+              {' '}<button type="button" className="link" onClick={() => save(code, true)}>{t.adminRateAnyway}</button>
+            </p>
+          )}
         </form>
       ))}
       <ErrorNote error={error} />

@@ -16,6 +16,7 @@ from ..models import BookingRecord, Place, User
 from ..requests import payment_status
 from .messages import UtcDatetime
 from .services.models import ServiceBooking, ServiceListing
+from .verification import Verification
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
 
@@ -44,6 +45,7 @@ def overview(db: Session = Depends(get_db)):
         "bookings": _counts(db, BookingRecord.status),
         "payments_to_check": awaiting,
         "open_reports": db.scalar(select(func.count()).where(Report.status == "open")),
+        "verifications_waiting": db.scalar(select(func.count()).select_from(Verification).where(Verification.status == "waiting")),
     }
 
 

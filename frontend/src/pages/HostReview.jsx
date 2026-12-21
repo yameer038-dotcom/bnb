@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
 import Cover from '../components/Cover.jsx'
+import { trustApi } from '../trustApi.js'
 
 export default function HostReview({ placeId }) {
   const { t, tr } = useLang()
@@ -9,8 +10,11 @@ export default function HostReview({ placeId }) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
+  const [trust, setTrust] = useState(null) // phone and tick: publishing needs both, so the list shows them too
+
   useEffect(() => {
     api.hostPlace(placeId).then(setPlace).catch((e) => setError(e.message))
+    trustApi.mine().then(setTrust).catch(() => setTrust(null))
   }, [placeId])
 
   if (!place) return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : <p>{t.loading}</p>
@@ -19,6 +23,10 @@ export default function HostReview({ placeId }) {
     [t.checkName, Object.values(place.name).some(Boolean)],
     [t.checkPlace, Boolean(place.type && place.city)],
     [t.checkPrice, Boolean(place.price)],
+    ...(trust ? [
+      [t.checkPhone, trust.steps.phone, '#/account', t.fixPhone],
+      [t.checkTick, trust.status === 'verified', '#/hosting/verify', t.fixTick],
+    ] : []),
   ]
   const missing = Object.entries(LANGUAGES).filter(([code]) => !place.name[code]).map(([, { label }]) => label)
 
@@ -49,7 +57,9 @@ export default function HostReview({ placeId }) {
       </div>
       <h2>{t.beforePublish}</h2>
       <ul className="checklist">
-        {checks.map(([label, ok]) => <li key={label} className={ok ? 'ok' : 'todo'}>{label}</li>)}
+        {checks.map(([label, ok, href, fix]) => (
+          <li key={label} className={ok ? 'ok' : 'todo'}>{label}{!ok && href && <> · <a href={href}>{fix}</a></>}</li>
+        ))}
         <li className={place.photos.length ? 'ok' : 'todo'}>{t.checkPhotos}</li>
         {missing.length > 0 && <li className="todo">{t.missingText} {missing.join(', ')}</li>}
       </ul>

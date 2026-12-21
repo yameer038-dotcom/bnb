@@ -12,6 +12,8 @@ import { fill } from '../talkApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { VerifyCard } from './Verification.jsx'
 import BackLink from '../components/BackLink.jsx'
+import { firstName } from '../names.js'
+import { ServiceDetails } from '../components/ServiceRequest.jsx'
 
 // The hosting side's home (#/hosting): requests to answer, what the host offers, and
 // what's coming up. Also the page that turns hosting on for a guest (#/become-host).
@@ -61,7 +63,7 @@ const pad = (n) => String(n).padStart(2, '0')
 export const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 const PAID = ['card', 'confirmed']
 const initials = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
-export const firstName = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] ?? ''
+export { firstName }
 
 export { waDigits }
 
@@ -205,6 +207,7 @@ export default function HostingHome() {
                       <bdi>{tr(r.place_name)}</bdi> · {fmt(r.check_in, { day: 'numeric', month: 'short' })}{r.service ? '' : ` – ${fmt(r.check_out, { day: 'numeric', month: 'short' })} · ${nightsText(t, nights)}`}
                       {r.guests ? ` · ${t.assistant.guestsN.replace('{n}', r.guests)}` : ''} · {money(r.total)}
                     </div>
+                    {r.service && <div className="muted-line"><ServiceDetails item={r} /></div>}  {/* the time, route and flight of a ride: what the driver needs to decide */}
                     {r.for_name && <div className="family-line">{fill(h.forFamily, { name: r.for_name })}</div>}
                     {!paid && <div className="muted-line">{h.waitingPayment}</div>}
                   </div>
@@ -301,7 +304,8 @@ export default function HostingHome() {
             <a href="#/hosting/earnings">{h.seeEarnings}</a>
           </div>
           <div className="dash-card">
-            <h2>{h.yourHomes}</h2>
+            <h2>{places.length ? h.yourHomes : h.yourServices}</h2>
+            {places.length === 0 && <p className="muted">{h.noHomesNote}</p>}
             <ul className="homes-list">
               {places.map((p) => {
                 const [tone, label] = tonight(p)
@@ -315,7 +319,8 @@ export default function HostingHome() {
                 )
               })}
             </ul>
-            <a className="pill" href="#/host/new">{h.addHome}</a>
+            {places.length === 0 && <a className="pill primary" href="#/provider">{h.manageServices}</a>}
+            <a className={places.length === 0 ? 'link' : 'pill'} href="#/host/new">{h.addHome}</a>
           </div>
           <div className="tip-card">
             <span aria-hidden="true"><ServiceIcon name="bolt" size={22} /></span>

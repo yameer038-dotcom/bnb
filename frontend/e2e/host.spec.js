@@ -54,6 +54,7 @@ test('an admin sees the listings tab with cars and can hide one', async ({ page 
   const car = page.locator('article', { has: page.locator('.service-tag.car_rental') }).first()
   await expect(car).toBeVisible()
   await car.getByRole('button', { name: /Hide|Suspend/ }).click()
+  await car.getByRole('button', { name: /Yes, do it/ }).click()
   await expect(car.getByRole('button', { name: /Restore|Show/ })).toBeVisible()
   await car.getByRole('button', { name: /Restore|Show/ }).click()
 })

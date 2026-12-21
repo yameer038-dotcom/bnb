@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, loadStrings, pickLang } from './i18n/index.js'
@@ -181,6 +181,14 @@ function Shell({ lang, wanted, setLang }) {
     return () => { stale = true }
   }, [page, id])
 
+  // Keyboard and screen-reader users: after moving to another page, focus goes to the page (not the top of the header).
+  const mainRef = useRef(null)
+  const firstPage = useRef(true)
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return }
+    mainRef.current?.focus({ preventScroll: true })
+  }, [page, id])
+
   const onPlacePage = page === 'place' || page === 'book'
   const current = onPlacePage && place?.id === id ? place : null
   const theme = current ? themeFor(current.type) : themeFor(search.filters.type, search.city)
@@ -252,6 +260,7 @@ function Shell({ lang, wanted, setLang }) {
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
       <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme}>
+        <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>{t.skipToContent}</button>
         {hosting ? (
           <HostingBar tab={hostingTab(page, id)}>
             <select className="lang" aria-label={t.language} value={wanted} onChange={(e) => setLang(e.target.value)}>
@@ -286,7 +295,7 @@ function Shell({ lang, wanted, setLang }) {
         {/* On the map page the search bar takes the header's place, so a signed-in guest gets their tabs in a thin row (wide screens; phones have the bottom bar). */}
         {!hosting && user && page === 'browse' && <div className="guest-nav-row"><GuestNav tab={guestTab(page)} /></div>}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
-        <main><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
+        <main id="main" tabIndex={-1} ref={mainRef}><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a> · <a href="#/privacy">{t.legal.footerPrivacy}</a> · <a href="#/terms">{t.legal.footerTerms}</a></p>

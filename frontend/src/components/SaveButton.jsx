@@ -32,7 +32,8 @@ export default function SaveButton({ placeId, name, className = '' }) {
     event.stopPropagation()
     if (user === undefined || busy) return
     if (!user) {
-      window.location.hash = '#/signin'
+      // Say why, and come back to this page afterwards.
+      window.location.hash = `#/signin?why=save&next=${encodeURIComponent(window.location.hash || '#/')}`
       return
     }
     setBusy(true)

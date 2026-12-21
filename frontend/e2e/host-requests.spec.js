@@ -68,6 +68,7 @@ test('a wallet request cannot be accepted until an admin confirms the payment', 
   const row = adminPage.locator('article', { hasText: reference })
   await expect(row.getByText('Waiting for payment check')).toBeVisible()
   await row.getByRole('button', { name: 'Confirm payment' }).click()
+  await row.getByRole('button', { name: /Yes, do it/ }).click()  // the admin is asked once more
   await expect(row.getByText('Payment confirmed')).toBeVisible()
   await admin.close()
 

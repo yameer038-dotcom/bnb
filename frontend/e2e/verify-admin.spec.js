@@ -127,6 +127,8 @@ test.describe('admin', () => {
     await page.getByRole('searchbox', { name: 'Search by name, city, ID or host email' }).fill('p-demo-host')
     const row = page.locator('article', { hasText: 'p-demo-host' }).first()
     await row.getByRole('button', { name: 'Suspend' }).click()
+    await expect(row.getByText(/disappears from search/)).toBeVisible()  // it says what will happen first
+    await row.getByRole('button', { name: /Yes, do it/ }).click()
     await expect(row.getByRole('button', { name: 'Restore' })).toBeVisible()
     expect((await request.get('/api/places/p-demo-host')).status()).toBe(404)
     await row.getByRole('button', { name: 'Restore' }).click()

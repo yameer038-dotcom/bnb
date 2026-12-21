@@ -2,7 +2,14 @@ import { DEMO, demoRequest } from './demo.js'
 
 async function request(path, options) {
   if (DEMO) return demoRequest(path, options)
-  const res = await fetch(`/api${path}`, options)
+  let res
+  try {
+    res = await fetch(`/api${path}`, options)
+  } catch (e) {
+    if (e.name === 'AbortError') throw e
+    // The answer to a request that creates a booking can get lost on a bad line although the server saved it.
+    throw new Error(options?.method === 'POST' && /\/bookings$/.test(path) ? 'lost_answer' : 'server')
+  }
   // An error answer may have no readable body; a good answer that cannot be read is an error, not an empty result.
   const body = res.status === 204 ? {} : await res.json().catch((e) => (res.ok ? Promise.reject(e.name === 'AbortError' ? e : new Error('server')) : {}))
   if (!res.ok) {

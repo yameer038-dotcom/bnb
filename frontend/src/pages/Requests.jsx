@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
@@ -15,7 +15,7 @@ function Dates({ from, to }) {
   return <span>{to ? `${day(from)} – ${day(to)}` : day(from)}</span>
 }
 
-function RequestCard({ item, children }) {
+function RequestCard({ item, host, children }) {
   const { t, tr } = useLang()
   return (
     <article className="listing">
@@ -31,13 +31,13 @@ function RequestCard({ item, children }) {
       <span className="muted">
         {item.service ? null : <>{t.guests}: {item.guests} · </>}{money(item.total)} · <bdi>{item.reference}</bdi>
       </span>
-      <PaymentLine item={item} />
+      <PaymentLine item={item} host={host} />
       {children}
     </article>
   )
 }
 
-function PaymentLine({ item }) {
+function PaymentLine({ item, host }) {
   const { t } = useLang()
   if (item.status === 'cancelled') {
     return (
@@ -47,7 +47,17 @@ function PaymentLine({ item }) {
     )
   }
   const status = item.payment_status ?? 'unpaid'
-  return <span>{t.paymentLabel}: <span className={`pay-status ${status}`}>{t.paymentNames[status]}</span></span>
+  const active = ['pending', 'accepted'].includes(item.status)
+  return (
+    <>
+      <span>{t.paymentLabel}: <span className={`pay-status ${status}`}>{t.paymentNames[status]}</span></span>
+      {/* The guest sees the whole split and the cancellation rule here, where they decide, not only after pressing Cancel. */}
+      {!host && active && item.pay_now != null && (
+        <span className="muted">{t.payNow}: {money(item.pay_now)} · {t.payLater}: {money(Math.max(item.total - item.pay_now, 0))}</span>
+      )}
+      {!host && active && <span className="muted">{item.refundable_now ? t.cancelStatusFree : t.cancelStatusKeeps}</span>}
+    </>
+  )
 }
 
 /** UX-01: the admin did not find the guest's transfer; the guest types the number again. */
@@ -82,15 +92,23 @@ function ResendNumber({ item, onSent }) {
 
 /** A cancel button that asks once more, saying whether the fee comes back. */
 function CancelButton({ item, host, busy, onCancel }) {
-  const { t } = useLang()
+  const { t, tr } = useLang()
   const [asking, setAsking] = useState(false)
-  if (!asking) return <button type="button" className="link danger" onClick={() => setAsking(true)}>{t.cancelBooking}</button>
+  const opener = useRef(null)
+  const keep = useRef(null)
+  useEffect(() => { if (asking) keep.current?.focus() }, [asking])
+  function close() {
+    setAsking(false)
+    setTimeout(() => opener.current?.focus(), 0)  // back to the button that opened it
+  }
+  // Several bookings each have this button: the name says which one (screen readers list buttons by name).
+  if (!asking) return <button ref={opener} type="button" className="link danger" aria-label={`${t.cancelBooking}: ${tr(item.place_name) || item.reference}`} onClick={() => setAsking(true)}>{t.cancelBooking}</button>
   const refundable = host || item.refundable_now  // the server applies the home's rule
   return (
-    <div className="stack-tight cancel-ask">
+    <div className="stack-tight cancel-ask" role="group" aria-label={`${t.cancelBooking}: ${tr(item.place_name) || item.reference}`} onKeyDown={(e) => e.key === 'Escape' && close()}>
       <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>
       <div className="two">
-        <button type="button" className="outline" onClick={() => setAsking(false)}>{t.cancelKeep}</button>
+        <button ref={keep} type="button" className="outline" onClick={close}>{t.cancelKeep}</button>
         <button type="button" className="button" disabled={busy} onClick={onCancel}>{t.cancelConfirm}</button>
       </div>
     </div>
@@ -149,7 +167,7 @@ export default function Requests({ host, embedded }) {
       {!error && items === null && <p>{t.loading}</p>}
       {items?.length === 0 && <p className="note">{host ? t.noRequests : t.noTrips}</p>}
       {items?.map((item) => (
-        <RequestCard key={item.reference} item={item}>
+        <RequestCard key={item.reference} item={item} host={host}>
           {host && <span>{item.guest_name ? <bdi>{item.guest_name}</bdi> : t.guestNoAccount}</span>}
           {!host && item.status === 'pending' && item.payment_status === 'rejected' && (
             <ResendNumber item={item} onSent={(updated) => setItems((list) => list.map((x) => (x.reference === updated.reference ? updated : x)))} />
