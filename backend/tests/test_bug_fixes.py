@@ -843,7 +843,9 @@ def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):
     with SessionLocal() as db:
         notify.enqueue(db, "whatsapp", "+963933123456", "request DEMO-1")
         db.commit()
-        now = datetime.now(timezone.utc)
+        # A couple of seconds ahead: a virtual machine's clock can step back a few microseconds between the insert and here,
+        # and the row would then not be due yet (it failed on GitHub's machines now and then).
+        now = datetime.now(timezone.utc) + timedelta(seconds=2)
         assert notify.deliver_due(db, now) == 0  # 1st try fails
         row = db.query(QueuedMessage).one()
         assert (row.attempts, row.last_error) == (1, "RuntimeError") and row.sent_at is None, (
