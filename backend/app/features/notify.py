@@ -193,12 +193,8 @@ def _aware(value: datetime) -> datetime:
 
 def deliver_due(db: Session, now: datetime | None = None) -> int:
     """Send what is due; a failure is tried again later (30 s, 2 min, 8 min, 32 min, 2 h), then given up. Returns how many were sent."""
-    if not _delivery_lock.acquire(blocking=False):  # another run is sending right now: it would send the same rows (BE4-04)
-        return 0
-    try:
+    with _delivery_lock:  # one run at a time, the next one waits and then sees what the first did: no message goes out twice (BE4-04)
         return _deliver_due(db, now or _now())
-    finally:
-        _delivery_lock.release()
 
 
 def _deliver_due(db: Session, now: datetime) -> int:
