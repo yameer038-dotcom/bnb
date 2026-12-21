@@ -152,3 +152,12 @@ def test_settings_file_does_not_override_the_environment(tmp_path, monkeypatch):
     import os
     assert os.environ["BNB_TEST_A"] == "one" and os.environ["BNB_TEST_B"] == "kept"
     monkeypatch.delenv("BNB_TEST_A")
+
+
+def test_a_freshly_booted_machine_still_asks_the_model(client, monkeypatch):
+    """On Linux time.monotonic() counts from boot: a server started a minute after boot must not think the model just failed."""
+    import time
+
+    calls = fake_model(monkeypatch, ("stays", StayFilters(type="farm")))
+    monkeypatch.setattr(time, "monotonic", lambda: 42.0)
+    assert search(client, "a farm for six people near Hama")["source"] == "ai" and len(calls) == 1

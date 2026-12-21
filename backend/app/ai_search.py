@@ -180,7 +180,7 @@ def rules(text: str) -> StayFilters:
 _client = None
 _lock = threading.Lock()
 _cache: OrderedDict[str, tuple[str, StayFilters]] = OrderedDict()
-_day, _calls, _failed_at = "", 0, 0.0
+_day, _calls, _failed_at = "", 0, float("-inf")  # "never failed" (0.0 would mean "failed at boot": on Linux the clock starts at boot)
 
 
 def _get_client():
@@ -306,4 +306,4 @@ def reset() -> None:
     global _day, _calls, _failed_at
     with _lock:
         _cache.clear()
-        _day, _calls, _failed_at = "", 0, 0.0
+        _day, _calls, _failed_at = "", 0, float("-inf")
