@@ -12,7 +12,7 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from .availability import is_taken
@@ -27,7 +27,10 @@ log = logging.getLogger("expiry")
 def stale_clause(model, first_day, now: datetime, today):
     """SQL: a pending request that has run out (too old, or its first day is past)."""
     waiting_for_admin = and_(model.pay_method.in_(WALLETS), or_(model.payment_status.is_(None), model.payment_status == "unpaid"))
-    too_old = and_(model.created_at < now - timedelta(hours=REQUEST_HOURS), ~waiting_for_admin)
+    # The 48 hours of the host start when the request could first be answered: at creation for a card, and when the
+    # admin checked the transfer for a wallet (a check after 72 hours must not find the request already dead, BE5-02).
+    started = func.coalesce(model.payment_checked_at, model.created_at)
+    too_old = and_(started < now - timedelta(hours=REQUEST_HOURS), ~waiting_for_admin)
     return and_(model.status == "pending", or_(too_old, first_day < today))
 
 

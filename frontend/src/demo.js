@@ -2,6 +2,8 @@
 // written by tools/build_demo_data.py); anything that would change data says it's a demo.
 // Built with VITE_DEMO=1 (npm run build:demo).
 
+import { isoInDays, syriaToday } from './syriaDate.js'
+
 export const DEMO = import.meta.env.VITE_DEMO === '1'
 
 let data
@@ -9,7 +11,11 @@ const load = () => {
   const base = import.meta.env.BASE_URL
   const read = (name, fallback) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json()).catch(() => fallback)
   data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', []), read('events', [])])
-    .then(([meta, places, cars, services, drivers, guides, events]) => ({ meta, places, cars, services, drivers, guides, events }))
+    .then(([meta, places, cars, services, drivers, guides, events]) => {
+      // Without its cities and places the demo cannot work: do not keep this failure, ask again next time (FE4-15).
+      if (!meta || !places) { data = null; throw new Error('server') }
+      return { meta, places, cars, services, drivers, guides, events }
+    })
   return data
 }
 
@@ -68,11 +74,16 @@ function withTotals(places, p) {
 
 // Car rental, priced like the server (app/features/services/cars.py).
 const DAY = 86400000
-const isoToday = () => new Date(new Date().toDateString())
+const isoToday = () => new Date(`${syriaToday()}T00:00:00`)  // Syria's date, like the server
+const MAX_NIGHTS = 90  // the server's limits: stay_too_long, too_far_ahead, and a trip plan of at most 30 nights
+const MAX_AHEAD_DAYS = 730
+const MAX_PLAN_NIGHTS = 30
+const tooFar = (iso) => (iso > isoInDays(MAX_AHEAD_DAYS) ? fail('too_far_ahead') : iso)
 function rentalDays(start, end) {
   const first = new Date(`${start}T00:00:00`)
   const days = Math.round((new Date(`${end}T00:00:00`) - first) / DAY)
   if (first < isoToday()) fail('past_date')
+  tooFar(start)
   if (!(days >= 1)) fail('bad_dates')
   if (days > 60) fail('too_long')
   return days
@@ -145,10 +156,11 @@ const split = (total) => {
   const now = Math.round(total * 10) / 100
   return [now, Math.round((total - now) * 100) / 100]
 }
-const notPast = (iso) => (new Date(`${iso}T00:00:00`) < isoToday() ? fail('past_date') : iso)
+const notPast = (iso) => (new Date(`${iso}T00:00:00`) < isoToday() ? fail('past_date') : tooFar(iso))
 
 function planTrip({ places, cars, drivers, guides }, p) {
   const guests = Math.max(1, Number(p.guests) || 2)
+  if (Math.round((new Date(`${p.end}T00:00:00`) - new Date(`${p.start}T00:00:00`)) / DAY) > MAX_PLAN_NIGHTS) fail('bad_dates')
   const nights = rentalDays(p.start, p.end)
   const stays = withTotals(filter(places, { city: p.city, guests }), { check_in: p.start, check_out: p.end, guests })
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.stay_total - b.stay_total).slice(0, 3)
@@ -191,8 +203,8 @@ function withDates(e, start, end, limit) {
   return { ...e, upcoming: eventDays(e, start, end).slice(0, limit).map((date) => ({ date, seats_left: e.capacity })) }
 }
 function searchEvents(events, p) {
-  const start = p.start && p.start > isoDay(new Date()) ? p.start : isoDay(new Date())
-  const end = p.end || isoDay(new Date(Date.now() + 120 * 86400000))
+  const start = p.start && p.start > syriaToday() ? p.start : syriaToday()
+  const end = p.end || isoInDays(120, start)  // 120 days from the chosen start, like the server
   const found = events
     .filter((e) => (!p.city || e.city === p.city) && (!p.category || e.category === p.category) && (p.family !== 'true' || e.family))
     .map((e) => withDates(e, start, end, 4)).filter((e) => e.upcoming.length)
@@ -264,6 +276,7 @@ export async function demoRequest(path, options = {}) {
     const from = new Date(`${stay.check_in}T00:00:00`)
     const nights = day ? 1 : Math.round((new Date(`${stay.check_out}T00:00:00`) - from) / 86400000)
     if (!(nights >= 1)) fail('bad_dates')
+    if (nights > MAX_NIGHTS) fail('stay_too_long')
     notPast(stay.check_in)
     if (!day && place.min_nights && nights < place.min_nights) fail('min_nights')
     if (stay.guests > place.max_guests) fail('too_many_guests')
@@ -289,7 +302,7 @@ export async function demoRequest(path, options = {}) {
   const oneEvent = route.match(/^\/events\/([^/]+)$/)
   if (oneEvent) {
     const e = events.find((x) => x.id === decodeURIComponent(oneEvent[1])) ?? fail('event_not_found')
-    return withDates(e, isoDay(new Date()), isoDay(new Date(Date.now() + 120 * 86400000)), 60)
+    return withDates(e, syriaToday(), isoInDays(120), 60)
   }
   const driver = route.match(/^\/transport\/([^/]+)$/)
   if (driver) return drivers.find((d) => d.id === decodeURIComponent(driver[1])) ?? fail('driver_not_found')
@@ -297,7 +310,15 @@ export async function demoRequest(path, options = {}) {
   if (guide) return guides.find((g) => g.id === decodeURIComponent(guide[1])) ?? fail('guide_not_found')
   const car = route.match(/^\/cars\/([^/]+)$/)
   if (car && car[1] !== 'my-stays') return cars.find((c) => c.id === decodeURIComponent(car[1])) ?? fail('car_not_found')
-  if (route === '/places') return withTotals(filter(places, params), params)
+  if (route === '/places') {
+    let p = params
+    if (p.q?.trim()) {  // the search text names a city or a type, or nothing matches (like the server, FE4-02)
+      const f = understand(p.q, meta)
+      if (!f.type && !f.city) return []
+      p = { ...p, type: p.type || f.type || '', city: p.city || f.city || '' }
+    }
+    return withTotals(filter(places, p), p)
+  }
   if (route === '/search') {
     const f = understand(params.q ?? '', meta)
     const found = filter(places, { ...params, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), amenities: [params.amenities, ...f.amenities].filter(Boolean).join(',') })

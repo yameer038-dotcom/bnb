@@ -45,12 +45,16 @@ self.addEventListener('activate', (event) => {
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE)
+  const saved = await cache.match('/')
   try {
-    const response = await fetch(request)
-    if (response.ok) cache.put('/', response.clone())
+    // With a saved copy, a very slow line does not keep the person waiting: after 4 seconds the copy opens (FE4-09).
+    const answer = fetch(request)
+    const response = saved ? await Promise.race([answer, new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 4000))]) : await answer
+    // Only the page itself replaces the saved copy, never a manifest or an image someone opened in a tab.
+    if (response.ok && response.headers.get('content-type')?.includes('text/html')) cache.put('/', response.clone())
     return response
   } catch {
-    return (await cache.match('/')) ?? Response.error()
+    return saved ?? Response.error()
   }
 }
 

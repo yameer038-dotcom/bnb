@@ -215,6 +215,7 @@ def cars(
         except ValueError:
             raise HTTPException(400, "bad_dates")
         days = rental_days(first, last)
+        refuse_too_far(first)
         # Fees for the chosen delivery, when it names one place.
         fee_for = delivery if delivery in ("stay", "airport_damascus", "airport_aleppo", "airport_latakia") else "pickup"
         results = []
@@ -438,6 +439,11 @@ def delete_car(car_id: str, db: Session = Depends(get_db), host: User = Depends(
     car = own_car(db, car_id, host)
     if db.scalar(select(func.count()).where(ServiceBooking.listing_id == car.id)):
         raise HTTPException(409, "has_bookings")
+    from sqlalchemy import delete as sql_delete
+
+    from ..reports import Report
+
+    db.execute(sql_delete(Report).where(Report.place_id == car.id))  # its reports go with it (BE5-14)
     db.delete(car)
     db.commit()
     return Response(status_code=204)

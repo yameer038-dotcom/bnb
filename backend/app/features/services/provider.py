@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete as sql_delete, func, select
 from sqlalchemy.orm import Session
 
 from ...auth import require_host
@@ -21,6 +21,21 @@ from .models import ServiceBooking, ServiceListing
 from .registry import validate_attributes
 
 LANGS = ("en", "ar", "fr", "de")
+
+
+def _bookable(service: str, listing: ServiceListing) -> bool:
+    """Could a guest ever book this? A driver needs at least one price; an event needs a date that is still ahead (BE5-15)."""
+    a = listing.attributes or {}
+    if service == "transport":
+        return bool(a.get("airport_prices") or a.get("city_prices") or a.get("in_city_price"))
+    if service == "events":
+        from datetime import timedelta
+
+        from ...clock import syria_today
+        from .events import AHEAD, occurrences
+
+        return bool(occurrences(a, syria_today(), syria_today() + timedelta(days=AHEAD * 3)))
+    return True
 
 
 def add_provider_routes(router: APIRouter, *, service: str, path: str, id_prefix: str, body: type[BaseModel],
@@ -83,7 +98,7 @@ def add_provider_routes(router: APIRouter, *, service: str, path: str, id_prefix
         listing = own(db, listing_id, host)
         if listing.status == "suspended":
             raise HTTPException(403, "suspended")
-        if not listing.city:
+        if not listing.city or not _bookable(service, listing):
             raise HTTPException(400, "incomplete")
         if not host.phone_verified:
             raise HTTPException(400, "phone_not_verified")
@@ -108,6 +123,9 @@ def add_provider_routes(router: APIRouter, *, service: str, path: str, id_prefix
         listing = own(db, listing_id, host)
         if db.scalar(select(func.count()).where(ServiceBooking.listing_id == listing.id)):
             raise HTTPException(409, "has_bookings")
+        from ..reports import Report
+
+        db.execute(sql_delete(Report).where(Report.place_id == listing.id))  # else the dashboard counts reports nobody can open
         db.delete(listing)
         db.commit()
         return Response(status_code=204)

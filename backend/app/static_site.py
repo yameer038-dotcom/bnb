@@ -27,12 +27,19 @@ def mount_frontend(app: FastAPI) -> None:
     if not index.is_file():
         return
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def frontend(path: str):
         if path.split("/", 1)[0] in _RESERVED:
             raise HTTPException(404, "Not Found")
         if path:
-            file = (dist / path).resolve()
-            if file.is_relative_to(dist) and file.is_file():
-                return FileResponse(file)
+            try:
+                file = (dist / path).resolve()
+                if file.is_relative_to(dist) and file.is_file():
+                    return FileResponse(file)
+            except (ValueError, OSError):  # a NUL byte or an impossible name in the address (BE3-10)
+                pass
         return FileResponse(index)
+
+    @app.api_route("/{path:path}", methods=["POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+    def no_such_route(path: str):
+        raise HTTPException(404, "Not Found")  # not 405: there is simply no such route (BE3-18)

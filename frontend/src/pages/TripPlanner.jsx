@@ -48,7 +48,8 @@ export default function TripPlanner({ meta }) {
   const key = JSON.stringify(form)
 
   useEffect(() => {
-    const shown = Object.entries(form).filter(([, v]) => v)
+    // "No airport" and "No guide" are empty on purpose: keep them in the address, or a reload would bring the defaults back.
+    const shown = Object.entries(form).filter(([k, v]) => v || k === 'airport' || k === 'guide')
     window.history.replaceState(null, '', `#/plan${shown.length ? `?${new URLSearchParams(shown)}` : ''}`)
     if (!ready) { setPlan(null); return }
     let stale = false
@@ -103,7 +104,7 @@ export default function TripPlanner({ meta }) {
         </label>
         <label>{m.arrive}
           <input className="field" type="date" min={today()} value={form.start}
-            onChange={(e) => set({ start: e.target.value, end: form.end > e.target.value ? form.end : nextDay(nextDay(nextDay(e.target.value))) })} />
+            onChange={(e) => set({ start: e.target.value, end: !e.target.value || form.end > e.target.value ? form.end : nextDay(nextDay(nextDay(e.target.value))) })} />
         </label>
         <label>{m.leave}
           <input className="field" type="date" min={form.start ? nextDay(form.start) : today()} value={form.end} onChange={(e) => set({ end: e.target.value })} />

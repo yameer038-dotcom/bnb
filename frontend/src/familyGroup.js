@@ -21,7 +21,8 @@ export function groupTrips(items) {
  */
 export function tripItems(stays, services, today) {
   return [
-    ...stays.map((r) => ({ ...r, kind: 'stay', start: r.check_in, end: r.check_out })),
+    // A day visit is stored as check_in..check_in+1 (that blocks the calendar), but for the person it is one day.
+    ...stays.map((r) => ({ ...r, stayKind: r.kind, kind: 'stay', start: r.check_in, end: r.kind === 'day' ? r.check_in : r.check_out })),
     ...services.map((r) => ({ ...r, kind: r.service, start: r.check_in, end: r.service === 'car_rental' ? (r.check_out ?? r.check_in) : r.check_in })),
   ]
     .filter((r) => ['pending', 'accepted'].includes(r.status) && r.end >= today)

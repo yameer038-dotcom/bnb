@@ -108,20 +108,28 @@ def tool_search(db: Session, args: dict, lang: str) -> dict:
     wanted = set(args.get("amenities") or [])
     places = [p for p in places if wanted <= set(p.amenities or [])]
 
-    results, unavailable = [], 0
+    results, unavailable, reasons = [], 0, {}
     for p in places:
         item = _summary(p, lang)
         if args.get("check_in"):
             try:
                 q = _quote(db, {**args, "place_id": p.id})
                 item["total_usd"], item["pay_now_usd"] = q.total, q.pay_now
-            except HTTPException:
+            except HTTPException as error:
                 unavailable += 1
+                reasons[str(error.detail)] = reasons.get(str(error.detail), 0) + 1
                 continue
         results.append(item)
     results.sort(key=lambda r: (-(r["rating"] or 0), r["price_per_night_usd"] or 0))
     results = results[:12]
-    return {"found": len(results), "unavailable_for_dates": unavailable, "places": results}
+    # The dates themselves are wrong (no check-out, a past date, too long, too far): that is not "nothing is free" (BE4-14).
+    wrong_dates = {"bad_dates", "past_date", "too_far_ahead", "stay_too_long"}
+    if not results and reasons and set(reasons) <= wrong_dates:
+        return {"error": next(iter(reasons))}
+    out = {"found": len(results), "unavailable_for_dates": unavailable, "places": results}
+    if reasons:
+        out["reasons"] = reasons
+    return out
 
 
 def tool_details(db: Session, args: dict, lang: str) -> dict:
@@ -205,7 +213,7 @@ def _call(fn, *args):
         return fn(*args)
     except HTTPException as error:
         return {"error": error.detail}
-    except (ValidationError, ValueError, KeyError, TypeError):
+    except (ValidationError, ValueError, KeyError, TypeError, OverflowError):
         return {"error": "bad_request"}
 
 
@@ -689,6 +697,19 @@ def other_service(args: dict) -> dict:
 
 
 def run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict:
+    """Run one tool; never raises. A badly typed argument (Gemini does not enforce the schema) goes back to the model as
+    {"error": "bad_request"} instead of throwing the answer away and starting the site-wide AI cool-down (BE4-13)."""
+    try:
+        return _run_tool(db, name, args, lang, state)
+    except HTTPException as error:
+        return {"error": error.detail}
+    except Exception:
+        log.exception("assistant tool %s failed", name)
+        db.rollback()
+        return {"error": "bad_request"}
+
+
+def _run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dict:
     """Run one tool. state holds the places shown and the booking proposed so far."""
     shown = state["shown"]
     if name == "plan_trip":
@@ -802,9 +823,17 @@ def run_turn(db: Session, history: list, message: str, lang: str) -> dict:
     history.append({"role": "user", "content": _intro(message, lang)})
     state = _new_state()
     reply = ""
+    started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
+        if time.monotonic() - started > TURN_SECONDS:
+            raise TimeoutError("the assistant took too long")  # the same 20-second budget as Gemini's loop (BE4-17)
         response = ask_model(history)
-        history.append({"role": "assistant", "content": [_block(b) for b in response.content]})
+        content = [_block(b) for b in response.content]
+        if response.stop_reason != "tool_use":
+            # Cut off in the middle of a tool call: an open tool_use with no result makes the API refuse this whole
+            # conversation from then on, so it is not kept (BE4-18).
+            content = [c for c in content if c.get("type") != "tool_use"] or [{"type": "text", "text": "..."}]
+        history.append({"role": "assistant", "content": content})
         reply = "\n".join(b.text for b in response.content if getattr(b, "type", "") == "text").strip()
         if response.stop_reason != "tool_use":
             break
@@ -953,8 +982,9 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
     if conversation is not None and conversation.user_id is not None and (user is None or user.id != conversation.user_id):
         raise HTTPException(403, "not_yours")
     if conversation is None:
+        # Not added to the session yet: the first query of the AI turn would write it (a database write lock held for up to 20
+        # seconds while the model thinks, BE4-01). It is saved with the answer, below.
         conversation = AssistantConversation(id=secrets.token_urlsafe(24), user_id=user.id if user else None, messages=[], turns=0)
-        db.add(conversation)
     if conversation.turns >= MAX_TURNS:
         raise HTTPException(400, "conversation_full")
 
@@ -970,13 +1000,14 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
         out = (run_turn_gemini if provider == "gemini" else run_turn)(db, history, body.message, lang)
     except Exception as error:  # no key, network, a bad answer: the free search answers instead
         log.warning("assistant failed, using search rules: %s", error)
-        if provider == "gemini":
-            gemini.note_failure()
+        gemini.note_failure()  # the one memory of AI failures, whichever AI it was (BE4-17)
         db.rollback()
         out = _fallback(db, body.message)
         return {"conversation_id": None, "fallback": True, **out}
     conversation.messages = {"provider": provider, "history": history}
     conversation.turns += 1
     conversation.updated_at = datetime.now(timezone.utc)
+    if conversation not in db:
+        db.add(conversation)
     db.commit()
     return {"conversation_id": conversation.id, "fallback": False, **out}

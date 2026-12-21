@@ -7,15 +7,25 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import BackLink from '../components/BackLink.jsx'
 
 /** Sign up starts here: book, or host and offer services. Each leads to its own side of the app. */
+/** "?next=...&why=..." from the current address, to carry over when the person switches between Sign in and Sign up (FE3-09). */
+function keptQuery() {
+  const { next, why } = hashParams()
+  const keep = new URLSearchParams()
+  if (next) keep.set('next', next)
+  if (why) keep.set('why', why)
+  return keep.toString()
+}
+
 function ChooseSide() {
   const { t } = useLang()
+  const keep = keptQuery()
   return (
     <section className="narrow stack choose-side">
       <BackLink />
       <h1>{t.hm.chooseTitle}</h1>
       <p className="muted">{t.hm.chooseIntro}</p>
       {[['guest', 'search'], ['host', 'home']].map(([role, icon]) => (
-        <a key={role} className={`side-card ${role}`} href={`#/signup?as=${role}`}>
+        <a key={role} className={`side-card ${role}`} href={`#/signup?as=${role}${keep ? `&${keep}` : ''}`}>
           <span className="service-icon"><ServiceIcon name={icon} size={34} /></span>
           <span className="stack-tight">
             <strong>{t.hm[role].title}</strong>
@@ -23,7 +33,7 @@ function ChooseSide() {
           </span>
         </a>
       ))}
-      <p className="muted">{t.haveAccount} <a href="#/signin">{t.signIn}</a></p>
+      <p className="muted">{t.haveAccount} <a href={`#/signin${keep ? `?${keep}` : ''}`}>{t.signIn}</a></p>
     </section>
   )
 }
@@ -101,7 +111,7 @@ export default function Account({ mode }) {
       <button className="button" disabled={sending}>{signup ? t.signUp : t.signIn}</button>
       <p className="muted">
         {signup ? t.haveAccount : t.noAccount}{' '}
-        <a href={signup ? '#/signin' : '#/signup'}>{signup ? t.signIn : t.signUp}</a>
+        <a href={`${signup ? '#/signin' : '#/signup'}${keptQuery() ? `?${keptQuery()}` : ''}`}>{signup ? t.signIn : t.signUp}</a>
       </p>
     </form>
   )

@@ -16,8 +16,9 @@ import threading
 import time
 from collections import OrderedDict
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
+from .booking_rules import _DIGITS
 from .clock import syria_today
 from .ratelimit import allow, current_ip
 from .data import AMENITIES, CITIES, TYPES
@@ -36,6 +37,13 @@ class StayFilters(BaseModel):
     guests: int | None = None
     max_price: int | None = None
     min_bedrooms: int | None = None
+
+    @field_validator("guests", "max_price", "min_bedrooms")
+    @classmethod
+    def _sane(cls, value):
+        """A number the model copied from the text can be enormous; the database cannot hold it (BE3-14)."""
+        return value if value is None or 0 < value <= 100_000 else None
+
     amenities: list[str] = []
     keywords: list[str] = []
 
@@ -120,7 +128,11 @@ _NUMBER_WORDS = {
     12: "twelve douze zwölf",
 }
 _WORD_TO_NUMBER = {normalize(w): n for n, words in _NUMBER_WORDS.items() for w in words.split()}
-_NUM = r"([0-9]{1,3}|" + "|".join(sorted((re.escape(w) for w in _WORD_TO_NUMBER), key=len, reverse=True)) + r")"
+# A number followed by a unit of time or of rooms is not a number of guests or a price (BE3-05); and it starts a number:
+# "2026 people" is not 26 guests.
+_UNIT = (r"(?!\s*(?:nights?|nuits?|nachte?|nächte|naechte|jours?|days?|tage?|weeks?|semaines?|wochen?|bedrooms?|rooms?|chambres?|zimmer"
+         r"|ليال|ليله|ايام|يوم|غرف|غرفه|اسابيع)\b)")
+_NUM = r"(?<![0-9])([0-9]{1,3}|" + "|".join(sorted((re.escape(w) for w in _WORD_TO_NUMBER), key=len, reverse=True)) + r")" + _UNIT
 
 _PEOPLE = (r"(?:people|ppl|persons?|guests?|adults?|pax|of us|peeps|folks|personnes?|pers|adultes|personen|leute|gaste|gäste"
            r"|اشخاص|شخص|اشخاص|ضيوف|ضيف|نفر|انفار|عالم|ash5as|ashkhas|ashkas|nafar|anfar|shakhs|ash5as)")
@@ -132,7 +144,7 @@ _GUEST_PATTERNS = [
 _PRICE_PATTERNS = [
     re.compile(r"(?:under|below|max|maximum|less than|up to|not more than|budget(?: of)?|moins de|jusqu'a|unter|bis|hochstens"
                r"|اقل من|تحت|حتى|بحدود|حدود|مش اكتر من|ما بدي ادفع اكتر من|ما بدي ادفع اكثر من|ma bdi edfa3 aktar men|a2al men|ta7t|bi 7dud)"
-               r"\s*(?:ال\s*)?\$?\s*([0-9]{1,7})(?!\s*(?:\S+\s+)?" + _PEOPLE + r"\b)"),
+               r"\s*(?:ال\s*)?\$?\s*(?<![0-9])([0-9]{1,7})" + _UNIT + r"(?!\s*(?:\S+\s+)?" + _PEOPLE + r"\b)"),
     re.compile(r"\$\s*([0-9]{1,7})"),
     re.compile(r"([0-9]{1,7})\s*(?:\$|usd|dollars?|dolar|دولار|dollar)"),
 ]
@@ -154,7 +166,7 @@ def _number(token: str) -> int:
 
 def rules(text: str) -> StayFilters:
     type_, city = parse_query(text)
-    query = f" {normalize(text)} "
+    query = f" {normalize(text).translate(_DIGITS)} "  # digits from an Arabic keyboard are digits
     guests = None
     for i, pattern in enumerate(_GUEST_PATTERNS):
         m = pattern.search(query)

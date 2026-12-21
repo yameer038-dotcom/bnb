@@ -11,7 +11,7 @@ event's and that enough seats are left (pending and accepted requests hold seats
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -68,6 +68,8 @@ class EventAttributes(BaseModel):
             raise ValueError("needs dates or weekdays")
         if "standard" not in self.tickets:
             raise ValueError("needs a standard ticket")
+        if self.first_day and self.last_day and self.last_day < self.first_day:
+            raise ValueError("last day before first day")  # BE5-15: it could never be booked
         return self
 
 
@@ -81,11 +83,11 @@ def occurrences(attributes: dict, start: date, end: date) -> list[date]:
     if weekdays:
         first = max(start, date.fromisoformat(str(attributes["first_day"])) if attributes.get("first_day") else start)
         last = min(end, date.fromisoformat(str(attributes["last_day"])) if attributes.get("last_day") else end)
-        day = first
-        while day <= last:
+        # A counted loop: `day += 1` after date.max is an OverflowError (a 500 for the last day of time, BE5-10).
+        for i in range(max((last - first).days + 1, 0)):
+            day = first + timedelta(days=i)
             if day.weekday() in weekdays:
                 found.add(day)
-            day += timedelta(days=1)
     return sorted(found)
 
 
@@ -137,7 +139,7 @@ def event_out(db: Session, event: ServiceListing, start: date | None = None, end
     owner = db.get(User, event.owner_id) if event.owner_id else None
     a = EventAttributes.model_validate(event.attributes)
     start = max(start or syria_today(), syria_today())
-    end = min(end or syria_today() + timedelta(days=AHEAD), syria_today() + timedelta(days=AHEAD * 3))
+    end = min(end or start + timedelta(days=AHEAD), syria_today() + timedelta(days=AHEAD * 3))  # from the chosen start, not from today (BE5-05)
     days = occurrences(event.attributes, start, end)[:limit]
     taken = seats_taken(db, event.id, days)
     return EventOut(
@@ -159,7 +161,7 @@ def find_event(db: Session, event_id: str) -> ServiceListing:
 
 @router.get("/events", response_model=list[EventOut])
 def events(city: City | None = None, category: Category | None = None, start: date | None = None, end: date | None = None,
-           family: bool = False, limit: int = 0, db: Session = Depends(get_db)):
+           family: bool = False, limit: int = Query(0, ge=0, le=100), db: Session = Depends(get_db)):
     """Live events with a date between start and end (the next months by default), soonest first."""
     if start and end and end < start:
         raise HTTPException(400, "bad_dates")
@@ -217,12 +219,12 @@ class TicketBooking(TicketQuote):
     demo: bool = True
 
 
-def make_ticket_quote(db: Session, order: Tickets) -> TicketQuote:
+def make_ticket_quote(db: Session, order: Tickets, check_seats: bool = True) -> TicketQuote:
     event = find_event(db, order.event_id)
     a = event.attributes
     if order.date < syria_today():
         raise HTTPException(400, "past_date")
-    if order.date not in occurrences(a, order.date, order.date) or order.date > syria_today() + timedelta(days=AHEAD * 3):
+    if order.date > syria_today() + timedelta(days=AHEAD * 3) or order.date not in occurrences(a, order.date, order.date):
         raise HTTPException(400, "not_on_that_day")
     lines = []
     for kind, count in order.tickets.items():
@@ -231,7 +233,7 @@ def make_ticket_quote(db: Session, order: Tickets) -> TicketQuote:
         lines.append({"type": kind, "count": count, "price": a["tickets"][kind], "total": count * a["tickets"][kind]})
     count = sum(line["count"] for line in lines)
     left = a["capacity"] - seats_taken(db, event.id, [order.date])[order.date]
-    if count > left:
+    if check_seats and count > left:
         raise HTTPException(409, "sold_out" if left <= 0 else "not_enough_seats")
     total = sum(line["total"] for line in lines)
     pay_now, later = split(total)
@@ -247,10 +249,16 @@ def quote(order: Tickets, db: Session = Depends(get_db)):
 @router.post("/events/bookings", response_model=TicketBooking, status_code=201)
 def book(request: TicketsRequest, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     """Save a pending ticket request; it holds the seats. Demo only: nothing is charged."""
-    result = make_ticket_quote(db, request)
+    # The price and the rules now; the seats again under the booking lock, after the "same order again" check, so a
+    # retry of the last seats returns the first order (BE5-13) and two orders at once cannot both get them (BE5-01).
+    result = make_ticket_quote(db, request, check_seats=False)
     details = {"tickets": request.tickets, "time": result.time, "count": result.count}
+
+    def seats_still_there() -> None:
+        make_ticket_quote(db, request)
+
     booking = create_booking(db, find_event(db, request.event_id), request.date, request.date + timedelta(days=1),
-                             details, result.total, request, user)
+                             details, result.total, request, user, recheck=seats_still_there)
     return TicketBooking(**result.model_dump(), reference=booking.reference, status=booking.status)
 
 

@@ -5,6 +5,9 @@ person's phone is verified. Before acceptance nothing is shown.
 """
 
 import re
+from datetime import timedelta
+
+from ..clock import syria_today
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import or_, select
@@ -64,7 +67,9 @@ def handover(db: Session = Depends(get_db), user: User = Depends(require_user)):
     rows = db.execute(
         select(BookingRecord, Place)
         .join(Place, BookingRecord.place_id == Place.id)
-        .where(BookingRecord.status == "accepted", or_(BookingRecord.guest_id == user.id, Place.owner_id == user.id))
+        .where(BookingRecord.status == "accepted", or_(BookingRecord.guest_id == user.id, Place.owner_id == user.id),
+               BookingRecord.check_out >= syria_today() - timedelta(days=30))  # a stay long past does not keep the phone visible
+        .order_by(BookingRecord.check_in)  # the soonest first: the cap must never cut tomorrow's guest (BE5-16)
         .limit(MAX_ROWS)
     ).all()
     contacts = []

@@ -145,6 +145,7 @@ def test_photos_are_deleted_30_days_after_the_decision(client):
         row = db.get(Verification, me)
         names = list(row.files.values())
         row.status, row.decided_at = "verified", datetime.now(timezone.utc) - timedelta(days=31)
+        row.files_at = datetime.now(timezone.utc) - timedelta(days=31)  # uploaded then too (BE4-09: the newer of the two counts)
         row.checked = ["name_matches"]
         db.commit()
         purge_old_photos(db)

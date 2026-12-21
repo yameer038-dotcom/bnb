@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
@@ -132,16 +132,16 @@ export default function HostCalendar({ placeId }) {
     api.hostPlace(placeId).then(setPlace).catch((e) => setError(e.message))
   }, [placeId])
 
+  const latest = useRef(0)
   const load = useCallback(() => {
-    let stale = false
+    const mine = ++latest.current  // a slow answer for an old month must not paint under the new month
     api
       .calendar(placeId, month)
-      .then((d) => !stale && setData(d))
-      .catch((e) => !stale && setError(e.message))
-    return () => { stale = true }
+      .then((d) => latest.current === mine && setData(d))
+      .catch((e) => latest.current === mine && setError(e.message))
   }, [placeId, month])
 
-  useEffect(load, [load])
+  useEffect(() => { load() }, [load])
 
   async function change(block) {
     setBusy(true)
@@ -201,7 +201,7 @@ export default function HostCalendar({ placeId }) {
                   key={d.date}
                   className={`cal-day ${d.status}${d.rate === 'weekend' || d.rate === 'season' ? ` ${d.rate}` : ''}`}
                   aria-pressed={selected.includes(d.date)}
-                  aria-label={d.price ? `${label}, ${d.price}` : label}
+                  aria-label={d.price ? `${label}, ${money(d.price)}` : label}
                   disabled={d.past || d.status === 'booked'}
                   onClick={() => toggle(d.date)}
                 >

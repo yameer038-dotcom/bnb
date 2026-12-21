@@ -24,6 +24,8 @@ import json
 import logging
 import os
 import smtplib
+import threading
+import ssl
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -105,7 +107,7 @@ def _send_email(to: str, text: str) -> None:
     port = int(_env("SMTP_PORT") or 587)
     with smtplib.SMTP(_env("SMTP_HOST"), port, timeout=TIMEOUT) as server:
         if _env("SMTP_STARTTLS") != "0":
-            server.starttls()
+            server.starttls(context=ssl.create_default_context())  # check the certificate (BE4-03)
         if _env("SMTP_USER"):
             server.login(_env("SMTP_USER"), _env("SMTP_PASSWORD"))
         server.send_message(message)
@@ -182,16 +184,29 @@ def enqueue(db: Session, channel: str, to: str, text: str) -> None:
     db.add(QueuedMessage(channel=channel, to=to, text=text[:2000]))
 
 
+_delivery_lock = threading.Lock()
+
+
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 def deliver_due(db: Session, now: datetime | None = None) -> int:
     """Send what is due; a failure is tried again later (30 s, 2 min, 8 min, 32 min, 2 h), then given up. Returns how many were sent."""
-    now = now or _now()
+    if not _delivery_lock.acquire(blocking=False):  # another run is sending right now: it would send the same rows (BE4-04)
+        return 0
+    try:
+        return _deliver_due(db, now or _now())
+    finally:
+        _delivery_lock.release()
+
+
+def _deliver_due(db: Session, now: datetime) -> int:
     sent = 0
-    due = db.scalars(select(QueuedMessage).where(QueuedMessage.sent_at.is_(None), QueuedMessage.attempts < MAX_ATTEMPTS)
-                     .order_by(QueuedMessage.id).limit(50)).all()
+    # Only what is due is loaded, oldest first: fifty alerts that wait for a retry must not hide a newer one (BE4-05).
+    due = db.scalars(select(QueuedMessage).where(QueuedMessage.sent_at.is_(None), QueuedMessage.attempts < MAX_ATTEMPTS,
+                                                 QueuedMessage.next_try_at <= now.replace(tzinfo=None) if now.tzinfo else QueuedMessage.next_try_at <= now)
+                     .order_by(QueuedMessage.next_try_at, QueuedMessage.id).limit(50)).all()
     for row in due:
         if _aware(row.next_try_at) > now:
             continue

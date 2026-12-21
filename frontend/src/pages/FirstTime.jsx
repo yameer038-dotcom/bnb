@@ -96,7 +96,7 @@ export default function FirstTime({ meta }) {
       <h2 className="ft-by-city">{t.ft.byCity}</h2>
       <div className="chips" role="tablist" aria-label={t.ft.byCity}>
         {Object.keys(meta.cities).map((c) => (
-          <button type="button" key={c} role="tab" className="chip" aria-selected={city === c} aria-pressed={city === c} onClick={() => setCity(c)}>{name(c)}</button>
+          <button type="button" key={c} role="tab" className="chip" aria-selected={city === c} onClick={() => setCity(c)}>{name(c)}</button>
         ))}
       </div>
       <City key={city} city={city} meta={meta} />

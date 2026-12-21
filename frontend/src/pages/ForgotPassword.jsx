@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { onlyDigits } from '../digits.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
@@ -12,7 +13,7 @@ export default function ForgotPassword() {
   const [form, setForm] = useState({ email: '', code: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const update = (field) => (e) => setForm({ ...form, [field]: field === 'code' ? e.target.value.replace(/\D/g, '') : e.target.value })
+  const update = (field) => (e) => setForm({ ...form, [field]: field === 'code' ? onlyDigits(e.target.value) : e.target.value })
 
   async function run(event, action) {
     event.preventDefault()
@@ -43,8 +44,7 @@ export default function ForgotPassword() {
     return (
       <section className="narrow stack">
         <BackLink />
-        <BackLink />
-      <h1>{t.forgotTitle}</h1>
+        <h1>{t.forgotTitle}</h1>
         <p className="note" role="status">{t.resetDone}</p>
         <a className="button" href="#/signin">{t.signIn}</a>
       </section>

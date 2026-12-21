@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { servicesApi } from '../servicesApi.js'
 import { useLang } from '../i18n/index.js'
 import { talkApi } from '../talkApi.js'
 import { Mark } from './Icons.jsx'
@@ -17,23 +18,27 @@ export function hostingTab(page, id) {
   return ''
 }
 
-function useHostingLinks() {
+function useHostingLinks(refresh) {
   const [calendar, setCalendar] = useState('#/host')
   const [unread, setUnread] = useState(0)
   const [noHomes, setNoHomes] = useState(false) // a driver, guide or car owner: no house calendar, no "Homes" tab
   useEffect(() => {
-    api.hostPlaces().then((places) => {
-      setNoHomes(places.length === 0)
+    // "No homes" tabs only for someone who offers something else (a car, a ride, a guide, an event): a brand-new host has none of
+    // anything and needs the home tabs to add the first one (FE4-04).
+    api.hostPlaces().then(async (places) => {
       if (places[0]) setCalendar(`#/host/calendar/${places[0].id}`)
+      if (places.length > 0) return setNoHomes(false)
+      const lists = await Promise.all([servicesApi.myCars(), ...['transport', 'guides', 'events'].map((kind) => servicesApi.mine(kind))].map((p) => p.catch(() => [])))
+      setNoHomes(lists.some((list) => list.length > 0))
     }).catch(() => {})
     talkApi.unread().then((r) => setUnread(r.unread)).catch(() => {})
-  }, [])
+  }, [refresh])
   return { calendar, unread, noHomes }
 }
 
-export default function HostingBar({ tab, children }) {
+export default function HostingBar({ tab, refresh, children }) {
   const { t } = useLang()
-  const { calendar, unread, noHomes } = useHostingLinks()
+  const { calendar, unread, noHomes } = useHostingLinks(refresh)
   // Someone who offers no homes gets "Services" where the others have Calendar and Homes (those would lead nowhere).
   const top = noHomes
     ? [['today', '#/hosting'], ['inbox', '#/messages'], ['services', '#/provider'], ['earnings', '#/hosting/earnings']]

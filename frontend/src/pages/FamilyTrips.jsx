@@ -11,6 +11,7 @@ import Cover from '../components/Cover.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { Chip, firstName, isoToday, waDigits } from './HostingHome.jsx'
+import { initials } from '../names.js'
 import { openJourneyFor } from '../journeyLink.js'
 import BackLink from '../components/BackLink.jsx'
 
@@ -22,7 +23,7 @@ const PEOPLE_KEY = 'family-people'
 const PAID = ['card', 'confirmed']
 const ICONS = { transport: 'transport', car_rental: 'car', guides: 'guide', events: 'ticket', stay: 'home' }
 const daysBetween = (a, b) => Math.round((new Date(`${b}T00:00:00`) - new Date(`${a}T00:00:00`)) / 86400000)
-const initials = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
+// initials: names.js
 
 function loadPeople() {
   try {
@@ -57,7 +58,9 @@ function useFamilyData(user) {
 function steps(trip) {
   const out = []
   for (const r of trip.items) {
-    if (r.kind === 'stay') {
+    if (r.kind === 'stay' && r.stayKind === 'day') {
+      out.push({ at: `${r.check_in} 10`, r, type: 'dayVisit' })  // one step: no check-out, no "ride home" the next day
+    } else if (r.kind === 'stay') {
       out.push({ at: `${r.check_in} 14`, r, type: 'checkIn' })
       out.push({ at: `${r.check_out} 11`, r, type: 'checkOut' })
     } else {
@@ -98,6 +101,7 @@ function TripCard({ trip, meta }) {
   function label(step) {
     const r = step.r
     const name = tr(r.place_name)
+    if (step.type === 'dayVisit') return `${t.cal.dayUse}: ${name}`
     if (step.type === 'checkIn') return fill(g.checkIn, { place: name })
     if (step.type === 'checkOut') return fill(g.checkOut, { place: name })
     if (step.type === 'transport') return fill(own ? g.pickupOwn : g.pickup, { from: point(r.details?.start), to: point(r.details?.end) })
@@ -146,7 +150,7 @@ function TripCard({ trip, meta }) {
                     {fmt(step.at.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' })}
                     {r.details?.time && step.type !== 'checkOut' && step.type !== 'checkIn' && <> · <bdi dir="ltr">{r.details.time}</bdi></>}
                   </span>
-                  <strong><ServiceIcon name={ICONS[step.type === 'checkIn' || step.type === 'checkOut' ? 'stay' : step.type] ?? 'home'} size={16} /> {label(step)}</strong>
+                  <strong><ServiceIcon name={ICONS[['checkIn', 'checkOut', 'dayVisit'].includes(step.type) ? 'stay' : step.type] ?? 'home'} size={16} /> {label(step)}</strong>
                 </div>
                 <div>
                   {step.type !== 'checkOut' && statusChip(t, r)}

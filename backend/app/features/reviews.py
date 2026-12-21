@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import DateTime, ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -150,7 +151,11 @@ def write_review(body: ReviewIn, db: Session = Depends(get_db), user: User = Dep
         raise HTTPException(409, "already_reviewed")
     review = Review(booking_reference=booking.reference, place_id=booking.place_id, guest_id=user.id, stars=body.stars, text=text)
     db.add(review)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:  # a double click: the first one is saved (BE4-20)
+        db.rollback()
+        raise HTTPException(409, "already_reviewed") from None
     update_rating(db, db.get(Place, booking.place_id))
     db.commit()
     return _out(review, user)

@@ -25,6 +25,12 @@ def own_place(place_id: str, db: Session, host: User) -> Place:
     return place
 
 
+def address_key(place: Place) -> tuple[str, str]:
+    """The address the tick vouches for: the city and the main text of the area. A translation added later is not a new address (BE3-07)."""
+    where = place.where or {}
+    return (place.city or "", next((str(where[lang]).strip().lower() for lang in ("en", "ar", "fr", "de") if where.get(lang)), ""))
+
+
 def is_complete(place: Place) -> bool:
     return bool(place.price and place.type and place.city and any(place.name.values()))
 
@@ -54,10 +60,14 @@ def get_place(place_id: str, db: Session = Depends(get_db), host: User = Depends
 @router.patch("/{place_id}", response_model=PlaceOut)
 def update_place(place_id: str, body: PlaceIn, db: Session = Depends(get_db), host: User = Depends(require_host)):
     place = own_place(place_id, db, host)
-    before = (place.city, dict(place.where or {}))
+    before = address_key(place)
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(place, field, "" if field in ("type", "city") and value is None else value)
-    if place.status == "live" and (place.city, dict(place.where or {})) != before:
+    if place.day_start and place.day_end and place.day_start >= place.day_end:
+        db.rollback()
+        raise HTTPException(422, "bad_hours")  # PATCH of one hour only was not checked against the other (BE3-12)
+    # A home that guests have seen has a checked address; hiding it first must not be a way round the check (BE3-06).
+    if (place.status == "live" or place.was_live) and address_key(place) != before:
         from .features.verification import recheck
 
         recheck(db, host.id, "address_changed")  # a new address is checked again
@@ -81,6 +91,7 @@ def publish_place(place_id: str, db: Session = Depends(get_db), host: User = Dep
 
     require_verified(db, host, "home")  # a home goes live only once its host has the verified tick
     place.status = "live"
+    place.was_live = True
     db.commit()
     return place
 

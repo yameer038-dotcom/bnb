@@ -11,6 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AfterValidator, BaseModel
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, exists, func, or_, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -163,7 +164,8 @@ def _mine(user: User):
 def start(body: Start, db: Session = Depends(get_db), user: User = Depends(require_user)):
     """The signed-in guest's conversation about a place, made if needed."""
     place = db.get(Place, body.place_id)
-    if place is None or place.status != "live":
+    # A home the host has hidden (renovation, a break) keeps its accepted bookings: the guest must still be able to ask (BE4-19).
+    if place is None or place.status == "suspended":
         raise HTTPException(404, "place_not_found")
     if place.owner_id is None:
         raise HTTPException(409, "no_host")
@@ -171,13 +173,19 @@ def start(body: Start, db: Session = Depends(get_db), user: User = Depends(requi
         raise HTTPException(400, "own_place")
     if not has_paid_booking(db, user.id, place.id):
         raise HTTPException(403, "pay_first")
-    conversation = db.scalars(
-        select(Conversation).where(Conversation.place_id == place.id, Conversation.guest_id == user.id)
-    ).first()
+
+    def mine():
+        return db.scalars(select(Conversation).where(Conversation.place_id == place.id, Conversation.guest_id == user.id)).first()
+
+    conversation = mine()
     if conversation is None:
         conversation = Conversation(place_id=place.id, guest_id=user.id, host_id=place.owner_id)
         db.add(conversation)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:  # a double click: the other request made it a moment ago (BE4-20)
+            db.rollback()
+            conversation = mine()
     return _out(db, conversation, user)
 
 

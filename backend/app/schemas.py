@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from typing import Annotated, Literal
 
@@ -11,8 +12,8 @@ Email = Field(min_length=3, max_length=254)
 
 def _clean_email(value: str) -> str:
     value = value.strip().lower()
-    local, _, domain = value.partition("@")
-    if not local or "." not in domain or " " in value or domain.startswith(".") or domain.endswith("."):
+    # One @, no space or control character (a line break would break the mail header), a dot in the domain, no empty part.
+    if not re.fullmatch(r"[^\s@\x00-\x1f]+@[^\s@.]+(?:\.[^\s@.]+)+", value):
         raise ValueError("bad_email")
     return value
 

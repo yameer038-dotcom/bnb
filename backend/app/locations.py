@@ -38,10 +38,10 @@ SPREAD = 0.004  # degrees, about 400 m: keeps pins apart without revealing the h
 def approx_location(place_id: str, city: str, where: dict | None) -> tuple[float, float]:
     text = ((where or {}).get("en") or "").lower()
     centre = CITY_CENTRES.get(city, (34.8, 38.0))
-    for area, point in AREAS.get(city, {}).items():
-        if text.startswith(area) or area in text:
-            centre = point
-            break
+    areas = AREAS.get(city, {})
+    # The area the text STARTS with first ("Mezzeh, 10 minutes from the Old City" is Mezzeh), then any it mentions (BE3-16).
+    found = next((point for area, point in areas.items() if text.startswith(area)), None) or next((point for area, point in areas.items() if area in text), None)
+    centre = found or centre
     digest = hashlib.sha256(place_id.encode()).digest()
     dx = (digest[0] / 255 - 0.5) * 2 * SPREAD
     dy = (digest[1] / 255 - 0.5) * 2 * SPREAD

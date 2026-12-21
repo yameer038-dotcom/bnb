@@ -11,6 +11,7 @@ from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from .auth import require_host
@@ -21,6 +22,7 @@ from .schemas import PlaceOut
 from .storage import remove_files, thumb_name, uploads_dir
 
 MAX_BYTES = 5 * 1024 * 1024
+MAX_PIXELS = 25_000_000  # a 12-megapixel phone picture is far below; a 31 KB file can claim 100 megapixels (BE3-01)
 MAX_PHOTOS = 10
 FULL_SIDE = 1600
 SMALL_SIDE = 400
@@ -43,6 +45,8 @@ def clean_copies(data: bytes) -> tuple[bytes, bytes]:
     """(full size, small size) as WebP, with no metadata. 415 bad_photo when the bytes are not a real image."""
     try:
         with Image.open(BytesIO(data)) as opened:
+            if opened.width * opened.height > MAX_PIXELS:  # only the header has been read so far
+                raise HTTPException(413, "photo_too_big")
             opened.load()
             image = ImageOps.exif_transpose(opened)
             if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
@@ -79,10 +83,16 @@ async def add_photo(place_id: str, request: Request, db: Session = Depends(get_d
     if len(place.photos) >= MAX_PHOTOS:
         raise HTTPException(400, "too_many_photos")
     data = await _read_limited(request)
+    db.refresh(place)  # another upload may have finished while this one arrived (BE3-19)
+    if len(place.photos) >= MAX_PHOTOS:
+        raise HTTPException(400, "too_many_photos")
     extension = sniff(data)
     if extension is None:
         raise HTTPException(415, "bad_photo")
-    full, small = clean_copies(data)
+    full, small = await run_in_threadpool(clean_copies, data)  # the decoding must not stop every other request
+    db.refresh(place)  # and again: another upload may have finished while this one was being decoded (BE3-19)
+    if len(place.photos) >= MAX_PHOTOS:
+        raise HTTPException(400, "too_many_photos")
     name = f"{secrets.token_hex(16)}.webp"
     (uploads_dir() / name).write_bytes(full)
     (uploads_dir() / thumb_name(name)).write_bytes(small)

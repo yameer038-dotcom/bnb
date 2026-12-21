@@ -122,6 +122,8 @@ def _month(value: str | None) -> date:
         return syria_today().replace(day=1)
     try:
         year, month = (int(part) for part in value.split("-"))
+        if not 2000 <= year <= 2100:
+            raise ValueError("year")
         return date(year, month, 1)
     except ValueError:
         raise HTTPException(400, "bad_month")

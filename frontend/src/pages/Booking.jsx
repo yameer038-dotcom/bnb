@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isoInDays } from '../syriaDate.js'
 import { clearDraft, useDraft } from '../drafts.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
@@ -8,11 +9,6 @@ import Cover from '../components/Cover.jsx'
 import Price, { useRate } from '../components/Price.jsx'
 import PriceBreakdown, { NightList } from '../components/PriceBreakdown.jsx'
 
-const isoInDays = (days) => {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-}
 
 /** What the server needs to price a stay or a day visit. */
 const stayBody = (placeId, { kind, check_in, check_out, guests }) =>

@@ -212,7 +212,7 @@ export default function Home({ meta, search }) {
                 </button>
               </div>
             )}
-            {search.error && <p className="note error" role="alert">{t.errors.server}</p>}
+            {search.error && <p className="note error" role="alert">{t.errors[search.error] ?? t.errors.server}</p>}
             {!search.error && shown === null && <p>{t.loading}</p>}
             {shown?.length === 0 && smart?.service !== 'other' && <p className="note">{t.none}</p>}
             <div className="grid">

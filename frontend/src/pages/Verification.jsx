@@ -22,7 +22,8 @@ export function useVerification() {
 }
 
 function whenText(iso, lang) {
-  return dateText(iso, lang, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+  // Always Damascus time: the slot buttons are in Damascus time too, and the admin calls then, wherever the host is.
+  return dateText(iso, lang, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Damascus' })
 }
 
 /** Status lines: waiting, needs a fix (with the reason), removed, verified. */
@@ -91,9 +92,10 @@ function Upload({ slot, have, disabled, why, onDone }) {
   return (
     <div className={`upload-slot${have ? ' have' : ''}`}>
       <span className="upload-name">{have && <Tick size={18} />}{t.vf.slots[slot]}</span>
-      <label className={`pill${have ? '' : ' primary'}${disabled || busy ? ' disabled' : ''}`}>
+      <label className={`pill upload${have ? '' : ' primary'}${disabled || busy ? ' disabled' : ''}`}>
         {busy ? t.loading : have ? t.vf.replace : t.vf.upload}
-        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture={slot === 'selfie' ? 'user' : undefined} disabled={disabled || busy} onChange={pick} hidden />
+        {/* Not `hidden`: a hidden input cannot be reached with the keyboard. It lies, transparent, over its label (.upload). */}
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture={slot === 'selfie' ? 'user' : undefined} aria-label={`${t.vf.slots[slot]}: ${have ? t.vf.replace : t.vf.upload}`} disabled={disabled || busy} onChange={pick} />
       </label>
       {disabled && why && <span className="muted">{why}</span>}
       {error && <span className="note error" role="alert">{t.errors[error] ?? t.errors.server}</span>}

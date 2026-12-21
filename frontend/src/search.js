@@ -75,7 +75,7 @@ export function useSearch(active, meta) {
         setFound(result)
         setError(false)
       })
-      .catch((e) => e.name !== 'AbortError' && setError(true))
+      .catch((e) => e.name !== 'AbortError' && setError(e.message || 'server'))
       .finally(() => !controller.signal.aborted && setSearching(false))
     return () => controller.abort()
   }, [key, active])

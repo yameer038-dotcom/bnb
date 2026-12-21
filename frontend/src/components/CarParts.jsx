@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isoInDays } from '../syriaDate.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -112,11 +113,7 @@ export function deliveryOptions(car) {
   ]
 }
 
-const inDays = (n) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-')
-}
+const inDays = isoInDays  // Syria's calendar (syriaDate.js)
 
 /** The rental chosen so far, from the address (for example from the cars search or a place page). */
 export function readRental(car) {

@@ -6,6 +6,12 @@ import { AreaMap } from './MapView.jsx'
 import PlaceCard from './PlaceCard.jsx'
 
 /** Distance in km between two [lat, lng] points. */
+/** The address is a route (#/...): a plain "#word" link would leave the page ("Page not found"), so scroll instead (FE4-01). */
+function scrollTo(event) {
+  event.preventDefault()
+  document.getElementById(event.currentTarget.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 export function km([lat1, lng1], [lat2, lng2]) {
   const rad = (d) => (d * Math.PI) / 180
   const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2
@@ -53,7 +59,7 @@ export function ReviewsBox({ place }) {
           <strong>{scoreWord(t, place.rating)}</strong>
           <span className="muted">{count === 1 ? p.oneReview : p.reviewsCount.replace('{n}', count)}</span>
         </span>
-        <a href="#reviews" className="side-link">{p.seeAll}</a>
+        <a href="#reviews" className="side-link" onClick={scrollTo}>{p.seeAll}</a>
       </div>
       <dl className="star-bars">
         {byStars.map(([n, c]) => (
@@ -102,7 +108,7 @@ export function LocationBox({ place, meta }) {
         {place.amenities.includes('parking') ? <strong className="good">{p.available}</strong> : <span className="muted">{p.notListed}</span>}
       </p>
       <p className="muted small">{t.approxLocation}</p>
-      <a href="#nearby" className="side-link">{p.seeNearby}</a>
+      <a href="#nearby" className="side-link" onClick={scrollTo}>{p.seeNearby}</a>
     </section>
   )
 }

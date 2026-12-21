@@ -15,18 +15,19 @@ import logging
 import re
 import secrets
 import threading
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import DateTime, ForeignKey, String, event, func, select
+from sqlalchemy import DateTime, ForeignKey, String, event, func, select, update
 from sqlalchemy.orm import Mapped, Session, attributes, mapped_column
 
 from ..auth import COOKIE, hash_password, require_user, verify_password
 from ..db import Base, get_db
 from ..models import AuthSession, BookingRecord, Place, User
-from ..ratelimit import current_ip
+from ..booking_rules import _DIGITS
+from ..ratelimit import current_ip, require
 from . import notify
 
 PHONE_CODE_MINUTES = 10
@@ -122,13 +123,18 @@ def _check_code(db: Session, user: User, purpose: str, target: str, code: str) -
         return "too_many_tries"
     if row.expires_at <= now():
         return "code_expired"
-    if not verify_password(code.strip(), row.code_hash):
-        row.tries += 1
-        db.commit()
-        return "bad_code"
-    row.used = True
+    # Take the try first, in one step, then check the code: 40 guesses sent at once used to count as one try (BE4-02).
+    taken = db.execute(update(OneTimeCode).where(OneTimeCode.id == row.id, OneTimeCode.tries < MAX_TRIES, OneTimeCode.used.is_(False))
+                       .values(tries=OneTimeCode.tries + 1)).rowcount
     db.commit()
-    return None
+    if not taken:
+        return "too_many_tries"
+    # Digits from an Arabic keyboard are the same digits (FE3-03).
+    if not verify_password(code.strip().translate(_DIGITS), row.code_hash):
+        return "bad_code"
+    used = db.execute(update(OneTimeCode).where(OneTimeCode.id == row.id, OneTimeCode.used.is_(False)).values(used=True)).rowcount
+    db.commit()
+    return None if used else "no_code"  # two parallel right codes: only one wins
 
 
 def _contact(user: User) -> tuple[str, str]:
@@ -177,6 +183,7 @@ def get_account(user: User = Depends(require_user)):
 
 @router.put("/account/phone", response_model=AccountOut)
 def set_phone(body: PhoneIn, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    require("set_phone", user, per_user=10, per_ip=30)  # an account cannot text any number of strangers (BE4-07)
     phone = normalize_phone(body.phone)
     if phone is None:
         raise HTTPException(400, "bad_phone")
@@ -184,15 +191,20 @@ def set_phone(body: PhoneIn, db: Session = Depends(get_db), user: User = Depends
         if _taken(db, user, phone):
             raise HTTPException(409, "phone_taken")
         user.phone, user.phone_verified = phone, False
-        from .verification import recheck
+        from .verification import Verification, recheck
 
         recheck(db, user.id, "phone_changed")  # a verified host's new number is checked again
+        waiting = db.get(Verification, user.id)
+        if waiting is not None and waiting.status == "waiting":  # the request was sent with the old, confirmed number (BE4-16)
+            waiting.status, waiting.reason = "needs_fix", "phone_changed"
+            waiting.history = [*waiting.history, {"at": datetime.now(timezone.utc).isoformat(), "by": None, "action": "recheck", "reason": "phone_changed"}]
         db.commit()
     return _account(user)
 
 
 @router.post("/account/phone/code")
 def send_phone_code(body: CodeRequest, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    require("phone_code", user, per_user=6, per_ip=20)  # per account and per address, not only per number (BE4-07)
     if not user.phone:
         raise HTTPException(400, "no_phone")
     if user.phone_verified:
@@ -246,6 +258,7 @@ _DUMMY = hash_password("000000")
 @router.post("/auth/forgot")
 def forgot_password(body: ForgotIn, db: Session = Depends(get_db)):
     """Always the same answer, so nobody learns which emails have accounts."""
+    require("forgot", per_ip=10)  # one address cannot use up other people's reset budget (BE4-07)
     user = _find(db, body.email)
     if user and _recent_codes(db, "reset", user.email) < CODES_PER_HOUR:
         code = _new_code(db, user, "reset", user.email, RESET_CODE_MINUTES)
@@ -266,6 +279,7 @@ def forgot_password(body: ForgotIn, db: Session = Depends(get_db)):
 @router.post("/auth/reset")
 def reset_password(body: ResetIn, response: Response, db: Session = Depends(get_db)):
     """Set a new password with a reset code, and sign out everywhere."""
+    require("reset", per_ip=30)  # guessing codes, from one address (BE4-02)
     user = _find(db, body.email)
     if user is None:
         verify_password(body.code, _DUMMY)
@@ -299,7 +313,7 @@ def record_login(db: Session, email: str, ok: bool) -> None:
     if ok:
         db.query(LoginFailure).filter(LoginFailure.email == email).delete()
     else:
-        db.query(LoginFailure).filter(LoginFailure.at <= now() - LOGIN_WINDOW).delete()
+        db.query(LoginFailure).filter(LoginFailure.at <= now() - timedelta(hours=1)).delete()  # the hourly address limit counts an hour back (BE4-08)
         db.add(LoginFailure(email=email, at=now(), ip=current_ip.get()))
     db.commit()
 
@@ -323,7 +337,74 @@ def _request_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] 
             f"{booking.guests} guests. Open your requests to answer.\n"
             f"طلب حجز جديد {ref} في {ar}، من {booking.check_in} إلى {booking.check_out}، "
             f"عدد الضيوف {booking.guests}. افتح الطلبات للرد.")
+    if booking.kind == "day":  # stored as day..day+1 to block the calendar: for the host it is one day (BE4-24)
+        text = (f"SYRIAbnb: New day-visit request {ref} for {en}, on {booking.check_in}, "
+                f"{booking.guests} guests. Open your requests to answer.\n"
+                f"طلب زيارة نهارية جديد {ref} في {ar}، بتاريخ {booking.check_in}، "
+                f"عدد الضيوف {booking.guests}. افتح الطلبات للرد.")
     return (*_contact(host), text)
+
+
+def _service_names(listing) -> tuple[str, str]:
+    title = listing.title or {}
+    en = title.get("en") or next((v for v in title.values() if v), listing.id)
+    return en, title.get("ar") or en
+
+
+def _service_request_alert(db: Session, booking) -> tuple[str, str, str] | None:
+    """A car, ride, tour or ticket request: the provider is told, like a host for a stay (BE5-03)."""
+    from .services.models import ServiceListing
+
+    listing = db.get(ServiceListing, booking.listing_id)
+    owner = db.get(User, listing.owner_id) if listing and listing.owner_id else None
+    if owner is None:
+        return None
+    en, ar = _service_names(listing)
+    ref, when = booking.reference, str(booking.start_date)
+    if booking.service == "car_rental" and booking.end_date != booking.start_date:
+        when = f"{booking.start_date} to {booking.end_date}"
+    text = (f"SYRIAbnb: New request {ref} for {en}, {when}. Open your requests to answer.\n"
+            f"طلب جديد {ref} لـ {ar}، {when}. افتح الطلبات للرد.")
+    return (*_contact(owner), text)
+
+
+def _service_answer_alert(db: Session, booking) -> tuple[str, str, str] | None:
+    from .services.models import ServiceListing
+
+    guest = db.get(User, booking.guest_id) if booking.guest_id else None
+    listing = db.get(ServiceListing, booking.listing_id)
+    if guest is None or listing is None:
+        return None
+    en, ar = _service_names(listing)
+    ref = booking.reference
+    if booking.status == "accepted":
+        text = f"SYRIAbnb: Your request {ref} for {en} was accepted.\nتم قبول طلبك {ref} لـ {ar}."
+    else:
+        text = f"SYRIAbnb: Sorry, your request {ref} for {en} was declined.\nنعتذر، تم رفض طلبك {ref} لـ {ar}."
+    return (*_contact(guest), text)
+
+
+def _cancel_alert(db: Session, booking) -> tuple[str, str, str] | None:
+    """Whoever did not cancel is told (a host who cancels an accepted stay used to leave the guest unaware)."""
+    from .services.models import ServiceBooking, ServiceListing
+
+    if isinstance(booking, ServiceBooking):
+        listing = db.get(ServiceListing, booking.listing_id)
+        owner_id = listing.owner_id if listing else None
+        en, ar = _service_names(listing) if listing else (booking.listing_id, booking.listing_id)
+    else:
+        place = db.get(Place, booking.place_id)
+        owner_id = place.owner_id if place else None
+        en, ar = _names(place) if place else (booking.place_id, booking.place_id)
+    to_id = owner_id if booking.cancelled_by == "guest" else booking.guest_id
+    other = db.get(User, to_id) if to_id else None
+    if other is None:
+        return None
+    ref = booking.reference
+    who, who_ar = ("the guest", "الضيف") if booking.cancelled_by == "guest" else ("the host", "المضيف")
+    text = (f"SYRIAbnb: Booking {ref} for {en} was cancelled by {who}.\n"
+            f"تم إلغاء الحجز {ref} في {ar} من قبل {who_ar}.")
+    return (*_contact(other), text)
 
 
 def _answer_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] | None:
@@ -345,15 +426,23 @@ def _answer_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] |
 @event.listens_for(Session, "after_flush")
 def _collect_alerts(session: Session, _context) -> None:
     """Work out what to tell whom. An alert is never allowed to break the booking it is about (OPS-03)."""
+    from .services.models import ServiceBooking
+
     alerts = session.info.setdefault("trust_alerts", [])
     try:
         for obj in session.new:
             if isinstance(obj, BookingRecord) and obj.status == "pending":
                 alerts.append(_request_alert(session, obj))
+            elif isinstance(obj, ServiceBooking) and obj.status == "pending":
+                alerts.append(_service_request_alert(session, obj))
         for obj in session.dirty:
-            if isinstance(obj, BookingRecord) and obj.status in ("accepted", "declined"):
-                if attributes.get_history(obj, "status").deleted == ["pending"]:
-                    alerts.append(_answer_alert(session, obj))
+            if not isinstance(obj, (BookingRecord, ServiceBooking)):
+                continue
+            before = attributes.get_history(obj, "status").deleted
+            if obj.status in ("accepted", "declined") and before == ["pending"]:
+                alerts.append(_answer_alert(session, obj) if isinstance(obj, BookingRecord) else _service_answer_alert(session, obj))
+            elif obj.status == "cancelled" and before in (["pending"], ["accepted"]):
+                alerts.append(_cancel_alert(session, obj))
     except Exception:
         log.exception("could not prepare a booking alert")
 

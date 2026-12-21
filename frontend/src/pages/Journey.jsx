@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { clampWhole } from '../numbers.js'
 import { intlLocale } from '../intlLocale.js'
 import { KEY, emptyJourney } from '../journeyLink.js'
 import { useUser } from '../auth.js'
@@ -153,7 +154,7 @@ function LegEditor({ meta, leg, onChange, onRemove }) {
         {leg.kind === 'stay' && (
           <>
             <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
-            <label>{t.jr.nights}<input className="field" type="number" min={1} max={30} value={leg.nights} onChange={(e) => set({ nights: Number(e.target.value) || 1 })} /></label>
+            <label>{t.jr.nights}<input className="field" type="number" min={1} max={30} value={leg.nights} onChange={(e) => set({ nights: e.target.value === '' ? '' : clampWhole(e.target.value, 1, 30) })} onBlur={() => leg.nights === '' && set({ nights: 1 })} /></label>
             <label>{t.jr.type}
               <select className="field" value={leg.stay_type ?? ''} onChange={(e) => set({ stay_type: e.target.value || null })}>
                 <option value="">{t.jr.anyType}</option>
@@ -171,7 +172,7 @@ function LegEditor({ meta, leg, onChange, onRemove }) {
         {leg.kind === 'car' && (
           <>
             <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
-            <label>{t.jr.days}<input className="field" type="number" min={1} max={60} value={leg.days} onChange={(e) => set({ days: Number(e.target.value) || 1 })} /></label>
+            <label>{t.jr.days}<input className="field" type="number" min={1} max={60} value={leg.days} onChange={(e) => set({ days: e.target.value === '' ? '' : clampWhole(e.target.value, 1, 60) })} onBlur={() => leg.days === '' && set({ days: 1 })} /></label>
             <label className="check"><input type="checkbox" checked={Boolean(leg.with_driver)} onChange={(e) => set({ with_driver: e.target.checked })} /> {t.svc.withDriverShort}</label>
           </>
         )}
@@ -193,7 +194,7 @@ function LegEditor({ meta, leg, onChange, onRemove }) {
 }
 
 /** The choices for one leg, from each service's own search, priced for the leg's dates. */
-function useChoices(leg, travellers, time) {
+function useChoices(leg, travellers) {
   const [state, setState] = useState({ items: null, error: '', fallback: false })
   const key = JSON.stringify([leg, travellers])
   useEffect(() => {
@@ -399,7 +400,7 @@ export default function Journey({ meta }) {
           <section>
             <div className="two journey-basics">
               <label>{t.jr.start}<input className="field" type="date" min={today()} value={journey.start} onChange={(e) => setStart(e.target.value)} /></label>
-              <label>{t.jr.travellers}<input className="field" type="number" min={1} max={30} value={journey.travellers} onChange={(e) => update({ travellers: Number(e.target.value) || 1, picks: {} })} /></label>
+              <label>{t.jr.travellers}<input className="field" type="number" min={1} max={30} value={journey.travellers} onChange={(e) => update({ travellers: e.target.value === '' ? '' : clampWhole(e.target.value, 1, 30), picks: {} })} onBlur={() => journey.travellers === '' && update({ travellers: 1 })} /></label>
             </div>
             <h2>{t.jr.yourTrip}{legs.length > 0 && <span className="muted"> · {fill(t.jr.stepsN, { n: legs.length })}</span>}</h2>
             {journey.legs.map((leg, i) => (

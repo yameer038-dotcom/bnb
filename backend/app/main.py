@@ -6,6 +6,7 @@ import secrets
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 
+from fastapi.responses import JSONResponse
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -15,11 +16,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .clock import syria_today
-from .availability import is_taken
+from .availability import accept_lock, is_taken
 from .expiry import run_forever, run_outbox_forever
 from .legal import TERMS_VERSION
 from .ratelimit import current_ip, require
-from .booking_rules import clean_number, pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
+from .booking_rules import _DIGITS, clean_number, pending_requests_like, refuse_own_listing, refuse_too_far, refuse_used_number
 from .auth import check_login, end_session, hash_password, optional_user, require_user, start_session
 from .data import BOOKING_FEE_PERCENT, CITIES, TYPES, WALLETS
 from .db import get_db, init_db
@@ -124,7 +125,7 @@ def refuse_unreasonable_dates(start: date, end: date | None = None) -> None:
         raise HTTPException(400, "stay_too_long")
 
 
-def make_quote(db: Session, stay: Stay) -> Quote:
+def make_quote(db: Session, stay: Stay, ignore: str | None = None) -> Quote:
     """Prices are always computed here, never taken from the browser."""
     place = find_place(db, stay.place_id)
     if stay.check_in < syria_today():
@@ -149,7 +150,7 @@ def make_quote(db: Session, stay: Stay) -> Quote:
         price = place.price
     if is_blocked(db, place.id, start, end):
         raise HTTPException(409, "dates_blocked")
-    if is_taken(db, place.id, start, end):
+    if is_taken(db, place.id, start, end, ignore=ignore):
         raise HTTPException(409, "dates_taken")
     total = sum(n.price for n in breakdown)
     pay_now = round(total * BOOKING_FEE_PERCENT / 100, 2)
@@ -175,8 +176,8 @@ def someone_else(request: BookingRequest) -> tuple[str | None, str | None]:
         raise HTTPException(400, "need_guest_details")
     from .features.handover import international_digits
 
-    digits = phone.removeprefix("+").replace(" ", "").replace("-", "")
-    if not (digits.isdigit() and 6 <= len(digits) <= 15):
+    digits = phone.removeprefix("+").replace(" ", "").replace("-", "").translate(_DIGITS)
+    if not (digits.isascii() and digits.isdigit() and 6 <= len(digits) <= 15):  # "²" is a digit to Python, not to a phone
         raise HTTPException(400, "bad_phone")
     if international_digits(phone) is None:  # a leading 0 that is not a Syrian mobile: which country?
         raise HTTPException(400, "phone_country_needed")
@@ -214,7 +215,19 @@ def public(table: dict) -> dict:
     return {key: {f: v for f, v in row.items() if f != "aliases"} for key, row in table.items()}
 
 
-@app.get("/api/health")
+@app.exception_handler(OverflowError)
+async def _number_too_big(request, exc):
+    """An id like 99999999999999999999 in an address does not exist: 404, not a 500 from the database driver (BE4-21)."""
+    return JSONResponse({"detail": "not_found"}, status_code=404)
+
+
+@app.exception_handler(UnicodeEncodeError)
+async def _lone_surrogate(request, exc):
+    """JSON may carry a half of an emoji (\\ud800) that cannot be written as text: refuse it instead of a 500 (BE3-09)."""
+    return JSONResponse({"detail": "bad_text"}, status_code=422)
+
+
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok"}
 
@@ -267,7 +280,8 @@ def search(request: Request, q: str, db: Session = Depends(get_db)):
         if f.max_price:
             query = query.where(Place.price <= f.max_price)
         query = apply_query(query.order_by(Place.position), params)
-        return apply_list([p for p in db.scalars(query) if set(f.amenities) <= set(p.amenities)], params)
+        # Only places that can be booked on the chosen dates count: otherwise "nothing matched X" is followed by an empty list (BE3-21).
+        return with_totals(db, apply_list([p for p in db.scalars(query) if set(f.amenities) <= set(p.amenities)], params), params)
 
     found = find(f)
     # Nothing matched every wish: say which wish to let go, and show what is left without it (so the person is
@@ -293,7 +307,6 @@ def search(request: Request, q: str, db: Session = Depends(get_db)):
         return sum(w in text for w in words)
     # "Cheap" means lowest price first; otherwise the best text matches first.
     cheap = "cheap" in words
-    found = with_totals(db, found, params)
     found.sort(key=lambda p: (-matches(p), getattr(p, "stay_total", p.price) if cheap else 0))
     return {
         "service": "stays",
@@ -320,8 +333,18 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
     if user is None:
         raise HTTPException(401, "sign_in")  # an answer has to reach someone (PROD-04)
     require("booking", user, per_user=20, per_ip=40)
-    result = make_quote(db, request)
     for_name, for_phone = someone_else(request)
+    try:
+        result = make_quote(db, request)
+    except HTTPException as error:
+        # A retry after the host accepted: the dates are taken by THIS booking. Say so, not "dates taken" (BE3-20).
+        mine = db.scalar(select(BookingRecord).where(
+            BookingRecord.guest_id == user.id, BookingRecord.status == "accepted", BookingRecord.place_id == request.place_id,
+            BookingRecord.check_in == request.check_in, BookingRecord.guests == request.guests, BookingRecord.pay_method == request.pay_method,
+            BookingRecord.kind == request.kind, BookingRecord.for_name.is_(for_name) if for_name is None else BookingRecord.for_name == for_name))
+        if error.detail != "dates_taken" or mine is None:
+            raise
+        return Booking(**make_quote(db, request, ignore=mine.reference).model_dump(), reference=mine.reference, status=mine.status)
     wallet = request.pay_method in WALLETS
     number = clean_number(request.transaction_number) if wallet else ""
     if wallet and not number:
@@ -330,31 +353,42 @@ def book(request: BookingRequest, db: Session = Depends(get_db), user: User | No
     refuse_own_listing(booked_place.owner_id, user)
     place_rule = booked_place.cancel_rule or "moderate"
     check_out = result.breakdown[-1].date + timedelta(days=1)
-    for first in pending_requests_like(db, BookingRecord, user, place_id=request.place_id, check_in=request.check_in,
-                                       check_out=check_out, pay_method=request.pay_method, guests=request.guests,
-                                       total=result.total):
-        if first.for_name == for_name and first.kind == request.kind:  # the same request sent again: keep the first
-            return Booking(**result.model_dump(), reference=first.reference, status=first.status)
-    refuse_used_number(db, request.pay_method, number, user)
-    record = BookingRecord(
-        reference=f"DEMO-{secrets.token_hex(6).upper()}",
-        place_id=request.place_id,
-        check_in=request.check_in,
-        check_out=check_out,
-        guests=request.guests,
-        pay_method=request.pay_method,
-        transaction_number=number,
-        total=result.total,
-        pay_now=result.pay_now,
-        status="pending",
-        guest_id=user.id if user else None,
-        kind=request.kind,
-        for_name=for_name,
-        for_phone=for_phone,
-        cancel_rule=place_rule,
-    )
-    db.add(record)
-    db.commit()
+    with accept_lock:  # the check and the save together: two identical requests at once make one booking (BE3-03)
+        for first in pending_requests_like(db, BookingRecord, user, place_id=request.place_id, check_in=request.check_in,
+                                           check_out=check_out, pay_method=request.pay_method, guests=request.guests,
+                                           total=result.total):
+            # The same request sent again (a lost answer) keeps the first. A different transfer number or phone, or a
+            # first number the admin rejected, is a correction: it must not be thrown away (BE3-04).
+            if first.for_name == for_name and first.kind == request.kind:
+                if first.transaction_number != number or (first.for_phone or None) != (for_phone or None) or first.payment_status == "rejected":
+                    # A correction: the number (or phone) the guest means now replaces the old one on the same request, which
+                    # goes back to waiting for the admin's check. The old request must not stay behind as a second one.
+                    refuse_used_number(db, request.pay_method, number, user)
+                    first.transaction_number, first.for_phone = number, for_phone
+                    if first.payment_status == "rejected":
+                        first.payment_status, first.payment_checked_at = "unpaid", None
+                    db.commit()
+                return Booking(**result.model_dump(), reference=first.reference, status=first.status)
+        refuse_used_number(db, request.pay_method, number, user)
+        record = BookingRecord(
+            reference=f"DEMO-{secrets.token_hex(6).upper()}",
+            place_id=request.place_id,
+            check_in=request.check_in,
+            check_out=check_out,
+            guests=request.guests,
+            pay_method=request.pay_method,
+            transaction_number=number,
+            total=result.total,
+            pay_now=result.pay_now,
+            status="pending",
+            guest_id=user.id if user else None,
+            kind=request.kind,
+            for_name=for_name,
+            for_phone=for_phone,
+            cancel_rule=place_rule,
+        )
+        db.add(record)
+        db.commit()
     return Booking(**result.model_dump(), reference=record.reference, status=record.status)
 
 

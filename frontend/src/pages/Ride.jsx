@@ -1,4 +1,5 @@
 import ReportListing from '../components/ReportListing.jsx'
+import { isoInDays } from '../syriaDate.js'
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -7,11 +8,7 @@ import { fill } from '../talkApi.js'
 import { DriverLanguages, DriverPicture, PayAndSend, QuoteLines, usePointName, useQuote } from '../components/ServiceParts.jsx'
 import { PointOptions, rideQuery } from './Transport.jsx'
 
-const inDays = (n) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-')
-}
+const inDays = isoInDays  // Syria's calendar (syriaDate.js)
 
 /** The driver's routes with prices: airports, other cities, inside the city. */
 function routes(driver) {

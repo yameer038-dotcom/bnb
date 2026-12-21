@@ -110,6 +110,9 @@ def decide(db: Session, host: User, reference: str, status: str) -> RequestOut:
     if status == "accepted" and payment_status(booking) not in ("card", "confirmed"):
         raise HTTPException(400, "payment_not_confirmed")
     with accept_lock:
+        db.refresh(booking)  # what the guest or an admin did a moment ago counts (BE5-08)
+        if booking.status != "pending":
+            raise HTTPException(409, "not_pending")
         if status == "accepted":
             lock_place(db, Place, place.id)
             if is_taken(db, place.id, booking.check_in, booking.check_out, ignore=booking.reference):

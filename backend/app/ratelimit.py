@@ -46,8 +46,22 @@ def allow(name: str, key, limit: int, seconds: int = 3600) -> bool:
 
 
 def require(name: str, user=None, per_user: int = 0, per_ip: int = 0, seconds: int = 3600, error: str = "too_many_requests") -> None:
-    """429 when the signed-in user or the address has done `name` too often in the window."""
-    ip_ok = not per_ip or allow(f"{name}:ip", current_ip.get(), per_ip, seconds)
-    user_ok = user is None or not per_user or allow(f"{name}:user", user.id, per_user, seconds)
-    if not (ip_ok and user_ok):
-        raise HTTPException(429, error)
+    """429 when the signed-in user or the address has done `name` too often in the window. Both windows are looked at first
+    and a hit is recorded only when both allow it: a refused request must not use up the address's allowance (BE3-11)."""
+    keys = []
+    if per_ip:
+        keys.append(((f"{name}:ip", current_ip.get()), per_ip))
+    if user is not None and per_user:
+        keys.append(((f"{name}:user", user.id), per_user))
+    now = time.monotonic()
+    with _lock:
+        windows = []
+        for key, limit in keys:
+            window = _hits[key]
+            while window and window[0] <= now - seconds:
+                window.popleft()
+            windows.append((window, limit))
+        if any(len(window) >= limit for window, limit in windows):
+            raise HTTPException(429, error)
+        for window, _ in windows:
+            window.append(now)

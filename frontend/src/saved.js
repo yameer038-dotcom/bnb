@@ -25,7 +25,7 @@ function load(userId) {
   api
     .saved()
     .then((places) => loading === current && update({ userId, ids: new Set(places.map((p) => p.id)) }))
-    .catch(() => {})
+    .catch(() => { if (loading === current) loading = null })  // the next heart asks again
 }
 
 /** The saved place ids for this user (an empty set while signed out). */

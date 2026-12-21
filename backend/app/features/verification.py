@@ -80,6 +80,7 @@ class Verification(Base):
     offers: Mapped[list] = mapped_column(JSON, default=list)  # home, car, driver, guide: when sent
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    files_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the newest upload: the 30 days of the photos count from it too
     reason: Mapped[str | None] = mapped_column(String(500))  # for a fix, a rejection or a removal
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     licensed_guide: Mapped[bool] = mapped_column(default=False)
@@ -206,11 +207,18 @@ def recheck(db: Session, user_id: int, why: str) -> None:
 
 
 def purge_old_photos(db: Session) -> None:
-    """Delete ID and proof photos 30 days after the decision; keep what was checked."""
+    """Delete ID and proof photos 30 days after the last decision or the last upload, whichever is newer, for everyone who is
+    not waiting for a decision: also hosts asked to fix something who never came back, and hosts who never sent (BE4-09). A
+    host renewing an expired tick has just uploaded, so those photos stay (BE4-10)."""
     cutoff = _now() - KEEP_PHOTOS_FOR
-    for row in db.scalars(select(Verification).where(Verification.decided_at.is_not(None))):
-        # not "needs_fix": the host may have uploaded new photos since the decision
-        if row.files and row.status in ("verified", "removed") and _utc(row.decided_at) < cutoff:
+    for row in db.scalars(select(Verification)):
+        if not row.files or row.status == "waiting":
+            continue
+        dates = [_utc(d) for d in (row.decided_at, row.files_at) if d is not None]
+        if not dates:  # photos from before this was recorded: the 30 days start now
+            row.files_at = _now()
+            continue
+        if max(dates) < cutoff:
             for name in row.files.values():
                 (private_dir() / name).unlink(missing_ok=True)
             row.files = {}
@@ -315,6 +323,7 @@ async def upload(slot: str, request: Request, db: Session = Depends(get_db), hos
     if old := (row.files or {}).get(slot):
         (private_dir() / old).unlink(missing_ok=True)
     row.files = {**(row.files or {}), slot: name}
+    row.files_at = _now()
     db.commit()
     return _out(db, host, row)
 
@@ -517,6 +526,8 @@ def decide(user_id: int, body: Decision, db: Session = Depends(get_db), admin: U
     if body.action in ("fix", "reject") and not reason:
         raise HTTPException(400, "reason_needed")
     if body.action == "approve":
+        if not db.get(User, user_id).phone_verified:
+            raise HTTPException(409, "phone_not_verified")  # the number the host confirmed may have been swapped meanwhile (BE4-16)
         if set(body.checked) != set(CHECKS) - ({"call_done"} if not (NEEDS_CALL & set(row.offers or [])) else set()):
             raise HTTPException(400, "checklist_incomplete")
         row.status, row.reason, row.verified_at, row.checked = "verified", None, _now(), list(body.checked)
@@ -526,6 +537,9 @@ def decide(user_id: int, body: Decision, db: Session = Depends(get_db), admin: U
         row.offline = []
     elif body.action == "fix":
         row.status, row.reason = "needs_fix", reason
+    elif row.kept_offers:
+        # Only the new offer (a guide, say) was refused: the host goes back to what was checked before, tick and all (BE4-12).
+        row.status, row.reason, row.offers, row.kept_offers = "verified", None, list(row.kept_offers), []
     else:
         row.status, row.reason, row.kept_offers = "removed", reason, []
     row.decided_at = _now()

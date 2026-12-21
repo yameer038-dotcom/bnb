@@ -1,6 +1,6 @@
 """Admin dashboard: overview counts, listings (suspend and restore), bookings and wallet payments."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -91,7 +91,8 @@ def set_suspended(db: Session, place_id: str, suspended: bool) -> Place:
         owner = db.get(User, place.owner_id) if place.owner_id else None
         # Back to live only if it could be published today: complete, phone checked and the tick held.
         ok = is_complete(place) and owner is not None and owner.phone_verified and is_verified(db, owner.id)
-        place.status = "live" if ok else "draft"
+        # An example home without an owner has nobody to publish it again: it goes straight back (BE4-23).
+        place.status = "live" if ok or (owner is None and is_complete(place)) else "draft"
     return place
 
 
@@ -145,7 +146,8 @@ def set_listing_suspended(db: Session, listing_id: str, suspended: bool) -> Serv
     if suspended:
         row.status = "suspended"
     elif row.status == "suspended":
-        row.status = "draft"  # the host publishes it again, which repeats every publishing check
+        # The host publishes it again, which repeats every publishing check; an example with no owner goes straight back (BE4-23).
+        row.status = "live" if row.owner_id is None else "draft"
     return row
 
 
@@ -237,6 +239,7 @@ def decide_payment(reference: str, body: PaymentDecision, db: Session = Depends(
     if booking.status != "pending":
         raise HTTPException(409, "not_pending")
     booking.payment_status = body.status
+    booking.payment_checked_at = datetime.now(timezone.utc)  # the host's 48 hours start now (BE5-02)
     db.commit()
     guest = db.get(User, booking.guest_id) if booking.guest_id else None
     return booking_out(booking, db.get(Place, booking.place_id), guest)

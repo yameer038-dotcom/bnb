@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
@@ -16,19 +16,21 @@ const WALLETS = ['shamcash', 'syriatel', 'mtn']
 function ConfirmButton({ label, what, className, disabled, disabledReason, onConfirm }) {
   const { t } = useLang()
   const [asking, setAsking] = useState(false)
+  const opener = useRef(null)
+  const close = () => { setAsking(false); setTimeout(() => opener.current?.focus(), 0) }  // focus back on the button that asked
   if (!asking) {
     return (
       <span className="confirm-wrap">
-        <button type="button" className={className} disabled={disabled} onClick={() => setAsking(true)}>{label}</button>
+        <button ref={opener} type="button" className={className} disabled={disabled} onClick={() => setAsking(true)}>{label}</button>
         {disabled && disabledReason && <span className="muted">{disabledReason}</span>}
       </span>
     )
   }
   return (
-    <div className="stack-tight cancel-ask" role="group" aria-label={label} onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}>
+    <div className="stack-tight cancel-ask" role="group" aria-label={label} onKeyDown={(e) => e.key === 'Escape' && close()}>
       <p className="note">{what}</p>
       <div className="two">
-        <button type="button" className="outline" autoFocus onClick={() => setAsking(false)}>{t.adminBack}</button>
+        <button type="button" className="outline" autoFocus onClick={close}>{t.adminBack}</button>
         <button type="button" className="button" onClick={() => { setAsking(false); onConfirm() }}>{t.adminSure}: {label}</button>
       </div>
     </div>
@@ -376,7 +378,7 @@ export default function Admin() {
       <h1>{t.admin}</h1>
       <div className="admin-tabs" role="tablist">
         {TABS.map((name) => (
-          <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} aria-pressed={tab === name} onClick={() => setTab(name)}>
+          <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
             {name === 'verify' ? t.vf.admin.tab : t.adminTabs[name]}
           </button>
         ))}

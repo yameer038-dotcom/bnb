@@ -259,6 +259,8 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
     # bookings stay, without the names of the person and of the relatives they booked for
     db.execute(BookingRecord.__table__.update().where(BookingRecord.guest_id == user.id).values(for_name=None, for_phone=None))
     db.execute(ServiceBooking.__table__.update().where(ServiceBooking.guest_id == user.id).values(for_name=None, for_phone=None))
+    for booking in db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id)).all():  # the notes, flights and meeting places
+        booking.details = {k: v for k, v in (booking.details or {}).items() if k not in ("note", "meeting", "flight")}
 
     user.email = f"deleted-{user.id}-{secrets.token_hex(4)}@deleted.invalid"
     user.name = "Deleted user"

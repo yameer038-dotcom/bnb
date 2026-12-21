@@ -28,3 +28,10 @@ test('bookings for someone else are grouped by that person', () => {
   const trips = groupTrips(tripItems([{ ...stay, for_name: 'Lina', for_phone: '0933' }, { ...stay, reference: 'S3' }], [], '2030-06-01'))
   assert.deepEqual(trips.map((x) => x.person).sort(), ['Lina|0933', 'me'])
 })
+
+test('a day visit is a one-day trip: it ends on its day, with no night after it', () => {
+  const visit = { reference: 'D1', kind: 'day', status: 'accepted', check_in: '2030-06-10', check_out: '2030-06-11' }
+  const [trip] = groupTrips(tripItems([visit], [], '2030-06-10'))
+  assert.equal(trip.end, '2030-06-10')
+  assert.equal(tripItems([visit], [], '2030-06-11').length, 0)  // gone the day after
+})

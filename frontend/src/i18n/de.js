@@ -164,6 +164,7 @@ export default {
     transaction_used: 'Diese Transaktionsnummer wurde bereits von jemand anderem verwendet. Prüfen Sie die Nummer auf Ihrem Zahlungsbeleg.',
     place_not_found: 'Diese Unterkunft wurde nicht gefunden.',
     lost_answer: 'Wir haben Ihre Anfrage vielleicht erhalten, aber die Antwort ist nicht bei Ihnen angekommen. Prüfen Sie Ihre Reisen, bevor Sie sie noch einmal senden.',
+    bad_text: 'Dieser Text enthält ein Zeichen, das die App nicht speichern kann.',
     server: 'Etwas ist schiefgelaufen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
     bad_login: "E-Mail oder Passwort ist falsch.",
     email_taken: "Für diese E-Mail gibt es schon ein Konto.",

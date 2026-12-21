@@ -164,6 +164,7 @@ export default {
     transaction_used: "Ce numéro de transaction a déjà été utilisé par quelqu'un d'autre. Vérifiez le numéro sur votre reçu de paiement.",
     place_not_found: "Ce logement est introuvable.",
     lost_answer: 'Nous avons peut-être reçu votre demande, mais la réponse ne vous est pas parvenue. Vérifiez Vos voyages avant de la renvoyer.',
+    bad_text: "Ce texte contient un caractère que l'application ne peut pas enregistrer.",
     server: "Une erreur s'est produite. Vérifiez votre connexion internet et réessayez.",
     bad_login: "E-mail ou mot de passe incorrect.",
     email_taken: "Un compte existe déjà avec cet e-mail.",

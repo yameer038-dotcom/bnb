@@ -1,4 +1,5 @@
 import { waDigits } from '../phone.js'
+import { syriaToday } from '../syriaDate.js'
 import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
@@ -12,7 +13,7 @@ import { fill } from '../talkApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { VerifyCard } from './Verification.jsx'
 import BackLink from '../components/BackLink.jsx'
-import { firstName } from '../names.js'
+import { firstName, initials } from '../names.js'
 import { ServiceDetails } from '../components/ServiceRequest.jsx'
 
 // The hosting side's home (#/hosting): requests to answer, what the host offers, and
@@ -59,10 +60,8 @@ export function OfferCards({ counts = {} }) {
 
 // ---- The host's "Today" (#/hosting), ordered by urgency ----
 
-const pad = (n) => String(n).padStart(2, '0')
-export const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+export const isoToday = syriaToday  // Syria's calendar, like the server (syriaDate.js)
 const PAID = ['card', 'confirmed']
-const initials = (name = '') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
 export { firstName }
 
 export { waDigits }
@@ -125,8 +124,8 @@ export default function HostingHome() {
   const questions = conversations.filter((c) => c.role === 'host' && c.unread > 0)
   const accepted = stays.filter((r) => r.status === 'accepted')
   const arriving = accepted.filter((r) => r.check_in === today)
-  const leaving = accepted.filter((r) => r.check_out === today)
-  const staying = accepted.filter((r) => r.check_in < today && r.check_out > today)
+  const leaving = accepted.filter((r) => r.kind !== 'day' && r.check_out === today)  // a day visit ends the evening it starts
+  const staying = accepted.filter((r) => r.kind !== 'day' && r.check_in < today && r.check_out > today)
   const lists = { arriving, leaving, staying }
   const next = accepted.filter((r) => r.check_in >= today).sort((a, b) => a.check_in.localeCompare(b.check_in))[0]
   const coming = all.filter((r) => ['pending', 'accepted'].includes(r.status) && r.check_in > today)
@@ -194,6 +193,7 @@ export default function HostingHome() {
               const due = r.created_at ? new Date(new Date(r.created_at).getTime() + 24 * 3600 * 1000) : null
               const conversation = r.service ? null : conversationFor(r)
               const nights = Math.round((new Date(r.check_out) - new Date(r.check_in)) / 86400000)
+              const lengthText = r.kind === 'day' ? t.cal.dayUse : nightsText(t, nights)
               return (
                 <article key={r.reference} className="dash-card needs">
                   <span className="dash-icon amber" aria-hidden="true"><ServiceIcon name="today" size={26} /></span>
@@ -204,7 +204,7 @@ export default function HostingHome() {
                       {r.service && <Chip tone="blue">{t.svc.tags[r.service]}</Chip>}
                     </div>
                     <div className="muted-line">
-                      <bdi>{tr(r.place_name)}</bdi> · {fmt(r.check_in, { day: 'numeric', month: 'short' })}{r.service ? '' : ` – ${fmt(r.check_out, { day: 'numeric', month: 'short' })} · ${nightsText(t, nights)}`}
+                      <bdi>{tr(r.place_name)}</bdi> · {fmt(r.check_in, { day: 'numeric', month: 'short' })}{r.service ? '' : r.kind === 'day' ? ` · ${lengthText}` : ` – ${fmt(r.check_out, { day: 'numeric', month: 'short' })} · ${lengthText}`}
                       {r.guests ? ` · ${t.assistant.guestsN.replace('{n}', r.guests)}` : ''} · {money(r.total)}
                     </div>
                     {r.service && <div className="muted-line"><ServiceDetails item={r} /></div>}  {/* the time, route and flight of a ride: what the driver needs to decide */}
@@ -255,7 +255,7 @@ export default function HostingHome() {
                     <span className="avatar-initials" aria-hidden="true">{initials(who(r))}</span>
                     <div className="today-who">
                       <strong><bdi>{who(r)}</bdi></strong>
-                      <span className="muted-line"><bdi>{tr(r.place_name)}</bdi> · {t.assistant.guestsN.replace('{n}', r.guests)} · {nightsText(t, nights)}</span>
+                      <span className="muted-line"><bdi>{tr(r.place_name)}</bdi> · {t.assistant.guestsN.replace('{n}', r.guests)} · {r.kind === 'day' ? t.cal.dayUse : nightsText(t, nights)}</span>
                     </div>
                     <div className="today-when">
                       <strong>{tab === 'arriving' ? h.checkIn : tab === 'leaving' ? h.checkOut : fill(h.until, { date: fmt(r.check_out, { day: 'numeric', month: 'short' }) })}</strong>
@@ -281,7 +281,7 @@ export default function HostingHome() {
                   <DateBlock iso={r.check_in} />
                   <div className="today-who">
                     <strong><bdi>{who(r)}</bdi></strong>
-                    <span className="muted-line"><bdi>{tr(r.place_name)}</bdi>{r.service ? '' : ` · ${nightsText(t, Math.round((new Date(r.check_out) - new Date(r.check_in)) / 86400000))}`}</span>
+                    <span className="muted-line"><bdi>{tr(r.place_name)}</bdi>{r.service ? '' : ` · ${r.kind === 'day' ? t.cal.dayUse : nightsText(t, Math.round((new Date(r.check_out) - new Date(r.check_in)) / 86400000))}`}</span>
                   </div>
                   <span className="coming-chips">
                     {r.service && <Chip tone="blue">{t.svc.tags[r.service]}</Chip>}

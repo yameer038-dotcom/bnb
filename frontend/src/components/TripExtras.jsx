@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { firstName } from '../names.js'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
 import { servicesApi } from '../servicesApi.js'
@@ -35,7 +36,7 @@ function Handover({ contact, item }) {
   const { user } = useUser()
   if (!contact.phone) return <p className="note">{t.handNoPhone}</p>
   const name = (n) => (n ?? '').replace(/\s*\(.*?\)\s*/g, ' ').trim()
-  const fields = { host: name(contact.name).split(' ')[0], guest: name(item?.for_name || user?.name), home: tr(item?.place_name ?? {}),
+  const fields = { host: firstName(name(contact.name)), guest: name(item?.for_name || user?.name), home: tr(item?.place_name ?? {}),
     from: item ? dateText(item.check_in, lang) : '', to: item ? dateText(item.check_out, lang) : '' }
   const text = item ? fill(item.service ? t.wa.serviceText : t.wa.hostText, fields) : fill(t.handWaText, { ref: contact.reference })
   const label = ['transport', 'car_rental'].includes(item?.service) ? t.wa.driver : item?.service ? t.wa.provider : t.wa.host

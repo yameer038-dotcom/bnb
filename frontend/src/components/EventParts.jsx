@@ -90,8 +90,10 @@ export function lowestPrice(event) {
 }
 
 export function priceText(t, event) {
-  const low = lowestPrice(event)
-  return low === 0 ? t.ev.free : fill(t.ev.fromPrice, { price: money(low) })
+  // "Free" only when every ticket is free; otherwise the standard (adult) ticket is the price people mean (FE4-03).
+  const standard = event.tickets.standard
+  if (Object.values(event.tickets).every((price) => price === 0)) return t.ev.free
+  return fill(t.ev.fromPrice, { price: money(standard ?? lowestPrice(event)) })
 }
 
 /** An event in the results: picture, when, where, and the lowest price. */

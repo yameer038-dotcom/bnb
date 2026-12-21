@@ -2,18 +2,21 @@ import { DEMO, demoRequest } from './demo.js'
 
 async function request(path, options) {
   if (DEMO) return demoRequest(path, options)
+  // The answer to a request that creates a booking can get lost on a bad line although the server saved it: whatever goes
+  // wrong after it was sent (dropped line, cut-off body, a proxy giving up) is "we may have received it" (FE4-06).
+  const creates = options?.method === 'POST' && /\/bookings$/.test(path)
   let res
   try {
     res = await fetch(`/api${path}`, options)
   } catch (e) {
     if (e.name === 'AbortError') throw e
-    // The answer to a request that creates a booking can get lost on a bad line although the server saved it.
-    throw new Error(options?.method === 'POST' && /\/bookings$/.test(path) ? 'lost_answer' : 'server')
+    throw new Error(creates ? 'lost_answer' : 'server')
   }
   // An error answer may have no readable body; a good answer that cannot be read is an error, not an empty result.
-  const body = res.status === 204 ? {} : await res.json().catch((e) => (res.ok ? Promise.reject(e.name === 'AbortError' ? e : new Error('server')) : {}))
+  const body = res.status === 204 ? {} : await res.json().catch((e) => (res.ok ? Promise.reject(e.name === 'AbortError' ? e : new Error(creates ? 'lost_answer' : 'server')) : {}))
   if (!res.ok) {
     if (typeof body.detail === 'string') throw new Error(body.detail)
+    if (creates && res.status >= 502 && res.status <= 504) throw new Error('lost_answer')
     throw new Error(res.status === 422 ? 'invalid' : 'server')
   }
   return body
@@ -46,7 +49,8 @@ export const api = {
   quote: (stay) => post('/quotes', stay),
   book: (booking) => post('/bookings', booking),
 
-  me: () => request('/auth/me').catch(() => null),
+  // null means "not signed in" (a 401) and nothing else: a dropped line or a 502 is an error, not a sign-out (FE4-05).
+  me: () => request('/auth/me').catch((e) => (e.message === 'sign_in' ? null : Promise.reject(e))),
   signup: (data) => post('/auth/signup', data),
   becomeHost: () => post('/auth/become-host'),
   login: (data) => post('/auth/login', data),

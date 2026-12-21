@@ -101,6 +101,8 @@ def busy(db: Session, guide: ServiceListing, day: date) -> bool:
 def guides(city: City | None = None, day: date | None = None, language: DriverLanguage | None = None,
            specialty: Specialty | None = None, people: int = 0, limit: int = Query(0, ge=0, le=100), db: Session = Depends(get_db)):
     """Live guides. A city finds those who guide there; with a day, guides already booked that day are left out."""
+    if day:
+        refuse_too_far(day)  # the same furthest date as a quote (BE5-11)
     query = select(ServiceListing).where(ServiceListing.service == SERVICE, ServiceListing.status == "live")
     results = []
     for guide in db.scalars(query.order_by(ServiceListing.position, ServiceListing.created_at)):

@@ -164,6 +164,7 @@ export default {
     transaction_used: 'This transaction number was already used by someone else. Check the number on your payment receipt.',
     place_not_found: 'This place was not found.',
     lost_answer: 'We may have received your request, but the answer did not reach you. Check Your trips before sending it again.',
+    bad_text: 'That text has a character the app cannot save.',
     server: 'Something went wrong. Check your internet connection and try again.',
     bad_login: "Wrong email or password.",
     email_taken: "An account with this email already exists.",

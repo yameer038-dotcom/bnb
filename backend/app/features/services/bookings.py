@@ -7,7 +7,7 @@
 """
 
 import secrets
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -28,6 +28,7 @@ from ...requests import payment_status
 from ...schemas import PayMethod
 from ...booking_rules import guest_fee_refundable
 from ..handover import Contact, verified_phone, whatsapp_digits
+from ..messages import UtcDatetime
 from .models import ServiceBooking, ServiceListing
 
 router = APIRouter(prefix="/api/services")
@@ -61,7 +62,9 @@ def is_listing_taken(db: Session, listing_id: str, start: date, end: date, ignor
 
 
 def create_booking(db: Session, listing: ServiceListing, start: date, end: date, details: dict, total: float,
-                   pay: PayDetails, user: User | None) -> ServiceBooking:
+                   pay: PayDetails, user: User | None, recheck=None) -> ServiceBooking:
+    """Save a pending request. `recheck` (events: are the seats still there?) runs under the same lock as the save, after
+    the "same request again" check, so two orders at the same moment cannot both take the last seat (BE5-01)."""
     from ...main import someone_else  # here: main imports the features
 
     if user is None:
@@ -69,25 +72,39 @@ def create_booking(db: Session, listing: ServiceListing, start: date, end: date,
     require("booking", user, per_user=20, per_ip=40)
 
     for_name, for_phone = someone_else(pay)
-    wallet = pay.pay_method in WALLETS
+    free = total <= 0  # a free event: nothing to pay, so no transfer number and no payment check (BE5-06)
+    wallet = pay.pay_method in WALLETS and not free
     number = clean_number(pay.transaction_number) if wallet else ""
     if wallet and not number:
         raise HTTPException(400, "need_transaction")
     refuse_own_listing(listing.owner_id, user)
-    for first in pending_requests_like(db, ServiceBooking, user, listing_id=listing.id, start_date=start, end_date=end,
-                                       pay_method=pay.pay_method, total=total):
-        if first.details == details and first.for_name == for_name:  # the same request sent again: keep the first
-            return first
-    refuse_used_number(db, pay.pay_method, number, user)
-    booking = ServiceBooking(
-        reference=f"DEMO-{secrets.token_hex(6).upper()}",
-        service=listing.service, listing_id=listing.id, guest_id=user.id if user else None,
-        start_date=start, end_date=end, details=details, total=total, pay_now=split(total)[0],
-        pay_method=pay.pay_method, transaction_number=number, status="pending",
-        for_name=for_name, for_phone=for_phone,
-    )
-    db.add(booking)
-    db.commit()
+    with accept_lock:
+        lock_place(db, ServiceListing, listing.id)
+        for first in pending_requests_like(db, ServiceBooking, user, listing_id=listing.id, start_date=start, end_date=end,
+                                           pay_method=pay.pay_method, total=total):
+            # The same request sent again (a lost answer): keep the first. With another transfer number, or after the
+            # admin rejected the first number, it is a correction and must not be thrown away (BE5-09).
+            if first.details == details and first.for_name == for_name:
+                if first.transaction_number != number or (first.for_phone or None) != (for_phone or None) or first.payment_status == "rejected":
+                    refuse_used_number(db, pay.pay_method, number, user)  # a correction replaces the old number on the same request
+                    first.transaction_number, first.for_phone = number, for_phone
+                    if first.payment_status == "rejected":
+                        first.payment_status, first.payment_checked_at = "unpaid", None
+                    db.commit()
+                return first
+        refuse_used_number(db, pay.pay_method, number, user)
+        if recheck is not None:
+            recheck()
+        booking = ServiceBooking(
+            reference=f"DEMO-{secrets.token_hex(6).upper()}",
+            service=listing.service, listing_id=listing.id, guest_id=user.id if user else None,
+            start_date=start, end_date=end, details=details, total=total, pay_now=split(total)[0],
+            pay_method=pay.pay_method, transaction_number=number, status="pending",
+            payment_status="confirmed" if free else None,
+            for_name=for_name, for_phone=for_phone,
+        )
+        db.add(booking)
+        db.commit()
     return booking
 
 
@@ -115,7 +132,7 @@ class ServiceRequestOut(BaseModel):
     for_name: str | None = None
     for_phone: str | None = None
     details: dict
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 def _out(db: Session, booking: ServiceBooking, listing: ServiceListing | None = None) -> ServiceRequestOut:
@@ -173,6 +190,9 @@ def decide(db: Session, host: User, reference: str, status: str) -> ServiceReque
         from .registry import SERVICES
 
     with accept_lock:
+        db.refresh(booking)  # what the guest or an admin did a moment ago counts (BE5-08)
+        if booking.status != "pending":
+            raise HTTPException(409, "not_pending")
         if status == "accepted":
             lock_place(db, ServiceListing, listing.id)
             # A driver can take several rides a day and an event sells many tickets a day (seats are
@@ -236,7 +256,9 @@ def handover(db: Session = Depends(get_db), user: User = Depends(require_user)):
     """Phones of the other side of accepted bookings, as for stays (app/features/handover.py)."""
     rows = db.execute(
         select(ServiceBooking, ServiceListing).join(ServiceListing, ServiceBooking.listing_id == ServiceListing.id)
-        .where(ServiceBooking.status == "accepted", or_(ServiceBooking.guest_id == user.id, ServiceListing.owner_id == user.id))
+        .where(ServiceBooking.status == "accepted", or_(ServiceBooking.guest_id == user.id, ServiceListing.owner_id == user.id),
+               ServiceBooking.end_date >= syria_today() - timedelta(days=30))
+        .order_by(ServiceBooking.start_date)  # the soonest first
         .limit(MAX_ROWS)
     ).all()
     contacts = []
@@ -277,8 +299,13 @@ def admin_bookings(status: str = "", payment: str = "", pay_method: str = "", q:
     if q.strip():
         needle = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         query = query.where(or_(ServiceBooking.reference.ilike(needle, escape="\\"), ServiceBooking.listing_id.ilike(needle, escape="\\")))
-    rows = [_admin_out(db, *row) for row in db.execute(query.limit(MAX_ROWS)).all()]
-    return [row for row in rows if row.payment_status == payment] if payment else rows
+    if payment == "card":
+        query = query.where(ServiceBooking.pay_method == "card")
+    elif payment == "unpaid":
+        query = query.where(ServiceBooking.pay_method != "card", or_(ServiceBooking.payment_status.is_(None), ServiceBooking.payment_status == "unpaid"))
+    elif payment:
+        query = query.where(ServiceBooking.pay_method != "card", ServiceBooking.payment_status == payment)
+    return [_admin_out(db, *row) for row in db.execute(query.limit(MAX_ROWS)).all()]
 
 
 class PaymentDecision(BaseModel):
@@ -295,5 +322,6 @@ def decide_payment(reference: str, body: PaymentDecision, db: Session = Depends(
     if booking.status != "pending":
         raise HTTPException(409, "not_pending")
     booking.payment_status = body.status
+    booking.payment_checked_at = datetime.now(timezone.utc)  # the host's 48 hours start now (BE5-02)
     db.commit()
     return _admin_out(db, booking, listing)

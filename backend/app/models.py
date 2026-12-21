@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timezone
 
 from sqlalchemy import JSON, DateTime, ForeignKey, String, event
@@ -5,6 +6,17 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base
 from .locations import approx_location
+
+
+_NAME_PREFIX = {"أم", "ام", "أبو", "ابو", "أبي", "عبد", "um", "umm", "oum", "abu", "abou", "abo", "abd", "abdel", "abdul", "abdal", "bint", "ibn", "ben"}
+
+
+def first_name(name: str) -> str:
+    """The name a guest sees: "Um Khaled", "Abu Samer", "Abdul Rahman" keep the word after the prefix (same rule as frontend/src/names.js)."""
+    words = re.sub(r"\(.*?\)", "", name).split()
+    if len(words) > 1 and words[0].lower() in _NAME_PREFIX:
+        return f"{words[0]} {words[1]}"
+    return words[0] if words else ""
 
 
 class Place(Base):
@@ -24,6 +36,7 @@ class Place(Base):
     amenities: Mapped[list] = mapped_column(JSON, default=list)
     photos: Mapped[list] = mapped_column(JSON, default=list)  # file names, cover first
     status: Mapped[str] = mapped_column(String(16), default="live", index=True)  # draft, live or suspended (by an admin)
+    was_live: Mapped[bool | None] = mapped_column(default=None)  # shown to guests at least once: its address is then a checked one (BE3-06)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     # Pricing rules and day use (see app/features/calendar.py). None means not set.
     weekend_price: Mapped[int | None]  # Friday and Saturday nights
@@ -85,7 +98,7 @@ def _host_facts(place) -> dict:
     cache = session.info.setdefault("host_facts", {})
     if place.owner_id not in cache:
         owner = session.get(User, place.owner_id)
-        first = owner.name.split("(")[0].strip().split(" ")[0] if owner and owner.name else None
+        first = first_name(owner.name) if owner and owner.name else None
         cache[place.owner_id] = {"tick": public_tick(session, place.owner_id), "first_name": first}
     return cache[place.owner_id]
 
@@ -111,6 +124,7 @@ class BookingRecord(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")  # pending, accepted, declined or cancelled
     # unpaid, confirmed or rejected by an admin; None (older rows) means unpaid. Card stays simulated.
     payment_status: Mapped[str | None] = mapped_column(String(16))
+    payment_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when an admin confirmed or rejected it: the host's 48 hours start then
     cancelled_by: Mapped[str | None] = mapped_column(String(8))  # guest or host
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fee_refundable: Mapped[bool | None]  # set when cancelled; the demo only records it

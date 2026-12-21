@@ -55,6 +55,7 @@ class ServiceBooking(Base):
     pay_method: Mapped[str] = mapped_column(String(16))
     transaction_number: Mapped[str] = mapped_column(String(40), default="")
     payment_status: Mapped[str | None] = mapped_column(String(16))  # unpaid, confirmed or rejected (wallets)
+    payment_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when an admin checked it: the host's 48 hours start then
     status: Mapped[str] = mapped_column(String(16), default="pending")  # pending, accepted, declined or cancelled
     for_name: Mapped[str | None] = mapped_column(String(80))
     for_phone: Mapped[str | None] = mapped_column(String(32))

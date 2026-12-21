@@ -694,6 +694,7 @@ def test_the_scheduled_job_deletes_old_id_photos_sessions_and_codes_without_any_
         names = list(row.files.values())
         assert all((private_dir() / n).exists() for n in names)
         row.status, row.decided_at = "verified", datetime.now(timezone.utc) - timedelta(days=31)
+        row.files_at = datetime.now(timezone.utc) - timedelta(days=31)  # the photos were uploaded then too
         db.add_all([
             AuthSession(token_hash="old" * 21 + "x", user_id=me, expires_at=naive_now - timedelta(days=1)),
             OneTimeCode(purpose="phone", user_id=me, target="+963", code_hash="x", created_at=naive_now - timedelta(days=3),
@@ -760,7 +761,10 @@ def test_live_whatsapp_email_and_sms_send_what_the_providers_expect(monkeypatch,
         def __exit__(self, *exc):
             return False
 
-        def starttls(self):
+        def starttls(self, context=None):
+            import ssl
+
+            assert context is not None and context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname  # BE4-03
             sent.append("starttls")
 
         def login(self, user, password):
@@ -1279,3 +1283,85 @@ def test_the_admin_search_takes_percent_signs_literally(client):
     assert len(client.get("/api/admin/bookings", params={"q": "DEMO"}).json()) == 1
     assert client.get("/api/admin/bookings", params={"q": "%"}).json() == []  # not "match everything"
     assert client.get("/api/admin/bookings", params={"q": "_"}).json() == []
+
+
+def test_photos_of_a_host_who_never_came_back_are_deleted_but_a_renewal_keeps_its_new_photos(client):  # BE4-09, BE4-10
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.expiry import purge_old_data
+    from app.features.verification import Verification, private_dir
+    from tests.helpers import account
+    from tests.test_verification import do_steps
+
+    account(client, "never@example.com", verified=False)
+    client.put("/api/verification/consent")
+    for slot in ("id_front", "id_back", "selfie"):
+        assert client.put(f"/api/verification/files/{slot}", content=b"\xff\xd8\xff\xe0" + b"1" * 100).status_code == 200
+    never = client.get("/api/auth/me").json()["id"]
+    account(client, "renew@example.com", verified=False)
+    do_steps(client)
+    renew = client.get("/api/auth/me").json()["id"]
+    old = datetime.now(timezone.utc) - timedelta(days=60)
+    with SessionLocal() as db:
+        a, b = db.get(Verification, never), db.get(Verification, renew)
+        a.files_at = old                                     # uploaded 60 days ago, never sent: no decision at all
+        b.status, b.decided_at = "verified", old             # verified a long time ago, new photos uploaded just now
+        db.commit()
+        purge_old_data(db)
+        assert db.get(Verification, never).files == {}
+        assert db.get(Verification, renew).files and all((private_dir() / n).exists() for n in db.get(Verification, renew).files.values())
+
+
+def test_parallel_wrong_codes_use_up_the_five_tries(client):  # BE4-02: 40 guesses at once used to count as one try
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app import ratelimit
+    from app.db import SessionLocal
+    from app.features.trust import OneTimeCode
+    from tests.helpers import account
+
+    account(client, "victim@example.com", role="guest")
+    client.cookies.clear()
+    assert client.post("/api/auth/forgot", json={"email": "victim@example.com"}).status_code == 200
+    ratelimit.reset()
+
+    def guess(n):
+        return client.post("/api/auth/reset", json={"email": "victim@example.com", "code": f"{n:06d}", "password": "a new password"}).status_code
+
+    with ThreadPoolExecutor(20) as pool:
+        answers = list(pool.map(guess, range(20)))
+    with SessionLocal() as db:
+        tries = db.query(OneTimeCode).filter(OneTimeCode.purpose == "reset").one().tries
+    assert tries == 5, tries  # never more than five guesses were judged
+    assert answers.count(400) <= 20
+
+
+def test_a_new_assistant_conversation_does_not_lock_the_database_while_the_ai_thinks(client, monkeypatch):  # BE4-01
+    import sqlite3
+
+    from app import gemini
+    from app.db import engine
+    from app.features import assistant
+
+    monkeypatch.setattr(assistant, "available", lambda: True)
+    monkeypatch.setattr(assistant, "_visitor_allowed", lambda user: True)
+    monkeypatch.setattr(gemini, "provider", lambda: "gemini")
+    seen = {}
+
+    def slow_turn(db, history, message, lang):
+        db.execute(__import__("sqlalchemy").text("select 1 from places limit 1"))  # the first query used to write the new row
+        other = sqlite3.connect(engine.url.database, timeout=0.2)
+        try:
+            other.execute("BEGIN IMMEDIATE")  # another writer (a sign-up, a booking) must get in while the AI thinks
+            seen["free"] = True
+            other.rollback()
+        except sqlite3.OperationalError:
+            seen["free"] = False
+        finally:
+            other.close()
+        return {"reply": "ok", "places": [], "booking": None, "cars": [], "car_booking": None, "services": [], "drafts": [], "trip": None}
+
+    monkeypatch.setattr(assistant, "run_turn_gemini", slow_turn)
+    answer = client.post("/api/assistant", json={"message": "a farm near Hama", "lang": "en"})
+    assert answer.status_code == 200 and seen["free"] is True

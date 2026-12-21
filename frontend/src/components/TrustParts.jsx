@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { syriaToday } from '../syriaDate.js'
 import { useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
 import { trustApi } from '../trustApi.js'
@@ -69,7 +70,7 @@ function No() {
   return <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M6 18L18 6" stroke="currentColor" strokeWidth="2" /></svg>
 }
 
-const isoToday = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-') }
+const isoToday = syriaToday  // Syria's calendar (syriaDate.js)
 
 /** The cancellation part: the rule, and with the guest's dates, until when it is free. */
 export function CancelText({ rule, checkIn }) {

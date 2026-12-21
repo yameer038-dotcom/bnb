@@ -1,3 +1,4 @@
+import { syriaToday } from './syriaDate.js'
 // Stay dates and guests chosen in search, passed on to place and booking pages in the
 // address (for example #/place/p-1?check_in=2027-01-08&check_out=2027-01-10&guests=4).
 
@@ -14,10 +15,7 @@ export function stayQuery({ check_in, check_out, guests }) {
   return `?${query}`
 }
 
-export const today = () => {
-  const d = new Date()
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-}
+export const today = syriaToday  // Syria's calendar, like the server (syriaDate.js)
 
 export function nextDay(iso) {
   const d = new Date(`${iso}T00:00:00`)

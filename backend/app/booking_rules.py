@@ -96,4 +96,5 @@ def resend_transfer_number(db: Session, booking, user: User, body: NewNumber) ->
     refuse_used_number(db, booking.pay_method, number, user)
     booking.transaction_number = number
     booking.payment_status = "unpaid"
+    booking.payment_checked_at = None  # back to waiting for the admin; the 48 hours start again when it is checked
     db.commit()

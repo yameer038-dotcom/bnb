@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { onlyDigits } from '../digits.js'
 import { api } from '../api.js'
 import { DEMO } from '../demo.js'
 import { clearPrivateData } from '../privacy.js'
@@ -103,7 +104,7 @@ export default function AccountSettings() {
               <label>{t.codeLabel}
                 <input className="field code-field" inputMode="numeric" autoComplete="one-time-code" dir="ltr"
                   required pattern="[0-9]{6}" maxLength={6} value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                  onChange={(e) => setCode(onlyDigits(e.target.value))} />
               </label>
               <button className="button" disabled={busy}>{t.verify}</button>
             </form>
@@ -112,13 +113,13 @@ export default function AccountSettings() {
       )}
       {account.phone_verified && <p className="note" role="status">{t.phoneDone}</p>}
       {errorNote}
-      {!DEMO && <DataControls />}
+      {!DEMO && <DataControls onEmail={(email) => setAccount((a) => ({ ...a, email }))} />}
     </section>
   )
 }
 
 /** Change the password, download my data, delete my account (LEGAL-02). Not in the static demo. */
-function DataControls() {
+function DataControls({ onEmail }) {
   const { t, lang } = useLang()
   const [form, setForm] = useState({ old: '', next: '' })
   const [done, setDone] = useState(false)
@@ -127,23 +128,25 @@ function DataControls() {
   const [sessions, setSessions] = useState(null)
   const loadSessions = () => api.sessions().then(setSessions).catch(() => setSessions([]))
   useEffect(() => { loadSessions() }, [])
-  const [error, setError] = useState('')
+  // One error per form, printed under its own button (FE3-06): a wrong password used to show its message at the very bottom.
+  const [errors, setErrors] = useState({})
+  const setError = (form, code) => setErrors((e) => ({ ...e, [form]: code }))
   const [asking, setAsking] = useState(false)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const note = error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
+  const note = (form) => errors[form] && <p className="note error" role="alert">{t.errors[errors[form]] ?? t.errors.server}</p>
 
   async function changePassword(event) {
     event.preventDefault()
     setBusy(true)
-    setError('')
+    setError('password', '')
     setDone(false)
     try {
       await api.changePassword(form.old, form.next)
       setForm({ old: '', next: '' })
       setDone(true)
     } catch (e) {
-      setError(e.message)
+      setError('password', e.message)
     } finally {
       setBusy(false)
     }
@@ -152,42 +155,43 @@ function DataControls() {
   async function changeEmail(event) {
     event.preventDefault()
     setBusy(true)
-    setError('')
+    setError('email', '')
     setEmailDone(false)
     try {
-      await api.changeEmail(emailForm.password, emailForm.email)
+      const changed = await api.changeEmail(emailForm.password, emailForm.email)
       setEmailForm({ email: '', password: '' })
       setEmailDone(true)
+      if (changed?.email) onEmail?.(changed.email)  // the address at the top of the page changes too
       loadSessions()
     } catch (e) {
-      setError(e.message)
+      setError('email', e.message)
     } finally {
       setBusy(false)
     }
   }
 
   async function endSession(id) {
-    setError('')
+    setError('sessions', '')
     try {
       if (id) await api.endSession(id)
       else await api.endOtherSessions()
       loadSessions()
     } catch (e) {
-      setError(e.message)
+      setError('sessions', e.message)
     }
   }
 
   async function deleteAccount(event) {
     event.preventDefault()
     setBusy(true)
-    setError('')
+    setError('delete', '')
     try {
       await api.deleteAccount(password)
       clearPrivateData()
       window.location.hash = '#/'
       window.location.reload()
     } catch (e) {
-      setError(e.message)
+      setError('delete', e.message)
       setBusy(false)
     }
   }
@@ -204,6 +208,7 @@ function DataControls() {
         </label>
         <button className="outline" disabled={busy}>{t.acctEmailButton}</button>
         {emailDone && <p className="note" role="status">{t.acctEmailDone}</p>}
+        {note('email')}
       </form>
 
       <h2>{t.acctPasswordTitle}</h2>
@@ -216,6 +221,7 @@ function DataControls() {
         </label>
         <button className="outline" disabled={busy}>{t.acctPasswordButton}</button>
         {done && <p className="note" role="status">{t.acctPasswordDone}</p>}
+        {note('password')}
       </form>
 
       <h2>{t.acctSessionsTitle}</h2>
@@ -227,6 +233,7 @@ function DataControls() {
         </div>
       ))}
       {sessions?.some((s) => !s.current) && <button type="button" className="outline" onClick={() => endSession(null)}>{t.acctSignOutOthers}</button>}
+      {note('sessions')}
 
       <h2>{t.acctDataTitle}</h2>
       <p className="muted">{t.acctDataText}</p>
@@ -242,9 +249,9 @@ function DataControls() {
             <input className="field" type="password" required autoComplete="current-password" maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
           <button className="button danger-button" disabled={busy}>{t.acctDeleteConfirm}</button>
+          {note('delete')}
         </form>
       )}
-      {note}
     </>
   )
 }

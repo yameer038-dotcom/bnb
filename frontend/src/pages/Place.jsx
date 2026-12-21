@@ -103,7 +103,7 @@ export default function Place({ place, meta }) {
           {quote && !quote.error && (
             <p className="stay-total"><span>{t.totals.totalFor.replace('{nights}', nightsText(t, quote.nights))}</span> <strong>{money(quote.total)}</strong></p>
           )}
-          {quote?.error && <p className="note">{t.totals.notFree}</p>}
+          {quote?.error && <p className="note">{['dates_taken', 'dates_blocked'].includes(quote.error) ? t.totals.notFree : (t.errors[quote.error] ?? t.errors.server)}</p>}
           {!dates.check_in && <p className="muted">{t.totals.pickDates}</p>}
           <DayUseTag place={place} />
           <a className="button" href={bookHref}>{t.reserve}</a>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { asciiDigits } from '../digits.js'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { money, useLang } from '../i18n/index.js'
@@ -71,7 +72,7 @@ function ResendNumber({ item, onSent }) {
     setBusy(true)
     setError('')
     try {
-      onSent(await (item.service ? servicesApi : api).resendNumber(item.reference, number.trim()))
+      onSent(await (item.service ? servicesApi : api).resendNumber(item.reference, asciiDigits(number.trim())))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -85,7 +86,7 @@ function ResendNumber({ item, onSent }) {
         <input className="field" inputMode="numeric" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} />
       </label>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
-      <button className="button" disabled={busy || !/^\d+$/.test(number.trim())}>{t.resendButton}</button>
+      <button className="button" disabled={busy || !/^\d+$/.test(asciiDigits(number.trim()))}>{t.resendButton}</button>
     </form>
   )
 }

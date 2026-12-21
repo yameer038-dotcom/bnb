@@ -5,6 +5,7 @@ the file (BNB_SKIP_DOTENV=1) so they never use a real key.
 """
 
 import os
+import re
 from pathlib import Path
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
@@ -13,12 +14,17 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 def load_env_file(path: Path = ENV_FILE) -> None:
     if os.environ.get("BNB_SKIP_DOTENV") == "1" or not path.exists():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
+    for line in path.read_text(encoding="utf-8-sig").splitlines():  # -sig: Windows tools put a BOM first (BE3-17)
+        line = line.strip().removeprefix("export ").strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         name, value = line.split("=", 1)
-        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+        value = value.strip()
+        if value[:1] in ("'", '"'):
+            value = value.strip(value[0])
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()  # NAME=1 # a note
+        os.environ.setdefault(name.strip(), value)
 
 
 

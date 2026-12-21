@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { firstName } from './names.js'
+import { firstName, initials } from './names.js'
 
 test('a first name stays alone', () => {
   assert.equal(firstName('Layla Haddad'), 'Layla')
@@ -19,4 +19,16 @@ test('Um / Abu / Abd keep the name that follows (they are not names on their own
 
 test('a bracketed note is left out', () => {
   assert.equal(firstName('Hiba (host)'), 'Hiba')
+})
+
+test('initials are whole characters, never half an emoji', () => {
+  assert.equal(initials('😀 Sam'), '😀S')
+  assert.equal(initials('Um Khaled (guest)'), 'UK')
+  assert.equal(initials(''), '?')
+  assert.equal(initials('layla'), 'L')
+})
+
+test('a missing name is an empty name, not an error', () => {
+  assert.equal(firstName(null), '')
+  assert.equal(initials(null), '?')
 })

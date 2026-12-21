@@ -9,6 +9,7 @@ from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..limits import MAX_ROWS
+from ..ratelimit import require
 from ..auth import require_admin, require_user
 from ..db import Base, get_db
 from ..models import Place, User
@@ -70,11 +71,19 @@ def _out(report: Report, listing, kind: str, user: User) -> ReportOut:
                      status=report.status, created_at=report.created_at)
 
 
+def _open_report_of(db: Session, user: User, listing_id: str):
+    """This person's report on this listing that nobody has closed yet."""
+    return db.scalar(select(Report).where(Report.user_id == user.id, Report.place_id == listing_id, Report.status == "open"))
+
+
 @router.post("/places/{place_id}/report", status_code=201)
 def report_place(place_id: str, body: ReportIn, db: Session = Depends(get_db), user: User = Depends(require_user)):
     place = db.get(Place, place_id)
     if place is None or place.status != "live":
         raise HTTPException(404, "place_not_found")
+    require("report", user, per_user=10, per_ip=30, seconds=86400)  # spam cannot bury a real report (BE4-15)
+    if (same := _open_report_of(db, user, place.id)) is not None:
+        return {"id": same.id, "status": same.status}
     report = Report(place_id=place.id, user_id=user.id, reason=body.reason, text=body.text.strip(), status="open")
     db.add(report)
     db.commit()
@@ -89,6 +98,9 @@ def report_listing(listing_id: str, body: ReportIn, db: Session = Depends(get_db
     listing = db.get(ServiceListing, listing_id)
     if listing is None or listing.status != "live":
         raise HTTPException(404, "listing_not_found")
+    require("report", user, per_user=10, per_ip=30, seconds=86400)
+    if (same := _open_report_of(db, user, listing.id)) is not None:
+        return {"id": same.id, "status": same.status}
     report = Report(place_id=listing.id, user_id=user.id, reason=body.reason, text=body.text.strip(), status="open")
     db.add(report)
     db.commit()
@@ -97,7 +109,8 @@ def report_listing(listing_id: str, body: ReportIn, db: Session = Depends(get_db
 
 @router.get("/admin/reports", response_model=list[ReportOut])
 def reports(status: str = "open", db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    query = select(Report, User).join(User, Report.user_id == User.id).order_by(Report.created_at.desc())
+    # "unsafe" first, then the newest: a flood of small reports cannot push a serious one out of the first 500 (BE4-15)
+    query = select(Report, User).join(User, Report.user_id == User.id).order_by((Report.reason == "unsafe").desc(), Report.created_at.desc())
     if status:
         query = query.where(Report.status == status)
     out = []
@@ -124,6 +137,9 @@ def close_report(report_id: int, body: CloseIn, db: Session = Depends(get_db), a
     report.status = "closed"
     report.closed_at = datetime.now(timezone.utc)
     listing, kind = _listing(db, report.place_id)
+    if listing is None:  # the listing was deleted: nothing left to show or suspend; the report is closed (BE5-14)
+        db.commit()
+        raise HTTPException(404, "listing_not_found")
     if body.suspend and listing is not None:
         (set_suspended if kind == "home" else set_listing_suspended)(db, report.place_id, True)
     db.commit()

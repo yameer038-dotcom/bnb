@@ -151,8 +151,10 @@ function Shell({ lang, wanted, setLang }) {
   }, [lang, dir])
 
   useEffect(() => {
-    api.meta().then(setMeta).catch(() => setError('server'))
-    api.me().then(setUser)
+    // Poor lines are normal here: ask again (after 2 s, then 5 s) before giving up, and never treat "could not ask" as "signed out".
+    const again = (ask) => ask().catch(() => new Promise((resolve) => setTimeout(resolve, 2000)).then(ask)).catch(() => new Promise((resolve) => setTimeout(resolve, 5000)).then(ask))
+    again(api.meta).then(setMeta).catch(() => setError('server'))
+    again(api.me).then(setUser).catch(() => setUser(null))
   }, [])
 
   async function signOut() {
@@ -245,11 +247,11 @@ function Shell({ lang, wanted, setLang }) {
     content = <HostGate>{hostPage}</HostGate>
   }
   else if (error) content = <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>
-  else if (onPlacePage) {
+  else if (onPlacePage && id) {
     if (current) content = page === 'book' ? <Booking key={id} place={current} /> : <Place place={current} meta={meta} />
   } else if (page === '') content = <Assistant meta={meta} />
   else if (page === 'browse') content = meta ? <Home meta={meta} search={search} /> : <p>{t.loading}</p>
-  else content = ( // an address the app does not know (E2E-01)
+  else content = ( // an address the app does not know (E2E-01), or a place address with no place in it (FE4-16)
     <section className="narrow stack">
       <h1>{t.pageNotFound}</h1>
       <a className="button" href="#/">{t.goHome}</a>
@@ -262,7 +264,7 @@ function Shell({ lang, wanted, setLang }) {
       <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme}>
         <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>{t.skipToContent}</button>
         {hosting ? (
-          <HostingBar tab={hostingTab(page, id)}>
+          <HostingBar tab={hostingTab(page, id)} refresh={`${page}/${id}`}>
             <select className="lang" aria-label={t.language} value={wanted} onChange={(e) => setLang(e.target.value)}>
               {Object.entries(LANGUAGES).map(([code, { label }]) => (
                 <option key={code} value={code} lang={code}>{label}</option>
