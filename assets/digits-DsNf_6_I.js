@@ -1,0 +1,1 @@
+const t={};for(const[i,n]of[..."٠١٢٣٤٥٦٧٨٩"].entries())t[n]=String(i);for(const[i,n]of[..."۰۱۲۳۴۵۶۷۸۹"].entries())t[n]=String(i);function o(i=""){return[...String(i)].map(n=>t[n]??n).join("")}const r=i=>o(i).replace(/\D/g,"");export{o as a,r as o};
