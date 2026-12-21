@@ -20,18 +20,28 @@ export function hostingTab(page, id) {
 function useHostingLinks() {
   const [calendar, setCalendar] = useState('#/host')
   const [unread, setUnread] = useState(0)
+  const [noHomes, setNoHomes] = useState(false) // a driver, guide or car owner: no house calendar, no "Homes" tab
   useEffect(() => {
-    api.hostPlaces().then((places) => places[0] && setCalendar(`#/host/calendar/${places[0].id}`)).catch(() => {})
+    api.hostPlaces().then((places) => {
+      setNoHomes(places.length === 0)
+      if (places[0]) setCalendar(`#/host/calendar/${places[0].id}`)
+    }).catch(() => {})
     talkApi.unread().then((r) => setUnread(r.unread)).catch(() => {})
   }, [])
-  return { calendar, unread }
+  return { calendar, unread, noHomes }
 }
 
 export default function HostingBar({ tab, children }) {
   const { t } = useLang()
-  const { calendar, unread } = useHostingLinks()
-  const top = [['today', '#/hosting'], ['calendar', calendar], ['inbox', '#/messages'], ['homes', '#/host'], ['earnings', '#/hosting/earnings']]
-  const bottom = [['today', '#/hosting', 'sun'], ['calendar', calendar, 'today'], ['inbox', '#/messages', 'chat'], ['homes', '#/host', 'home'], ['menu', '#/hosting/menu', 'apps']]
+  const { calendar, unread, noHomes } = useHostingLinks()
+  // Someone who offers no homes gets "Services" where the others have Calendar and Homes (those would lead nowhere).
+  const top = noHomes
+    ? [['today', '#/hosting'], ['inbox', '#/messages'], ['services', '#/provider'], ['earnings', '#/hosting/earnings']]
+    : [['today', '#/hosting'], ['calendar', calendar], ['inbox', '#/messages'], ['homes', '#/host'], ['earnings', '#/hosting/earnings']]
+  const bottom = noHomes
+    ? [['today', '#/hosting', 'sun'], ['inbox', '#/messages', 'chat'], ['services', '#/provider', 'car'], ['menu', '#/hosting/menu', 'apps']]
+    : [['today', '#/hosting', 'sun'], ['calendar', calendar, 'today'], ['inbox', '#/messages', 'chat'], ['homes', '#/host', 'home'], ['menu', '#/hosting/menu', 'apps']]
+  const current = noHomes && (tab === 'menu' && window.location.hash.startsWith('#/provider')) ? 'services' : tab
   const count = (key) => (key === 'inbox' && unread > 0 ? <span className="tab-count" dir="ltr">{unread}</span> : null)
   return (
     <>
@@ -41,7 +51,7 @@ export default function HostingBar({ tab, children }) {
           <span className="tag hosting-tag">{t.hm.badge}</span>
           <nav className="hosting-tabs" aria-label={t.hm.badge}>
             {top.map(([key, href]) => (
-              <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>{t.hd.nav[key]}{count(key)}</a>
+              <a key={key} href={href} aria-current={current === key ? 'page' : undefined}>{t.hd.nav[key]}{count(key)}</a>
             ))}
           </nav>
           <nav className="topbar-end">
@@ -52,7 +62,7 @@ export default function HostingBar({ tab, children }) {
       </header>
       <nav className="hosting-bottom" aria-label={t.hm.badge}>
         {bottom.map(([key, href, icon]) => (
-          <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>
+          <a key={key} href={href} aria-current={current === key ? 'page' : undefined}>
             <span className="tab-icon"><ServiceIcon name={key === 'calendar' ? 'today' : icon} size={22} />{count(key)}</span>
             <span>{t.hd.nav[key]}</span>
           </a>

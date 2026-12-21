@@ -70,7 +70,7 @@ export function VerifyCard() {
   )
 }
 
-function Upload({ slot, have, disabled, onDone }) {
+function Upload({ slot, have, disabled, why, onDone }) {
   const { t } = useLang()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -95,6 +95,7 @@ function Upload({ slot, have, disabled, onDone }) {
         {busy ? t.loading : have ? t.vf.replace : t.vf.upload}
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture={slot === 'selfie' ? 'user' : undefined} disabled={disabled || busy} onChange={pick} hidden />
       </label>
+      {disabled && why && <span className="muted">{why}</span>}
       {error && <span className="note error" role="alert">{t.errors[error] ?? t.errors.server}</span>}
     </div>
   )
@@ -150,7 +151,7 @@ export default function Verification() {
         <li className={done('id') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('id') ? '✓' : num(2, lang)}</span>{vf.steps.id}</h2>
           <p>{vf.idHelp}</p>
-          {['id_front', 'id_back', 'selfie'].map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} onDone={setV} />)}
+          {['id_front', 'id_back', 'selfie'].map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} why={editable ? vf.needConsent : null} onDone={setV} />)}
         </li>
         <li className={done('proof') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('proof') ? '✓' : num(3, lang)}</span>{home ? vf.steps.proof : vf.steps.proofOther}</h2>
@@ -165,7 +166,7 @@ export default function Verification() {
               ))}
             </fieldset>
           )}
-          {v.offers.flatMap((o) => PROOF_SLOTS[o]).map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} onDone={setV} />)}
+          {v.offers.flatMap((o) => PROOF_SLOTS[o]).map((s) => <Upload key={s} slot={s} have={have.has(s)} disabled={!editable || !v.consent} why={editable ? vf.needConsent : null} onDone={setV} />)}
         </li>
         <li className={done('call') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('call') && v.call_needed ? '✓' : num(4, lang)}</span>{vf.steps.call}</h2>
@@ -198,7 +199,10 @@ export default function Verification() {
       </ol>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {editable && (
-        <button type="button" className="pill primary verify-send" disabled={v.done < 4} onClick={() => run(trustApi.send)}>{vf.send}</button>
+        <>
+          <button type="button" className="pill primary verify-send" disabled={v.done < 4} onClick={() => run(trustApi.send)}>{vf.send}</button>
+          {v.done < 4 && <p className="muted-line">{fill(vf.sendNeeds, { n: 4 - v.done })}</p>}
+        </>
       )}
       <p className="muted-line">{vf.privacy}</p>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PriceInput from '../components/PriceInput.jsx'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { CarPicture, DRIVER_LANGUAGES, carFacts, languageName } from '../components/CarParts.jsx'
@@ -184,14 +185,14 @@ export function CarForm({ meta, carId }) {
 
       <h2>{t.svc.pricesTitle}</h2>
       <div className="two">
-        <label>{t.svc.pricePerDay}<input className="field" type="number" required min={1} max={10000} value={form.price} onChange={field('price')} /></label>
-        <label>{t.svc.depositField}<input className="field" type="number" min={0} max={10000} value={form.deposit} onChange={field('deposit')} /></label>
+        <label>{t.svc.pricePerDay}<PriceInput required min={1} max={10000} unit={t.prov.perDay} value={form.price} onChange={field('price')} /></label>
+        <label>{t.svc.depositField}<PriceInput min={0} max={10000} value={form.deposit} onChange={field('deposit')} /></label>
       </div>
 
       <label className="check"><input type="checkbox" checked={form.driver} onChange={field('driver')} /> {t.svc.offerDriver}</label>
       {form.driver && (
         <>
-          <label>{t.svc.driverPrice}<input className="field" type="number" required min={1} max={500} value={form.driver_price} onChange={field('driver_price')} /></label>
+          <label>{t.svc.driverPrice}<PriceInput required min={1} max={500} unit={t.prov.perDay} value={form.driver_price} onChange={field('driver_price')} /></label>
           <fieldset>
             <legend>{t.svc.driverLangs}</legend>
             <div className="chips wrap">

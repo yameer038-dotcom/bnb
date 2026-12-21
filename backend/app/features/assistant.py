@@ -943,7 +943,7 @@ def _fallback(db: Session, message: str) -> dict:
     found = search(_Req(), message, db)
     return {"reply": "", "places": found["places"][:SHOWN_LIMIT], "booking": None, "cars": [], "car_booking": None,
             "services": [], "drafts": [], "trip": None,
-            "service": found["service"]}
+            "service": found["service"], "relaxed": found.get("relaxed", [])}
 
 
 @router.post("")

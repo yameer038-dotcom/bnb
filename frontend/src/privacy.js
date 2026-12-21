@@ -2,6 +2,8 @@
 // planned. It is removed when the user signs out, so the next person on a shared phone or an internet
 // café computer does not see it. Language, currency and the data saver are not personal and stay.
 
+import { clearAllDrafts } from './drafts.js'
+
 export const PRIVATE_LOCAL_KEYS = ['family-people', 'journey']
 export const PRIVATE_SESSION_KEYS = ['assistant-ask']
 
@@ -12,4 +14,5 @@ export function clearPrivateData(local = globalThis.localStorage, session = glob
   for (const key of PRIVATE_SESSION_KEYS) {
     try { session?.removeItem(key) } catch { /* storage is blocked: nothing was kept */ }
   }
+  clearAllDrafts(session)  // half-typed forms (a transfer number, a relative's phone)
 }

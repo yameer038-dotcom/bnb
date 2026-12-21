@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
@@ -67,7 +68,7 @@ function steps(trip) {
 }
 
 function statusChip(t, r) {
-  if (r.status === 'accepted') return <Chip tone="mint">{t.gd.chips.confirmed}</Chip>
+  if (r.status === 'accepted') return <Chip tone="mint">{t.statusNames.accepted}</Chip>  /* the same word as My trips */
   if (r.payment_status === 'rejected') return <Chip tone="red">{t.gd.chips.paymentRejected}</Chip>
   if (!PAID.includes(r.payment_status ?? 'unpaid')) return <Chip tone="amber">{t.gd.chips.waitingPayment}</Chip>
   return <Chip tone="amber">{t.gd.chips.waitingHost}</Chip>
@@ -173,10 +174,10 @@ function TripCard({ trip, meta }) {
 
 function AddPerson({ meta, onSave, onCancel }) {
   const { t, tr } = useLang()
-  const [form, setForm] = useState({ name: '', phone: '', city: '' })
+  const [form, setForm] = useDraft('family-add', { name: '', phone: '', city: '' })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   return (
-    <form className="dash-card add-person" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, name: form.name.trim(), phone: form.phone.trim() }) }}>
+    <form className="dash-card add-person" onSubmit={(e) => { e.preventDefault(); clearDraft('family-add'); onSave({ ...form, name: form.name.trim(), phone: form.phone.trim() }) }}>
       <strong>{t.gd.addTitle}</strong>
       <div className="add-person-fields">
         <label>{t.gd.name}<input className="field" required maxLength={80} value={form.name} onChange={set('name')} /></label>
@@ -190,7 +191,7 @@ function AddPerson({ meta, onSave, onCancel }) {
       </div>
       <div className="dash-actions">
         <button className="pill primary">{t.gd.save}</button>
-        <button type="button" className="pill" onClick={onCancel}>{t.gd.cancel}</button>
+        <button type="button" className="pill" onClick={() => { clearDraft('family-add'); onCancel() }}>{t.gd.cancel}</button>
       </div>
     </form>
   )

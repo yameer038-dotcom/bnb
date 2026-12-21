@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import SignInToBook from '../components/SignInToBook.jsx'
@@ -33,9 +34,11 @@ export default function Booking({ place }) {
     const check_out = given.get('check_out') || isoInDays(7 + Math.max(3, place.min_nights ?? 1))
     return { kind, check_in, check_out, guests }
   })
-  const [other, setOther] = useState({ on: false, name: '', phone: '' })
-  const [method, setMethod] = useState('shamcash')
-  const [tx, setTx] = useState('')
+  // What was typed survives a reload or Back (drafts.js); it is cleared once the request is sent.
+  const draftKey = `booking:${place.id}`
+  const [other, setOther] = useDraft(`${draftKey}:other`, { on: false, name: '', phone: '' })
+  const [method, setMethod] = useDraft(`${draftKey}:method`, 'shamcash')
+  const [tx, setTx] = useDraft(`${draftKey}:tx`, '')
   const [quote, setQuote] = useState(null)
   const [quoteError, setQuoteError] = useState('')
   const [sendError, setSendError] = useState('')
@@ -70,6 +73,7 @@ export default function Booking({ place }) {
     try {
       const forOther = other.on ? { for_name: other.name, for_phone: other.phone } : {}
       setBooking(await api.book({ ...stayBody(place.id, stay), pay_method: method, transaction_number: tx, ...forOther }))
+      ;['other', 'method', 'tx'].forEach((part) => clearDraft(`${draftKey}:${part}`))
     } catch (e) {
       setSendError(e.message)
     } finally {

@@ -6,6 +6,7 @@ import { DRIVER_LANGUAGES, languageName } from '../components/CarParts.jsx'
 import { DriverPicture, GuidePicture } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import BackLink from '../components/BackLink.jsx'
+import PriceInput from '../components/PriceInput.jsx'
 
 // "Add your service": the hub (#/provider), and each host's drivers (#/provider/rides)
 // and guide profiles (#/provider/guides) with their forms. Cars have their own pages.
@@ -34,7 +35,8 @@ export function ProviderHub() {
       <h1>{t.prov.title}</h1>
       <p className="muted">{t.prov.intro}</p>
       <div className="service-cards">
-        {Object.entries(KINDS).map(([kind, { path, icon }]) => (
+        {/* What the host already offers comes first: a driver does not have to look past the car card to find theirs. */}
+        {Object.entries(KINDS).sort(([a], [b]) => (counts[b] ? 1 : 0) - (counts[a] ? 1 : 0)).map(([kind, { path, icon }]) => (
           <a key={kind} className="service-card live" href={`#/provider/${path}`}>
             <span className="service-icon"><ServiceIcon name={icon} size={34} /></span>
             <span className="service-name">{(t.prov.offers[kind] ?? t.ev.offer).title}</span>
@@ -140,7 +142,7 @@ function PriceRows({ rows, table, onChange }) {
             onChange={(e) => onChange(e.target.checked ? { ...table, [key]: '' } : Object.fromEntries(Object.entries(table).filter(([k]) => k !== key)))} />
           {label}
         </label>
-        {on && <input className="field" type="number" required min={1} max={1000} aria-label={t.prov.price} placeholder={t.prov.price}
+        {on && <PriceInput required min={1} max={1000} unit={t.prov.perRide} aria-label={t.prov.price} placeholder={t.prov.price}
           value={table[key]} onChange={(e) => onChange({ ...table, [key]: e.target.value })} />}
       </div>
     )
@@ -253,7 +255,7 @@ export function ProviderForm({ kind, meta, itemId }) {
                 onChange={(city_prices) => set({ city_prices })} />
             : <p className="muted">{t.chooseCity}</p>}
           <label>{t.prov.inCity} ({t.prov.perRide})
-            <input className="field" type="number" min={1} max={1000} value={form.in_city_price} onChange={field('in_city_price')} />
+            <PriceInput min={1} max={1000} unit={t.prov.perRide} value={form.in_city_price} onChange={field('in_city_price')} />
           </label>
         </>
       ) : (
@@ -261,8 +263,8 @@ export function ProviderForm({ kind, meta, itemId }) {
           <Pick legend={t.prov.specialties} options={Object.entries(t.more.specialties)} chosen={form.specialties} onChange={(specialties) => set({ specialties })} />
           <Pick legend={t.prov.alsoCities} options={otherCities.map((c) => [c, cityName(c)])} chosen={form.cities} onChange={(cities) => set({ cities })} />
           <div className="two">
-            <label>{t.prov.priceFull}<input className="field" type="number" required min={1} max={1000} value={form.price} onChange={field('price')} /></label>
-            <label>{t.prov.priceHalf}<input className="field" type="number" required min={1} max={1000} value={form.half_day_price} onChange={field('half_day_price')} /></label>
+            <label>{t.prov.priceFull}<PriceInput required min={1} max={1000} unit={t.prov.perGroup} value={form.price} onChange={field('price')} /></label>
+            <label>{t.prov.priceHalf}<PriceInput required min={1} max={1000} unit={t.prov.perGroup} value={form.half_day_price} onChange={field('half_day_price')} /></label>
             <label>{t.prov.maxGroup}<input className="field" type="number" required min={1} max={60} value={form.max_group} onChange={field('max_group')} /></label>
             <label>{t.prov.years}<input className="field" type="number" min={0} max={60} value={form.years} onChange={field('years')} /></label>
           </div>

@@ -286,6 +286,7 @@ export default function Assistant({ meta }) {
               <div className="bot-body">
                 {m.error && <p className="note error" role="alert">{t.errors[m.error] ?? t.errors.server}</p>}
                 {m.fallback && <p className="muted">{m.service === 'other' ? t.otherService : m.cars?.length || m.services?.length ? a.fallbackOther : a.fallback}</p>}
+                {m.relaxed?.length > 0 && <p className="note" role="status">{a.relaxedNote.replace('{what}', m.relaxed.map((k) => a.relaxedNames[k]).join(', '))}</p>}
                 {m.reply && <p dir="auto" className="bot-text">{m.reply}</p>}
                 {m.places?.length > 0 && (
                   <div className="grid assistant-places">

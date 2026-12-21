@@ -56,3 +56,23 @@ test('the review screen lists the phone and the tick that publishing needs', asy
   await expect(page.getByText('Your phone number is verified')).toBeVisible()
   await expect(page.getByText('You have the verified tick')).toBeVisible()
 })
+
+test('typed booking details survive a reload, and are gone after the request is sent', async ({ page, playwright, baseURL }, testInfo) => {
+  const { freshGuest, freshStart, inDays } = await import('./helpers.js')
+  const number = String(Date.now()).slice(-9) + (testInfo.project.name === 'phone' ? '1' : '2')  // a transfer number belongs to one person: never reused
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const start = freshStart(testInfo, 60)
+  await signIn(page, email)
+  const url = `/#/book/valley-chalet?check_in=${inDays(start)}&check_out=${inDays(start + 2)}&guests=2`
+  await page.goto(url)
+  await page.getByRole('button', { name: 'ShamCash' }).click()
+  await page.getByLabel(/type any digits/).fill(number)
+  await page.reload()
+  await expect(page.getByLabel(/type any digits/)).toHaveValue(number)
+  await page.getByRole('button', { name: /Request to book/ }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Request sent to the host' })).toBeVisible()
+  await page.goto(url)
+  await page.reload()
+  await page.getByRole('button', { name: 'ShamCash' }).click()
+  await expect(page.getByLabel(/type any digits/)).toHaveValue('')  // sent: nothing is kept
+})

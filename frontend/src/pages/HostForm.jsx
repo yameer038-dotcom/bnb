@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, loadDraft, saveDraft } from '../drafts.js'
 import { api } from '../api.js'
 import { LANGUAGES, useLang } from '../i18n/index.js'
 import PhotoManager from '../components/PhotoManager.jsx'
@@ -33,11 +34,16 @@ function Stepper({ label, value, min, max, onChange }) {
 /** Create a listing, or edit one when placeId is given. */
 export default function HostForm({ meta, placeId }) {
   const { lang, t, tr } = useLang()
-  const [form, setForm] = useState(placeId ? null : { ...EMPTY, ...POWER, ...RULES })
+  // A new home that is half typed survives a reload (drafts.js); an existing one is loaded from the server.
+  const [form, setForm] = useState(() => (placeId ? null : loadDraft('host-new', { ...EMPTY, ...POWER, ...RULES })))
   const [status, setStatus] = useState('draft')
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!placeId && form) saveDraft('host-new', form)
+  }, [placeId, form])
 
   useEffect(() => {
     if (!placeId) return
@@ -69,6 +75,7 @@ export default function HostForm({ meta, placeId }) {
       quiet_hours: form.quiet_from && form.quiet_to ? `${form.quiet_from}-${form.quiet_to}` : null })
     try {
       const place = placeId ? await api.updatePlace(placeId, body) : await api.createPlace(body)
+      if (!placeId) clearDraft('host-new')
       window.location.hash = next === 'review' ? `#/host/review/${place.id}` : '#/host'
     } catch (e) {
       setError(e.message)

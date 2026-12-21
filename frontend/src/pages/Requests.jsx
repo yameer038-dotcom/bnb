@@ -91,7 +91,7 @@ function ResendNumber({ item, onSent }) {
 }
 
 /** A cancel button that asks once more, saying whether the fee comes back. */
-function CancelButton({ item, host, busy, onCancel }) {
+function CancelButton({ item, host, busy, related = 0, onCancel }) {
   const { t, tr } = useLang()
   const [asking, setAsking] = useState(false)
   const opener = useRef(null)
@@ -107,12 +107,20 @@ function CancelButton({ item, host, busy, onCancel }) {
   return (
     <div className="stack-tight cancel-ask" role="group" aria-label={`${t.cancelBooking}: ${tr(item.place_name) || item.reference}`} onKeyDown={(e) => e.key === 'Escape' && close()}>
       <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>
+      {!host && related > 0 && <p className="note">{t.cancelRelated.replace('{n}', related)}</p>}
       <div className="two">
         <button ref={keep} type="button" className="outline" onClick={close}>{t.cancelKeep}</button>
         <button type="button" className="button" disabled={busy} onClick={onCancel}>{t.cancelConfirm}</button>
       </div>
     </div>
   )
+}
+
+/** Cancelling a house does not cancel the ride or the car booked for the same days: how many of those are still booked. */
+function relatedBookings(item, items) {
+  if (item.service || item.kind === 'day') return 0
+  return items.filter((o) => o.service && o.reference !== item.reference && ['pending', 'accepted'].includes(o.status)
+    && o.check_in >= item.check_in && o.check_in <= item.check_out).length
 }
 
 /**
@@ -182,7 +190,7 @@ export default function Requests({ host, embedded }) {
             </div>
           )}
           {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
-            <CancelButton item={item} host={host} busy={busy === item.reference} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
+            <CancelButton item={item} host={host} busy={busy === item.reference} related={relatedBookings(item, items)} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
           )}
           {!host && !item.service && <ContactBox item={item} />}
           <TripExtras item={item} host={host} extras={extras} />

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { useUser } from '../auth.js'
 import SignInToBook from '../components/SignInToBook.jsx'
 import { useLang } from '../i18n/index.js'
@@ -20,9 +21,10 @@ function CarCheckout({ car }) {
   const { t, tr } = useLang()
   const { user } = useUser()
   const [rental, setRental] = useState(() => readRental(car))
-  const [other, setOther] = useState({ on: false, name: '', phone: '' })
-  const [method, setMethod] = useState('shamcash')
-  const [tx, setTx] = useState('')
+  const draftKey = `car:${car.id}`  // typed text survives a reload (drafts.js)
+  const [other, setOther] = useDraft(`${draftKey}:other`, { on: false, name: '', phone: '' })
+  const [method, setMethod] = useDraft(`${draftKey}:method`, 'shamcash')
+  const [tx, setTx] = useDraft(`${draftKey}:tx`, '')
   const [sendError, setSendError] = useState('')
   const [booking, setBooking] = useState(null)
   const [sending, setSending] = useState(false)
@@ -45,6 +47,7 @@ function CarCheckout({ car }) {
     try {
       const forOther = other.on ? { for_name: other.name, for_phone: other.phone } : {}
       setBooking(await servicesApi.book({ ...rentalBody(car.id, rental), pay_method: method, transaction_number: tx, ...forOther }))
+      ;['other', 'method', 'tx'].forEach((part) => clearDraft(`${draftKey}:${part}`))
     } catch (e) {
       setSendError(e.message)
     } finally {

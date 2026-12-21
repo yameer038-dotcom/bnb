@@ -252,20 +252,39 @@ def search(request: Request, q: str, db: Session = Depends(get_db)):
     if result.service != "stays":
         return {"service": result.service, "source": result.source, "filters": result.filters.model_dump(), "places": []}
     f = result.filters
-    query = select(Place).where(Place.status == "live")
-    if f.type:
-        query = query.where(Place.type == f.type)
-    if f.city:
-        query = query.where(Place.city == f.city)
-    if f.guests:
-        query = query.where(Place.max_guests >= f.guests)
-    if f.min_bedrooms:
-        query = query.where(Place.bedrooms >= f.min_bedrooms)
-    if f.max_price:
-        query = query.where(Place.price <= f.max_price)
     params = dict(request.query_params)
-    query = apply_query(query.order_by(Place.position), params)
-    found = apply_list([p for p in db.scalars(query) if set(f.amenities) <= set(p.amenities)], params)
+
+    def find(f):
+        query = select(Place).where(Place.status == "live")
+        if f.type:
+            query = query.where(Place.type == f.type)
+        if f.city:
+            query = query.where(Place.city == f.city)
+        if f.guests:
+            query = query.where(Place.max_guests >= f.guests)
+        if f.min_bedrooms:
+            query = query.where(Place.bedrooms >= f.min_bedrooms)
+        if f.max_price:
+            query = query.where(Place.price <= f.max_price)
+        query = apply_query(query.order_by(Place.position), params)
+        return apply_list([p for p in db.scalars(query) if set(f.amenities) <= set(p.amenities)], params)
+
+    found = find(f)
+    # Nothing matched every wish: say which wish to let go, and show what is left without it (so the person is
+    # not left with an empty page and no idea why). Dropped one at a time, the least important first.
+    relaxed: list[str] = []
+    if not found:
+        wishes = [("amenities", []), ("max_price", None), ("min_bedrooms", None), ("guests", None), ("type", None)]
+        loosened = f
+        for field, empty in wishes:
+            if getattr(loosened, field):
+                loosened = loosened.model_copy(update={field: empty})
+                relaxed.append(field)
+                found = find(loosened)
+                if found:
+                    break
+        if not found:
+            relaxed = []
 
     # Places whose text mentions the other wishes come first.
     words = [normalize(w) for w in f.keywords if w.strip()]
@@ -280,6 +299,7 @@ def search(request: Request, q: str, db: Session = Depends(get_db)):
         "service": "stays",
         "source": result.source,
         "filters": f.model_dump(),
+        "relaxed": relaxed,  # the wishes nothing matched, dropped to show something (empty when everything matched)
         "places": [PlaceOut.model_validate(p).model_dump() for p in found],
     }
 

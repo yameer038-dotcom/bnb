@@ -70,11 +70,16 @@ function Counts({ title, counts, names }) {
 function Overview({ go }) {
   const { t } = useLang()
   const [data, , error] = useAdmin('overview')
+  const [rates, setRates] = useState(undefined)  // no rate set means guests never see pounds or euros (the picker stays hidden)
+  useEffect(() => { loadRates().then((r) => setRates(r ?? {})).catch(() => setRates(undefined)) }, [])
   if (error) return <ErrorNote error={error} />
   if (!data) return <p>{t.loading}</p>
   const statusNames = { ...t.statusNames, cancelled: t.statusCancelled }
   return (
     <div className="admin-stats">
+      {rates && CURRENCIES.every((c) => !rates[c]) && (
+        <p className="note" role="status">{t.adminRateNone} <button type="button" className="link" onClick={() => go('rate')}>{t.adminTabs.rate}</button></p>
+      )}
       <Counts title={t.adminUsers} counts={data.users} names={t.adminRoles} />
       <Counts title={t.adminPlaces} counts={data.places} names={t.placeStatusNames} />
       <Counts title={t.adminBookings} counts={data.bookings} names={statusNames} />

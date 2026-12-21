@@ -1,7 +1,7 @@
 // The two dashboards: hosts' "Today" (hd) and guests' "Family trips" (gd).
 export const en = {
   hd: {
-    nav: { today: 'Today', calendar: 'Calendar', inbox: 'Inbox', homes: 'Homes', earnings: 'Earnings', menu: 'Menu' },
+    nav: { today: 'Today', calendar: 'Calendar', inbox: 'Inbox', homes: 'Homes', earnings: 'Earnings', services: 'Services', menu: 'Menu' },
     morning: 'Good morning, {name}',
     afternoon: 'Good afternoon, {name}',
     evening: 'Good evening, {name}',
@@ -129,7 +129,7 @@ export const en = {
 }
 export const ar = {
   hd: {
-    nav: { today: 'اليوم', calendar: 'التقويم', inbox: 'الرسائل', homes: 'بيوتي', earnings: 'الأرباح', menu: 'القائمة' },
+    nav: { today: 'اليوم', calendar: 'التقويم', inbox: 'الرسائل', homes: 'بيوتي', earnings: 'الأرباح', services: 'الخدمات', menu: 'القائمة' },
     morning: 'صباح الخير يا {name}',
     afternoon: 'نهارك سعيد يا {name}',
     evening: 'مسا الخير يا {name}',
@@ -257,7 +257,7 @@ export const ar = {
 }
 export const fr = {
   hd: {
-    nav: { today: 'Aujourd’hui', calendar: 'Calendrier', inbox: 'Messages', homes: 'Logements', earnings: 'Revenus', menu: 'Menu' },
+    nav: { today: 'Aujourd’hui', calendar: 'Calendrier', inbox: 'Messages', homes: 'Logements', earnings: 'Revenus', services: 'Services', menu: 'Menu' },
     morning: 'Bonjour, {name}',
     afternoon: 'Bon après-midi, {name}',
     evening: 'Bonsoir, {name}',
@@ -385,7 +385,7 @@ export const fr = {
 }
 export const de = {
   hd: {
-    nav: { today: 'Heute', calendar: 'Kalender', inbox: 'Postfach', homes: 'Unterkünfte', earnings: 'Einnahmen', menu: 'Menü' },
+    nav: { today: 'Heute', calendar: 'Kalender', inbox: 'Postfach', homes: 'Unterkünfte', earnings: 'Einnahmen', services: 'Services', menu: 'Menü' },
     morning: 'Guten Morgen, {name}',
     afternoon: 'Guten Tag, {name}',
     evening: 'Guten Abend, {name}',

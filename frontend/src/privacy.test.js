@@ -23,3 +23,11 @@ test('blocked storage does not break signing out', () => {
   const blocked = { removeItem: () => { throw new Error('blocked') } }
   assert.doesNotThrow(() => clearPrivateData(blocked, blocked))
 })
+
+test('signing out also removes half-typed forms', () => {
+  const data = new Map([['draft:booking:p1:tx', '"40512"'], ['side', 'hosting']])
+  const session = { removeItem: (k) => data.delete(k), key: (i) => [...data.keys()][i] ?? null, get length() { return data.size } }
+  clearPrivateData(store({}), session)
+  assert.equal(data.has('draft:booking:p1:tx'), false)
+  assert.equal(data.has('side'), true)
+})

@@ -161,3 +161,13 @@ def test_a_freshly_booted_machine_still_asks_the_model(client, monkeypatch):
     calls = fake_model(monkeypatch, ("stays", StayFilters(type="farm")))
     monkeypatch.setattr(time, "monotonic", lambda: 42.0)
     assert search(client, "a farm for six people near Hama")["source"] == "ai" and len(calls) == 1
+
+
+def test_a_search_with_no_match_drops_the_wish_that_failed_and_says_which(client):
+    """No farm with a pool in Hama: show the farms of Hama and say the pool was dropped, not an empty page."""
+    body = client.get("/api/search", params={"q": "farm pool hama"}).json()
+    assert body["relaxed"] == ["amenities"] and body["places"] and all(p["city"] == "hama" for p in body["places"])
+    exact = client.get("/api/search", params={"q": "farm hama"}).json()
+    assert exact["relaxed"] == [] and exact["places"]
+    nothing = client.get("/api/search", params={"q": "chalet pool hama"}).json()  # no chalet in Hama at all
+    assert nothing["places"] == [] or nothing["relaxed"]
