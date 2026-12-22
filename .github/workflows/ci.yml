@@ -105,7 +105,7 @@ jobs:
                           # what the page looked like when it failed (Playwright writes it next to the screenshot)
                           page_text = ""
                           for attachment in test["results"][-1].get("attachments", []):
-                              if attachment.get("name") == "error-context" and attachment.get("path"):
+                              if str(attachment.get("path", "")).endswith("error-context.md"):
                                   try:
                                       text = pathlib.Path(attachment["path"]).read_text(encoding="utf-8")
                                       page_text = " ".join(text.split("```yaml", 1)[-1].split())[:1400]
