@@ -851,7 +851,7 @@ def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):
         assert notify._deliver_due(db, now) == 0  # 1st try fails
         row = db.query(QueuedMessage).one()
         assert (row.attempts, row.last_error) == (1, "RuntimeError") and row.sent_at is None, (
-            row.attempts, row.last_error, row.next_try_at, row.created_at, now, calls, notify._delivery_lock.locked(), notify.backend(), dict(notify.LAST_RUN), notify.MAX_ATTEMPTS)
+            row.attempts, row.sent_at, row.last_error, row.next_try_at, now, calls, notify._delivery_lock.locked(), notify.backend(), dict(notify.LAST_RUN))
         assert notify._deliver_due(db, now + timedelta(seconds=5)) == 0  # not due yet: not tried
         assert len(calls) == 1
         assert notify._deliver_due(db, now + timedelta(seconds=40)) == 0  # 2nd try fails
@@ -876,7 +876,8 @@ def test_a_message_that_never_gets_through_is_given_up_after_six_tries(client, m
         now = datetime.now(timezone.utc)
         for n in range(MAX_ATTEMPTS + 3):
             notify.deliver_due(db, now + timedelta(days=n))
-        assert db.query(QueuedMessage).one().attempts == MAX_ATTEMPTS  # it stopped trying
+        row = db.query(QueuedMessage).one()
+        assert row.attempts == MAX_ATTEMPTS, (row.attempts, row.sent_at, row.last_error, row.next_try_at, dict(notify.LAST_RUN), notify.backend())  # it stopped trying
         assert notify.purge_queue(db, now + timedelta(days=10)) == 1
 
 
