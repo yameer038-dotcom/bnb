@@ -6,6 +6,10 @@ import { GUEST, PASSWORD, english, freshStart, inDays, signIn } from './helpers.
 
 test.beforeEach(async ({ page }) => english(page))
 
+// The address changes before the page does: on a slow machine the old form is still there for a moment, and what is typed into it is lost
+// when the new one appears (it happened on GitHub's machines). Wait for the sign-in form itself.
+const signInForm = (page) => expect(page.locator('main h1')).toHaveText(/Sign in|تسجيل الدخول/)
+
 const newEmail = (testInfo, tag) => `e2e-next-${tag}-${testInfo.project.name}-${Date.now()}@example.com`
 
 async function fillSignUp(page, email, name = 'Next Guest') {
@@ -44,6 +48,7 @@ test('"Sign in" and "Sign up" on the form keep the page, also through the choose
   // and back to "Sign in" with the same page
   await page.locator('form').getByRole('link', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/#\/signin\?.*next=/)
+  await signInForm(page)
   await page.getByLabel('Email').fill(GUEST)
   await page.locator('input[type="password"]').fill('not the password')
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -81,6 +86,7 @@ for (const [label, path, ready] of [
     await expect(note).toBeVisible()
     await expect(ready(page)).toBeDisabled()
     await note.getByRole('link', { name: 'Sign in' }).click()
+    await signInForm(page)
     await page.getByLabel('Email').fill(GUEST)
     await page.locator('input[type="password"]').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -92,6 +98,7 @@ for (const [label, path, ready] of [
 test('an address outside the app in "next" is not followed', async ({ page }) => {
   for (const next of ['https://evil.example/', '//evil.example', 'javascript:alert(1)', '/#/admin']) {
     await page.goto(`/#/signin?next=${encodeURIComponent(next)}`)
+    await signInForm(page)
     await page.getByLabel('Email').fill(GUEST)
     await page.locator('input[type="password"]').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -104,12 +111,14 @@ test('an address outside the app in "next" is not followed', async ({ page }) =>
 
 test('a host who signs in from the hosting side lands on the hosting side', async ({ page }) => {
   await page.goto('/#/signin?next=' + encodeURIComponent('#/host/requests'))
+  await signInForm(page)
   await page.getByLabel('Email').fill('host@demo.test')
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/#\/host\/requests/)
   await page.request.post('/api/auth/logout')
   await page.goto('/#/signin')
+  await signInForm(page)
   await page.getByLabel('Email').fill('host@demo.test')
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -123,6 +132,7 @@ for (const [label, path] of [['Your trips', '/#/trips'], ['Saved', '/#/saved'], 
     // they asked for. The booking note (SignInToBook) and the heart do carry the page on.
     await page.goto(path)
     await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+    await signInForm(page)
     await page.getByLabel('Email').fill(GUEST)
     await page.locator('input[type="password"]').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -134,6 +144,7 @@ test('signed out on a hosting page: the sign-in link comes back to the page', as
   // KNOWN BUG (E2E-18, same cause: HostGate.jsx has a plain link to #/signin and #/signup?as=host).
   await page.goto('/#/host/requests')
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+  await signInForm(page)
   await page.getByLabel('Email').fill('host@demo.test')
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -147,6 +158,7 @@ test('in Arabic the note and the form keep the page too', async ({ page }, testI
   await page.goto(`/${where}`)
   await page.locator('main .note a[href^="#/signin"]').click()
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await signInForm(page)
   await page.getByLabel('البريد الإلكتروني').fill(GUEST)
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.locator('form button.button').click()
@@ -159,6 +171,7 @@ test('a visitor who presses Reserve on a place, then signs in from the booking n
   await page.getByRole('link', { name: /^Reserve/ }).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/#\/book\/stone-house/)
   await page.getByRole('status').getByRole('link', { name: 'Sign in' }).click()
+  await signInForm(page)
   await page.getByLabel('Email').fill(GUEST)
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
