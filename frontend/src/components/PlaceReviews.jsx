@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
@@ -11,7 +12,7 @@ function When({ iso }) {
 
 function ReplyForm({ review, onDone }) {
   const { t } = useLang()
-  const [text, setText] = useState('')
+  const [text, setText] = useDraft(`reply:${review.id}`, '')  // kept through a reload, gone once sent
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -21,6 +22,7 @@ function ReplyForm({ review, onDone }) {
     setError('')
     try {
       onDone(await talkApi.reply(review.id, text))
+      clearDraft(`reply:${review.id}`)
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -43,9 +45,10 @@ function ReplyForm({ review, onDone }) {
 export default function PlaceReviews({ place }) {
   const { t } = useLang()
   const [reviews, setReviews] = useState(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    talkApi.placeReviews(place.id).then(setReviews).catch(() => setReviews([]))
+    talkApi.placeReviews(place.id).then(setReviews).catch(() => setFailed(true))  // not "no reviews": it did not load (FE4-08)
   }, [place.id])
 
   const replaced = (updated) => setReviews((list) => list.map((r) => (r.id === updated.id ? updated : r)))
@@ -56,6 +59,7 @@ export default function PlaceReviews({ place }) {
         {t.reviewsTitle}
         {place.review_count > 0 && <> <Rating place={place} /></>}
       </h2>
+      {failed && <p className="note error" role="alert">{t.errors.server}</p>}
       {reviews?.length === 0 && <p className="muted">{t.reviewsNone}</p>}
       {reviews?.length > 0 && (
         <ul className="review-list">

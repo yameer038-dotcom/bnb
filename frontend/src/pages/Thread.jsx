@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { talkApi } from '../talkApi.js'
@@ -16,7 +17,7 @@ export default function Thread({ id }) {
   const { t, tr } = useLang()
   const [thread, setThread] = useState(null)
   const [error, setError] = useState('')
-  const [text, setText] = useState('')
+  const [text, setText] = useDraft(`thread:${id}`, '')  // kept through a reload, gone once sent
   const [sendError, setSendError] = useState('')
   const [busy, setBusy] = useState(false)
   const end = useRef(null)
@@ -58,6 +59,7 @@ export default function Thread({ id }) {
       const message = await talkApi.sendMessage(id, text)
       setThread((th) => ({ ...th, messages: th.messages.some((m) => m.id === message.id) ? th.messages : [...th.messages, message] }))
       setText('')
+      clearDraft(`thread:${id}`)
     } catch (err) {
       setSendError(err.message)
     } finally {

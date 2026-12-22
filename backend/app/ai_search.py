@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 MODEL = "claude-haiku-5-5"
 CACHE_SIZE = 1000
-RETRY_AFTER_FAILURE = 300  # seconds to skip the model after it failed
+RETRY_AFTER_FAILURE = 60  # seconds to skip the model after it failed (the same as the shared cool-down, OPS-05)
 
 
 class StayFilters(BaseModel):

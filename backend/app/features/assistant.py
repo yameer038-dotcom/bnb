@@ -885,6 +885,8 @@ def run_turn_gemini(db: Session, history: list, message: str, lang: str) -> dict
         if not response.candidates or response.candidates[0].content is None:
             raise RuntimeError("gemini gave no answer")
         content = response.candidates[0].content
+        if not content.parts:
+            raise RuntimeError("gemini gave an empty answer")  # not saved: an empty model turn would break the conversation (BE4-S1)
         history.append(content.model_dump(mode="json", exclude_none=True))
         parts = content.parts or []
         reply = "".join(p.text for p in parts if p.text and not p.thought).strip()

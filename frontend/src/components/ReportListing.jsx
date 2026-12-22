@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { signInHref } from '../signInLink.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
@@ -8,8 +9,8 @@ import { useLang } from '../i18n/index.js'
 export default function ReportListing({ placeId, service = false }) {
   const { t } = useLang()
   const { user } = useUser()
-  const [reason, setReason] = useState('wrong_info')
-  const [text, setText] = useState('')
+  const [reason, setReason] = useDraft(`report:${placeId}:reason`, 'wrong_info')  // kept through a reload, gone once sent
+  const [text, setText] = useDraft(`report:${placeId}:text`, '')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -21,6 +22,8 @@ export default function ReportListing({ placeId, service = false }) {
     try {
       await (service ? api.reportListing : api.reportPlace)(placeId, { reason, text })
       setSent(true)
+      clearDraft(`report:${placeId}:reason`)
+      clearDraft(`report:${placeId}:text`)
     } catch (e) {
       setError(e.message)
     } finally {

@@ -108,7 +108,7 @@ export default function HostingHome() {
   const { user } = useUser()
   const [data, reload] = useHostData()
   const [tab, setTab] = useState('arriving')
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState([])  // references being accepted (FE3-S1)
   const [error, setError] = useState('')
   const h = t.hd
   const today = isoToday()
@@ -147,7 +147,7 @@ export default function HostingHome() {
     : h.tips.answer
 
   async function accept(r) {
-    setBusy(r.reference)
+    setBusy((list) => [...list, r.reference])
     setError('')
     try {
       await (r.service ? servicesApi.accept(r.reference) : api.acceptRequest(r.reference))
@@ -155,7 +155,7 @@ export default function HostingHome() {
     } catch (e) {
       setError(e.message)
     } finally {
-      setBusy('')
+      setBusy((list) => list.filter((x) => x !== r.reference))
     }
   }
 
@@ -212,7 +212,7 @@ export default function HostingHome() {
                     {!paid && <div className="muted-line">{h.waitingPayment}</div>}
                   </div>
                   <div className="dash-actions">
-                    <button type="button" className="pill primary" disabled={!paid || busy === r.reference} onClick={() => accept(r)}>{h.accept}</button>
+                    <button type="button" className="pill primary" disabled={!paid || busy.includes(r.reference)} onClick={() => accept(r)}>{h.accept}</button>
                     {conversation
                       ? <a className="pill" href={`#/messages/${conversation.id}`}>{h.message}</a>
                       : <a className="pill" href="#/host/requests">{h.allRequests}</a>}

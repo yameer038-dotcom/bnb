@@ -262,6 +262,9 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
     for booking in db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id)).all():  # the notes, flights and meeting places
         booking.details = {k: v for k, v in (booking.details or {}).items() if k not in ("note", "meeting", "flight")}
 
+    from .notify import QueuedMessage
+
+    db.execute(delete(QueuedMessage).where(QueuedMessage.to.in_([x for x in (user.email, user.phone) if x])))  # nothing more is sent to them (BE4-S8)
     user.email = f"deleted-{user.id}-{secrets.token_hex(4)}@deleted.invalid"
     user.name = "Deleted user"
     user.phone, user.phone_verified = None, False

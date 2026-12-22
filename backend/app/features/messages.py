@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..limits import MAX_ROWS
 from ..auth import require_user
+from ..ratelimit import require
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
 
@@ -229,6 +230,7 @@ def thread(conversation_id: int, db: Session = Depends(get_db), user: User = Dep
 @router.post("/conversations/{conversation_id}/messages", response_model=MessageOut, status_code=201)
 def write(conversation_id: int, body: Text, db: Session = Depends(get_db), user: User = Depends(require_user)):
     conversation, side = _own_conversation(db, conversation_id, user)
+    require("message", user, per_user=120, per_ip=300)  # one account cannot flood a host's inbox (BE4-S7)
     if side == "guest" and not has_paid_booking(db, user.id, conversation.place_id):
         raise HTTPException(403, "pay_first")
     message = Message(conversation_id=conversation.id, sender_id=user.id, text=_check_text(body.text))

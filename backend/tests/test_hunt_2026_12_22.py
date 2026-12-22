@@ -413,3 +413,48 @@ def test_a_failing_channel_does_not_block_another_and_a_message_is_sent_once(cli
             notify.deliver_due(db, now + timedelta(minutes=minutes))
         assert emails == ["guest@example.com"]  # sent, and only once
         assert db.query(QueuedMessage).filter(QueuedMessage.channel == "email", QueuedMessage.sent_at.is_not(None)).count() == 1
+
+
+def test_an_alert_is_saved_in_the_same_transaction_as_the_booking(client, monkeypatch):  # BE4-S5
+    from app.features import notify
+    from app.features.notify import QueuedMessage
+
+    monkeypatch.setenv("NOTIFY_BACKEND", "live")
+    monkeypatch.setenv("WHATSAPP_TOKEN", "t")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "1")
+    monkeypatch.setitem(notify._LIVE, "whatsapp", lambda to, text: None)  # nothing leaves the machine
+    account(client, "host@example.com")
+    place_id = live_place(client)
+    account(client, "guest@example.com", role="guest")
+    assert book(client, place_id, start_in_days=9).status_code == 201
+    with SessionLocal() as db:
+        assert db.query(QueuedMessage).count() >= 1  # written with the booking, before any delivery thread runs
+
+
+def test_queued_alerts_of_a_deleted_account_are_dropped(client):  # BE4-S8
+    from app.features import notify
+    from app.features.notify import QueuedMessage
+
+    account(client, "leaving@example.com", role="guest")
+    with SessionLocal() as db:
+        notify.enqueue(db, "email", "leaving@example.com", "your request was accepted")
+        notify.enqueue(db, "email", "someone-else@example.com", "other")
+        db.commit()
+    assert client.request("DELETE", "/api/account", json={"password": "long enough"}).status_code == 200
+    with SessionLocal() as db:
+        assert [row.to for row in db.query(QueuedMessage)] == ["someone-else@example.com"]
+
+
+def test_an_empty_gemini_turn_is_not_kept_in_the_history(monkeypatch):  # BE4-S1
+    import pytest
+
+    from types import SimpleNamespace
+
+    from app.features import assistant
+
+    empty = SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[], model_dump=lambda **kw: {"role": "model"}))])
+    monkeypatch.setattr(assistant, "ask_gemini", lambda history: empty)
+    history = []
+    with SessionLocal() as db, pytest.raises(RuntimeError):
+        assistant.run_turn_gemini(db, history, "hello", "en")
+    assert all(turn.get("role") != "model" for turn in history)

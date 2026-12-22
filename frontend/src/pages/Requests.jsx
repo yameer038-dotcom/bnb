@@ -135,7 +135,7 @@ export default function Requests({ host, embedded }) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [partial, setPartial] = useState(false) // the services list failed to load
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState([])  // the references being answered: one card finishing must not re-enable another (FE3-S1)
   const extras = useTripExtras(host, items)
 
   useEffect(() => {
@@ -156,7 +156,7 @@ export default function Requests({ host, embedded }) {
   }
 
   async function act(reference, call) {
-    setBusy(reference)
+    setBusy((list) => [...list, reference])
     setError('')
     try {
       const updated = await call(reference)
@@ -164,7 +164,7 @@ export default function Requests({ host, embedded }) {
     } catch (e) {
       setError(e.message)
     } finally {
-      setBusy('')
+      setBusy((list) => list.filter((x) => x !== reference))
     }
   }
 
@@ -188,12 +188,12 @@ export default function Requests({ host, embedded }) {
           )}
           {host && item.status === 'pending' && (
             <div className="two">
-              <button type="button" className="outline" disabled={busy === item.reference} onClick={() => answer(item, false)}>{t.decline}</button>
-              <button type="button" className="button" disabled={busy === item.reference || !['card', 'confirmed'].includes(item.payment_status)} onClick={() => answer(item, true)}>{t.accept}</button>
+              <button type="button" className="outline" disabled={busy.includes(item.reference)} onClick={() => answer(item, false)}>{t.decline}</button>
+              <button type="button" className="button" disabled={busy.includes(item.reference) || !['card', 'confirmed'].includes(item.payment_status)} onClick={() => answer(item, true)}>{t.accept}</button>
             </div>
           )}
           {(host ? item.status === 'accepted' : ['pending', 'accepted'].includes(item.status)) && (
-            <CancelButton item={item} host={host} busy={busy === item.reference} related={relatedBookings(item, items)} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
+            <CancelButton item={item} host={host} busy={busy.includes(item.reference)} related={relatedBookings(item, items)} onCancel={() => act(item.reference, host ? calls(item).hostCancel : calls(item).cancelTrip)} />
           )}
           {!host && !item.service && <ContactBox item={item} />}
           <TripExtras item={item} host={host} extras={extras} />

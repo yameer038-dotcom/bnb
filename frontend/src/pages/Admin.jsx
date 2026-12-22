@@ -189,6 +189,11 @@ function Places() {
 function Bookings() {
   const { t, tr } = useLang()
   const [filters, setFilters] = useState({ status: '', payment: '', pay_method: '', q: '' })
+  const [qText, setQText] = useState('')  // the search box; the list asks the server 300 ms after the last key, not for every letter (FE3-S2)
+  useEffect(() => {
+    const timer = setTimeout(() => setFilters((f) => (f.q === qText ? f : { ...f, q: qText })), 300)
+    return () => clearTimeout(timer)
+  }, [qText])
   const [stays, setStays, error, setError] = useAdmin('bookings', filters)
   // Bookings of services (cars) come from their own list, with the same filters and payment check.
   const [services, setServices, servicesError] = useAdmin('service-bookings', filters)
@@ -227,7 +232,7 @@ function Bookings() {
           <option value="wallet">{t.adminWallets}</option>
           {Object.entries(t.pays).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
-        <input className="field" type="search" aria-label={t.adminSearchBookings} placeholder={t.adminSearchBookings} value={filters.q} onChange={set('q')} />
+        <input className="field" type="search" aria-label={t.adminSearchBookings} placeholder={t.adminSearchBookings} value={qText} onChange={(e) => setQText(e.target.value)} />
       </div>
       <ErrorNote error={error || servicesError} />
       {bookings === null && !error && <p>{t.loading}</p>}

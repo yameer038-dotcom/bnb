@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { firstName } from '../names.js'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
@@ -16,13 +17,15 @@ export function useTripExtras(host, items) {
   const [reviews, setReviews] = useState({})
   useEffect(() => {
     if (!items) return
+    let stale = false  // two refreshes (after accepting a request) can finish in the wrong order: only the newest may write (FE4-S2)
     const byRef = (list) => Object.fromEntries(list.map((x) => [x.reference, x]))
     // Stays and services (cars) each have their own handover list.
     // One list failing must not hide the other (stays and services each have their own).
     Promise.allSettled([talkApi.handover(), servicesApi.handover()]).then((lists) => {
-      setContacts(byRef(lists.flatMap((l) => (l.status === 'fulfilled' ? l.value : []))))
+      if (!stale) setContacts(byRef(lists.flatMap((l) => (l.status === 'fulfilled' ? l.value : []))))
     })
-    if (!host) talkApi.tripReviews().then((list) => setReviews(byRef(list))).catch(() => {})
+    if (!host) talkApi.tripReviews().then((list) => !stale && setReviews(byRef(list))).catch(() => {})
+    return () => { stale = true }
   }, [host, items])
   return { contacts, reviews, setReviews }
 }
@@ -55,8 +58,8 @@ function Handover({ contact, item }) {
 function ReviewForm({ reference, onDone }) {
   const { t } = useLang()
   const [open, setOpen] = useState(false)
-  const [stars, setStars] = useState(0)
-  const [text, setText] = useState('')
+  const [stars, setStars] = useDraft(`review:${reference}:stars`, 0)  // kept through a reload, gone once sent
+  const [text, setText] = useDraft(`review:${reference}:text`, '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -69,6 +72,8 @@ function ReviewForm({ reference, onDone }) {
     setError('')
     try {
       await talkApi.writeReview(reference, stars, text)
+      clearDraft(`review:${reference}:stars`)
+      clearDraft(`review:${reference}:text`)
       onDone()
     } catch (err) {
       setError(err.message)

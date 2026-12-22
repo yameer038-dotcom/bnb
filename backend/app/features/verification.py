@@ -37,6 +37,7 @@ from ..legal import TERMS_VERSION
 from ..limits import MAX_ROWS
 from ..ratelimit import require
 from ..auth import require_admin, require_host
+from ..clock import syria_today
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
 
@@ -528,7 +529,8 @@ def decide(user_id: int, body: Decision, db: Session = Depends(get_db), admin: U
     if body.action == "approve":
         if not db.get(User, user_id).phone_verified:
             raise HTTPException(409, "phone_not_verified")  # the number the host confirmed may have been swapped meanwhile (BE4-16)
-        if set(body.checked) != set(CHECKS) - ({"call_done"} if not (NEEDS_CALL & set(row.offers or [])) else set()):
+        required = set(CHECKS) - ({"call_done"} if not (NEEDS_CALL & set(row.offers or [])) else set())
+        if not required <= set(body.checked):  # every needed check, more is fine (BE4-S9)
             raise HTTPException(400, "checklist_incomplete")
         row.status, row.reason, row.verified_at, row.checked = "verified", None, _now(), list(body.checked)
         row.kept_offers = []
@@ -585,7 +587,7 @@ def remove(user_id: int, body: Removal, db: Session = Depends(get_db), admin: Us
     row.status, row.reason, row.offline, row.decided_at = "removed", body.reason.strip(), offline, _now()
     row.kept_offers = []
     row.history = [*row.history, {"at": _now().isoformat(), "by": admin.id, "by_name": admin.name, "action": "remove", "reason": body.reason.strip()}]
-    today = _now().date()
+    today = syria_today()
     bookings = db.scalars(select(BookingRecord).join(Place, BookingRecord.place_id == Place.id).where(
         Place.owner_id == user_id, BookingRecord.status.in_(("pending", "accepted")), BookingRecord.check_out >= today)).all()
     affected = []

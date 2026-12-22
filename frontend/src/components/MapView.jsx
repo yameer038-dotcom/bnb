@@ -106,6 +106,12 @@ export function PriceMap({ places, label, activeId, onBounds, popup, onPinHover,
     draw()
   }, [places])
 
+  // A language switch: the pins' city names and the popups are drawn with the old language until redrawn (FE4-S1). The map's own
+  // label changes with the language, so it is the signal; draw() reads the newest props from `latest`.
+  useEffect(() => {
+    if (map.current && layer.current) draw()
+  }, [label])
+
   useEffect(() => {
     markers.current.forEach((marker, id) => {
       marker.getElement()?.classList.toggle('active', id === activeId)

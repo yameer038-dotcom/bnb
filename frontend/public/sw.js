@@ -14,6 +14,7 @@ async function saveShell() {
   const page = await (await cache.match('/')).text()
   const todo = [...new Set([...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]))]
   const seen = new Set()
+  const wanted = new Set(todo)
   while (todo.length) {
     const path = todo.pop()
     if (seen.has(path)) continue
@@ -27,6 +28,11 @@ async function saveShell() {
     } catch {
       // a file that cannot be saved now is saved when it is first used (cacheFirst below)
     }
+  }
+  // Built files of earlier deploys that the new page no longer uses are dropped: they only piled up (a few hundred KB per deploy).
+  for (const request of await cache.keys()) {
+    const path = new URL(request.url).pathname
+    if (path.startsWith('/assets/') && !seen.has(path) && !wanted.has(path)) await cache.delete(request)
   }
 }
 

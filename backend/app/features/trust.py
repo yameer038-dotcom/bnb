@@ -447,6 +447,9 @@ def _collect_alerts(session: Session, _context) -> None:
         log.exception("could not prepare a booking alert")
 
 
+_senders: list[threading.Thread] = []  # the short-lived threads that hand alerts to a real provider
+
+
 def _deliver(alerts: list) -> None:
     """The log backend: written at once. A failed alert is logged, never raised (the booking is already saved)."""
     for alert in alerts:
@@ -458,32 +461,54 @@ def _deliver(alerts: list) -> None:
             log.exception("could not send a booking alert")
 
 
-def _queue(alerts: list) -> None:
-    """A real provider: save the alerts first (a restart or an outage then loses nothing), then try to send."""
+def _queue(alerts: list, saved: bool = False) -> None:
+    """A real provider: the alerts were saved with the booking (`_save_alerts`); try to send them now."""
     from ..db import SessionLocal
 
     try:
         with SessionLocal() as db:
-            for alert in alerts:
-                if alert:
-                    notify.enqueue(db, *alert)
-            db.commit()
+            if not saved:
+                for alert in alerts:
+                    if alert:
+                        notify.enqueue(db, *alert)
+                db.commit()
             notify.deliver_due(db)
     except Exception:
         log.exception("could not queue booking alerts")
 
 
+@event.listens_for(Session, "after_flush_postexec")
+def _save_alerts(session: Session, _context) -> None:
+    """With a real provider the alerts become rows of the message queue in the SAME transaction as the booking, so a server that
+    stops right after the booking still sends them later (BE4-S5). The log backend only writes them to the log."""
+    pending = session.info.get("trust_alerts")
+    if not pending or notify.backend() == "log":
+        return
+    try:
+        for alert in pending:
+            if alert:
+                notify.enqueue(session, *alert)
+        session.info["trust_alerts_saved"] = True
+        session.info["trust_alerts"] = []
+    except Exception:
+        log.exception("could not save booking alerts with the booking")
+
+
 @event.listens_for(Session, "after_commit")
 def _send_alerts(session: Session) -> None:
     alerts = session.info.pop("trust_alerts", [])
-    if not alerts:
+    saved = session.info.pop("trust_alerts_saved", False)
+    if not alerts and not saved:
         return
     if notify.backend() == "log":
         _deliver(alerts)  # only writes to the log, instantly
     else:  # a real provider can be slow: the guest must not wait for it
-        threading.Thread(target=_queue, args=(alerts,), daemon=True).start()
+        sender = threading.Thread(target=_queue, args=(alerts, saved), daemon=True)
+        _senders[:] = [t for t in _senders if t.is_alive()] + [sender]  # tests wait for these (conftest.py): a late one marked the next test's rows as sent
+        sender.start()
 
 
 @event.listens_for(Session, "after_rollback")
 def _drop_alerts(session: Session) -> None:
     session.info.pop("trust_alerts", None)
+    session.info.pop("trust_alerts_saved", None)

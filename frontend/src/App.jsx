@@ -200,7 +200,7 @@ function Shell({ lang, wanted, setLang }) {
   const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
   // The guest's own pages: no stay search in the header there, their tabs instead.
   const searchBar = page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
-  const guestTabs = !hosting && Boolean(user)
+  const guestTabs = !hosting && Boolean(user) && !(user.role === 'admin' && page === 'admin')  // the admin's page has no guest tab to mark
   const dashboard = (hosting && page === 'hosting') || page === 'family'
   if (page === 'feedback') content = <Feedback />
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>

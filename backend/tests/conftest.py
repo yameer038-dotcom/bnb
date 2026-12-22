@@ -29,6 +29,12 @@ def client():
     Base.metadata.drop_all(engine)
     with TestClient(app) as test_client:
         yield test_client
+    # Alerts to a real provider are handed over by short background threads: let them finish before the next test starts, or a late one
+    # finds the next test's queued message and marks it sent (it failed on GitHub's slower machines now and then).
+    from app.features import trust
+
+    for sender in list(trust._senders):
+        sender.join(timeout=15)
     # Windows cannot delete the temporary file while a connection is open.
     engine.dispose()
 
