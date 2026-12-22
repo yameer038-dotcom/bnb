@@ -101,13 +101,22 @@ jobs:
                   for test in spec["tests"]:
                       if test["status"] in ("unexpected", "flaky"):
                           error = (test["results"][-1].get("error") or {}).get("message", "")
-                          error = " ".join(error.replace("\u001b", "").split())[:900]
-                          found.append(f'{test["projectName"]} | {spec["title"][:80]} | {error}')
+                          error = " ".join(error.replace("\u001b", "").split())[:600]
+                          # what the page looked like when it failed (Playwright writes it next to the screenshot)
+                          page_text = ""
+                          for attachment in test["results"][-1].get("attachments", []):
+                              if attachment.get("name") == "error-context" and attachment.get("path"):
+                                  try:
+                                      text = pathlib.Path(attachment["path"]).read_text(encoding="utf-8")
+                                      page_text = " ".join(text.split("```yaml", 1)[-1].split())[:1400]
+                                  except OSError:
+                                      pass
+                          found.append(f'{test["projectName"]} | {spec["title"][:80]} | {error} | PAGE: {page_text}')
               for child in suite.get("suites", []):
                   walk(child)
           for suite in json.loads(path.read_text(encoding="utf-8")).get("suites", []):
               walk(suite)
-          print(f"::error title=e2e: {len(found)} failed::" + " || ".join(found[:4])[:3500])
+          print(f"::error title=e2e: {len(found)} failed::" + " || ".join(found[:2])[:6000])
           PY
       - uses: actions/upload-artifact@v4
         if: failure()
