@@ -85,6 +85,30 @@ jobs:
       - name: Run
         working-directory: frontend
         run: BNB_PYTHON=python npm run e2e
+      - name: Say which tests failed (as annotations, readable without the log)
+        if: failure()
+        working-directory: frontend
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("e2e-results/results.json")
+          if not path.exists():
+              print("::error title=e2e::no results file")
+              raise SystemExit
+          found = []
+          def walk(suite):
+              for spec in suite.get("specs", []):
+                  for test in spec["tests"]:
+                      if test["status"] in ("unexpected", "flaky"):
+                          error = (test["results"][-1].get("error") or {}).get("message", "")
+                          error = " ".join(error.replace("\u001b", "").split())[:260]
+                          found.append(f'{test["projectName"]} | {spec["title"][:80]} | {error}')
+              for child in suite.get("suites", []):
+                  walk(child)
+          for suite in json.loads(path.read_text(encoding="utf-8")).get("suites", []):
+              walk(suite)
+          print(f"::error title=e2e: {len(found)} failed::" + " || ".join(found[:10])[:3500])
+          PY
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
