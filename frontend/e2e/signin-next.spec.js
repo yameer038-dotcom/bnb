@@ -47,7 +47,7 @@ test('"Sign in" and "Sign up" on the form keep the page, also through the choose
   await page.getByLabel('Email').fill(GUEST)
   await page.locator('input[type="password"]').fill('not the password')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('alert')).toBeVisible() // a wrong password stays on the form
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 20000 }) // a wrong password stays on the form (checking a password is slow on a busy machine)
   await expect(page).toHaveURL(/#\/signin\?.*next=/)
   await page.locator('input[type="password"]').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()

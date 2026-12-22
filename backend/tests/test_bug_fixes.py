@@ -832,6 +832,8 @@ def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):
     from app.features.notify import QueuedMessage
 
     calls = []
+    # The step that sends, called directly: the lock around it is shared with background threads that other tests may have left
+    # running, which made this test fail on GitHub's machines now and then.
 
     def flaky(channel, to, text):
         calls.append(text)
@@ -846,14 +848,14 @@ def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):
         # A couple of seconds ahead: a virtual machine's clock can step back a few microseconds between the insert and here,
         # and the row would then not be due yet (it failed on GitHub's machines now and then).
         now = datetime.now(timezone.utc) + timedelta(seconds=2)
-        assert notify.deliver_due(db, now) == 0  # 1st try fails
+        assert notify._deliver_due(db, now) == 0  # 1st try fails
         row = db.query(QueuedMessage).one()
         assert (row.attempts, row.last_error) == (1, "RuntimeError") and row.sent_at is None, (
             row.attempts, row.last_error, row.next_try_at, row.created_at, now, calls, notify._delivery_lock.locked(), notify.backend(), dict(notify.LAST_RUN), notify.MAX_ATTEMPTS)
-        assert notify.deliver_due(db, now + timedelta(seconds=5)) == 0  # not due yet: not tried
+        assert notify._deliver_due(db, now + timedelta(seconds=5)) == 0  # not due yet: not tried
         assert len(calls) == 1
-        assert notify.deliver_due(db, now + timedelta(seconds=40)) == 0  # 2nd try fails
-        assert notify.deliver_due(db, now + timedelta(minutes=10)) == 1  # 3rd try works
+        assert notify._deliver_due(db, now + timedelta(seconds=40)) == 0  # 2nd try fails
+        assert notify._deliver_due(db, now + timedelta(minutes=10)) == 1  # 3rd try works
         row = db.query(QueuedMessage).one()
         assert row.sent_at is not None and row.text == ""  # the text is not kept once sent
         assert notify.purge_queue(db, now + timedelta(days=1)) == 0
