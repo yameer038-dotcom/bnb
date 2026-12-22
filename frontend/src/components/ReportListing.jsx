@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { signInHref } from '../signInLink.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
@@ -31,7 +32,7 @@ export default function ReportListing({ placeId, service = false }) {
     <details className="report">
       <summary>{t.reportListing}</summary>
       {!user ? (
-        <p className="muted">{t.reportSignIn} <a href="#/signin">{t.signIn}</a></p>
+        <p className="muted">{t.reportSignIn} <a href={signInHref()}>{t.signIn}</a></p>
       ) : sent ? (
         <p className="note" role="status">{t.reportSent}</p>
       ) : (

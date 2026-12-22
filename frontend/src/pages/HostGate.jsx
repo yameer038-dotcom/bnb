@@ -1,4 +1,5 @@
 import { useUser } from '../auth.js'
+import { signInHref } from '../signInLink.js'
 import { useLang } from '../i18n/index.js'
 import { BecomeHost } from './HostingHome.jsx'
 
@@ -11,7 +12,7 @@ export default function HostGate({ children }) {
   if (user?.role !== 'host') {
     return (
       <p className="narrow note">
-        {t.hostSignIn} <a href="#/signin">{t.signIn}</a> · <a href="#/signup?as=host">{t.hm.createHostAccount}</a>
+        {t.hostSignIn} <a href={signInHref()}>{t.signIn}</a> · <a href={signInHref('signup', 'as=host')}>{t.hm.createHostAccount}</a>
       </p>
     )
   }

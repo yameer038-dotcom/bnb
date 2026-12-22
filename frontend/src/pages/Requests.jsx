@@ -40,13 +40,15 @@ function RequestCard({ item, host, children }) {
 
 function PaymentLine({ item, host }) {
   const { t } = useLang()
+  const free = !(item.total > 0)  // a free event: nothing to pay, so nothing about a fee (E2E-17)
   if (item.status === 'cancelled') {
     return (
       <span className="muted">
-        {item.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest} · {item.fee_refundable ? t.feeRefundable : t.feeNotRefundable} ({money(item.pay_now)})
+        {item.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest}{free ? '' : <> · {item.fee_refundable ? t.feeRefundable : t.feeNotRefundable} ({money(item.pay_now)})</>}
       </span>
     )
   }
+  if (free) return null
   const status = item.payment_status ?? 'unpaid'
   const active = ['pending', 'accepted'].includes(item.status)
   return (
@@ -107,7 +109,7 @@ function CancelButton({ item, host, busy, related = 0, onCancel }) {
   const refundable = host || item.refundable_now  // the server applies the home's rule
   return (
     <div className="stack-tight cancel-ask" role="group" aria-label={`${t.cancelBooking}: ${tr(item.place_name) || item.reference}`} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>
+      {(item.total > 0 || host) && <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>}
       {!host && related > 0 && <p className="note">{t.cancelRelated.replace('{n}', related)}</p>}
       <div className="two">
         <button ref={keep} type="button" className="outline" onClick={close}>{t.cancelKeep}</button>

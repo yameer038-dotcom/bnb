@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
+import { usePointName } from '../components/ServiceParts.jsx'
+import { useMeta } from '../components/ServiceRequest.jsx'
 import { trustApi } from '../trustApi.js'
 import { dateText, num } from '../trustFormat.js'
 import { Tick } from '../components/TrustParts.jsx'
@@ -219,6 +221,7 @@ const PHOTO_ORDER = ['id_front', 'selfie', 'id_back', 'home_proof', 'car_registr
 function AdminDetail({ userId, onDecided }) {
   const { t, lang } = useLang()
   const a = t.vf.admin
+  const point = usePointName(useMeta())  // the city's name, not its key (E2E-23)
   const [d, setD] = useState(null)
   const [checked, setChecked] = useState([])
   const [licensed, setLicensed] = useState(false)
@@ -275,7 +278,7 @@ function AdminDetail({ userId, onDecided }) {
 
   return (
     <div className="verify-detail">
-      <h2>{first}{d.listing && <span className="muted-line"> · <bdi className="wrap">{d.listing}</bdi>{d.city ? `, ${d.city}` : ''}</span>}</h2>
+      <h2>{first}{d.listing && <span className="muted-line"> · <bdi className="wrap">{d.listing}</bdi>{d.city ? `, ${point(d.city)}` : ''}</span>}</h2>
       <p className="muted-line">{d.email} · <bdi dir="ltr">{d.phone}</bdi> · {d.offers.map((o) => a.offers[o]).join(', ')}</p>
       {d.call_slot && <p className="note">{fill(t.vf.callAt, { when: whenText(d.call_slot, lang) })}</p>}
       {Object.keys(d.files).length === 0 ? <p className="muted-line">{a.noPhotos}</p> : (
@@ -348,7 +351,7 @@ function AdminDetail({ userId, onDecided }) {
       {d.history.length > 0 && (
         <details className="history">
           <summary>{a.history}</summary>
-          <ul>{d.history.map((h, i) => <li key={i}>{h.at.slice(0, 10)} · {h.action}{h.by_name ? ` · ${h.by_name}` : ''}{h.reason ? ` · ${h.reason}` : ''}</li>)}</ul>
+          <ul>{d.history.map((h, i) => <li key={i}>{h.at.slice(0, 10)} · {a.actions?.[h.action] ?? h.action}{h.by_name ? ` · ${h.by_name}` : ''}{h.reason ? ` · ${h.reason}` : ''}</li>)}</ul>
         </details>
       )}
     </div>

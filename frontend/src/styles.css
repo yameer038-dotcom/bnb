@@ -1031,3 +1031,21 @@ main:focus { outline: none; }
 .price-box > span:first-child { font-weight: 700; }
 .price-limit { font-size: 13px; }
 .admin-stats > .note { grid-column: 1 / -1; }
+
+/* The room for the bottom bars belongs to the whole page, footer included: the footer comes after <main>, so with the room only on
+   <main> the Privacy and Terms links ended up under the bar (E2E-16). The account menu opens above the Reserve bar (E2E-24). */
+@media (max-width: 1080px) {
+  .guest-tabs-on footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .guest-tabs-on main { padding-bottom: 12px; }
+  .guest-tabs-on.on-home main { padding-bottom: 84px; }
+  .guest-tabs-on:has(.reserve-bar) footer { padding-bottom: 20px; }
+  .guest-tabs-on .topbar { z-index: 32; }
+}
+@media (max-width: 760px) {
+  .hosting-side footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .hosting-side main { padding-bottom: 12px; }
+  .hosting-side .topbar { z-index: 32; }
+}
+/* a long email or reference in a list must wrap, not run off the screen (E2E-21) */
+.listing, .admin .listing span, .admin .listing strong { overflow-wrap: anywhere; }
+.admin .listing bdi { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }

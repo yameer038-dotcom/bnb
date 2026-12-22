@@ -37,6 +37,13 @@ export function clearAllDrafts(session = globalThis.sessionStorage) {
   } catch { /* nothing was kept */ }
 }
 
+/** Like useDraft, but only while `on` (a new listing): an existing one is loaded from the server and must not be overwritten. */
+export function useDraftIf(on, key, initial) {
+  const [value, setValue] = useState(() => (on && initial ? loadDraft(key, initial) : initial))
+  useEffect(() => { if (on && value) saveDraft(key, value) }, [on, key, value])
+  return [value, setValue]
+}
+
 /** Like useState, but the value survives a reload of the page. Call clearDraft(key) when the form is sent. */
 export function useDraft(key, initial) {
   const [value, setValue] = useState(() => loadDraft(key, initial))

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraftIf } from '../drafts.js'
 import PriceInput from '../components/PriceInput.jsx'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -81,7 +82,7 @@ function toBody(f) {
 /** #/provider/cars/new and #/provider/cars/edit/:id. */
 export function CarForm({ meta, carId }) {
   const { lang, t, tr } = useLang()
-  const [form, setForm] = useState(carId ? null : EMPTY)
+  const [form, setForm] = useDraftIf(!carId, 'provider-car-new', carId ? null : EMPTY)
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -90,7 +91,7 @@ export function CarForm({ meta, carId }) {
 
   useEffect(() => {
     if (carId) servicesApi.myCar(carId).then((car) => setForm(fromCar(car))).catch((e) => setError(e.message))
-  }, [carId])
+  }, [carId, setForm])
 
   if (!form) return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : <p>{t.loading}</p>
 
@@ -119,6 +120,7 @@ export function CarForm({ meta, carId }) {
       setNote(t.svc.saved)
     } else {
       const car = await servicesApi.addCar(toBody(form))
+      clearDraft('provider-car-new')
       window.location.hash = `#/provider/cars/edit/${car.id}`
     }
   })

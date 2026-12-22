@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraft } from '../drafts.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
@@ -132,9 +133,11 @@ export function QuoteLines({ quote, laterLabel, later }) {
 export function PayAndSend({ quote, quoteError, send, requestKey }) {
   const { t } = useLang()
   const { user } = useUser()
-  const [other, setOther] = useState({ on: false, name: '', phone: '' })
-  const [method, setMethod] = useState('shamcash')
-  const [tx, setTx] = useState('')
+  // What was typed survives a reload (drafts.js); one draft per listing page, cleared when the request is sent.
+  const draftKey = `pay:${window.location.hash.split('?')[0]}`
+  const [other, setOther] = useDraft(`${draftKey}:other`, { on: false, name: '', phone: '' })
+  const [method, setMethod] = useDraft(`${draftKey}:method`, 'shamcash')
+  const [tx, setTx] = useDraft(`${draftKey}:tx`, '')
   const [sendError, setSendError] = useState('')
   const [booking, setBooking] = useState(null)
   const [sending, setSending] = useState(false)
@@ -153,6 +156,7 @@ export function PayAndSend({ quote, quoteError, send, requestKey }) {
     try {
       const forOther = other.on ? { for_name: other.name, for_phone: other.phone } : {}
       setBooking(await send({ pay_method: method, transaction_number: tx, ...forOther }))
+      ;['other', 'method', 'tx'].forEach((part) => clearDraft(`${draftKey}:${part}`))
     } catch (e) {
       setSendError(e.message)
     } finally {

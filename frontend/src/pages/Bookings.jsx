@@ -1,4 +1,5 @@
 import { useUser } from '../auth.js'
+import { signInHref } from '../signInLink.js'
 import { useLang } from '../i18n/index.js'
 import Requests from './Requests.jsx'
 import BackLink from '../components/BackLink.jsx'
@@ -11,7 +12,7 @@ export default function Bookings({ tab }) {
   const { t } = useLang()
   const { user } = useUser()
   if (user === undefined) return <p>{t.loading}</p>
-  if (!user) return <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  if (!user) return <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
   const host = user.role === 'host'
   const current = host ? tab : 'trips'
   const tabs = [['trips', t.bookingsHub.trips], ...(host ? [['hosting', t.bookingsHub.hosting]] : [])]

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { signInHref } from './signInLink.js'
 import { api } from './api.js'
 import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, loadStrings, pickLang } from './i18n/index.js'
@@ -209,11 +210,11 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'admin') content = user === undefined ? <p>{t.loading}</p> : <Admin />
   else if (page === 'signin' || page === 'signup') content = <Account key={page} mode={page} />
   else if (page === 'forgot') content = <ForgotPassword />
-  else if (page === 'account') content = user === undefined ? <p>{t.loading}</p> : user ? <AccountSettings key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'account') content = user === undefined ? <p>{t.loading}</p> : user ? <AccountSettings key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
   else if (page === 'bookings') content = <Bookings key={id ?? 'trips'} tab={id === 'hosting' ? 'hosting' : 'trips'} />
-  else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
-  else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
-  else if (page === 'saved') content = user === undefined ? <p>{t.loading}</p> : user ? <Saved key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  else if (page === 'trips') content = user === undefined ? <p>{t.loading}</p> : user ? <Requests key="trips" /> : <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
+  else if (page === 'messages') content = user === undefined ? <p>{t.loading}</p> : user ? (id ? <Thread key={id} id={id} /> : <Messages />) : <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
+  else if (page === 'saved') content = user === undefined ? <p>{t.loading}</p> : user ? <Saved key={user.id} /> : <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
   else if (page === 'services') content = <Services />
   else if (page === 'cars') content = <Cars meta={meta} />
   else if (page === 'transport') content = <Transport meta={meta} />

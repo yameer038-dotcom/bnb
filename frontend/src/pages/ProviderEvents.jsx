@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraftIf } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
@@ -74,7 +75,7 @@ export function ProviderEventList() {
 /** #/provider/events/new and /edit/:id. */
 export function EventForm({ meta, itemId }) {
   const { lang, t, tr } = useLang()
-  const [form, setForm] = useState(itemId ? null : EMPTY)
+  const [form, setForm] = useDraftIf(!itemId, 'provider-event-new', itemId ? null : EMPTY)
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -82,7 +83,7 @@ export function EventForm({ meta, itemId }) {
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     if (itemId) servicesApi.mineOne('events', itemId).then((e) => setForm(fromEvent(e))).catch((e) => setError(e.message))
-  }, [itemId])
+  }, [itemId, setForm])
   if (!form) return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : <p>{t.loading}</p>
 
   const set = (changes) => { setNote(''); setForm((f) => ({ ...f, ...changes })) }
@@ -109,6 +110,7 @@ export function EventForm({ meta, itemId }) {
       setNote(t.svc.saved)
     } else {
       const made = await servicesApi.addMine('events', toBody(form))
+      clearDraft('provider-event-new')
       window.location.hash = `#/provider/events/edit/${made.id}`
     }
   })

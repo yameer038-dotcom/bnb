@@ -1,0 +1,361 @@
+// Guest mode, paying: stays, cars, rides, guides and event tickets (free and paid), by wallet (transfer number) and by card,
+// through the screens; what the guest sees while the admin checks a wallet payment (confirm, reject, send again, change of
+// mind); cancelling each kind from "Your trips" and the fee note on each card.
+import { expect, test } from './fixtures.js'
+import { HOST, apiAs, english, freshGuest, freshStart, inDays, signIn } from './helpers.js'
+import { adminBookingRow, adminBrowser, adminDecide, digits, sentReference } from './helpers-extra.js'
+
+test.beforeEach(async ({ page }) => english(page))
+
+const tripCard = (page, reference) => page.locator('article', { hasText: reference })
+
+test('a stay by wallet: the number is needed, the same number cannot be used by another guest', async ({ page, playwright, baseURL }, testInfo) => {
+  const first = await freshGuest(playwright, baseURL, testInfo)
+  const second = await freshGuest(playwright, baseURL, testInfo)
+  const start = freshStart(testInfo, 40)
+  const number = digits()
+  const url = `/#/book/stone-house?check_in=${inDays(start)}&check_out=${inDays(start + 2)}&guests=2`
+  await signIn(page, first)
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Syriatel Cash' }).click()
+  await page.getByLabel(/type any digits/).fill('12ab34')
+  await page.getByRole('button', { name: /Request to book/ }).click()
+  await expect(page.getByRole('alert')).toBeVisible() // letters are not a transfer number
+  await page.getByLabel(/type any digits/).fill(number)
+  await page.getByRole('button', { name: /Request to book/ }).click()
+  const reference = await sentReference(page)
+  await expect(page.getByRole('button', { name: /Request to book/ })).toBeDisabled() // sent: no second press
+  // another guest types the same transfer number for their own stay
+  const other = await apiAs(playwright, baseURL, second)
+  const refused = await other.post('/api/bookings', { data: { place_id: 'stone-house', check_in: inDays(start + 10), check_out: inDays(start + 11), guests: 1, pay_method: 'syriatel', transaction_number: number } })
+  expect(refused.status()).toBe(409)
+  await other.dispose()
+  await page.context().clearCookies()
+  await signIn(page, second)
+  await page.goto(`/#/book/stone-house?check_in=${inDays(start + 10)}&check_out=${inDays(start + 11)}&guests=1`)
+  await page.getByRole('button', { name: 'Syriatel Cash' }).click()
+  await page.getByLabel(/type any digits/).fill(number)
+  await page.getByRole('button', { name: /Request to book/ }).click()
+  await expect(page.getByRole('alert')).toHaveText('This transaction number was already used by someone else. Check the number on your payment receipt.')
+  // clean up the first booking
+  const mine = await apiAs(playwright, baseURL, first)
+  expect((await mine.post(`/api/trips/${reference}/cancel`)).ok()).toBeTruthy()
+  await mine.dispose()
+})
+
+test('a stay by wallet: the admin rejects, the guest sends the number again, the admin changes their mind and confirms', async ({ page, playwright, baseURL }, testInfo) => {
+  test.setTimeout(90_000)
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const start = freshStart(testInfo, 60)
+  const guest = await apiAs(playwright, baseURL, email)
+  const made = await guest.post('/api/bookings', { data: { place_id: 'farm-with-pool', check_in: inDays(start), check_out: inDays(start + 2), guests: 2, pay_method: 'mtn', transaction_number: digits() } })
+  expect(made.status()).toBe(201)
+  const { reference } = await made.json()
+  await guest.dispose()
+
+  const admin = await adminBrowser(page, testInfo, baseURL)
+  let row = await adminBookingRow(admin.page, reference)
+  await expect(row.getByText('Waiting for payment check')).toBeVisible()
+  // both buttons say what will happen, and "Back" changes nothing
+  await row.getByRole('button', { name: 'Reject payment', exact: true }).click()
+  await expect(row.getByText(/The guest is asked to send a correct transfer number/)).toBeVisible()
+  await row.getByRole('button', { name: 'Back' }).click()
+  await expect(row.getByText('Waiting for payment check')).toBeVisible()
+  await adminDecide(row, 'Reject payment')
+  await expect(row.getByText('Payment rejected')).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Reject payment', exact: true })).toBeDisabled()
+  await expect(row.getByText('Already decided: use the other button to change it.').first()).toBeVisible()
+
+  await signIn(page, email)
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText(/We could not find your transfer/)).toBeVisible()
+  await card.getByLabel('Transaction number').fill(digits())
+  await card.getByRole('button', { name: 'Send the number again' }).click()
+  await expect(card.getByText('Waiting for payment check')).toBeVisible()
+
+  row = await adminBookingRow(admin.page, reference)
+  await adminDecide(row, 'Reject payment')
+  await adminDecide(row, 'Confirm payment') // a wrong click is mended with the other button
+  await expect(row.getByText('Payment confirmed')).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Confirm payment', exact: true })).toBeDisabled()
+  await page.reload()
+  await expect(card.getByText('Payment confirmed')).toBeVisible()
+  await expect(card.getByText(/We could not find your transfer/)).toHaveCount(0)
+  expect(admin.problems).toEqual([])
+  await admin.close()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText('Cancelled', { exact: true })).toBeVisible()
+})
+
+test('a stay by card has no payment check, and the admin list offers no confirm button for it', async ({ page, playwright, baseURL }, testInfo) => {
+  test.setTimeout(75_000)
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const start = freshStart(testInfo, 80)
+  await signIn(page, email)
+  await page.goto(`/#/book/mountain-chalet?check_in=${inDays(start)}&check_out=${inDays(start + 2)}&guests=2`)
+  await page.getByRole('button', { name: 'Visa / Mastercard' }).click()
+  await expect(page.getByLabel(/type any digits/)).toHaveCount(0)
+  await page.getByRole('button', { name: /Request to book/ }).click()
+  const reference = await sentReference(page)
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText('Card (simulated)')).toBeVisible()
+  await expect(card.getByText(/To pay now|Pay now/).first()).toBeVisible()
+  const admin = await adminBrowser(page, testInfo, baseURL)
+  const row = await adminBookingRow(admin.page, reference)
+  await expect(row.getByText('Card', { exact: false }).first()).toBeVisible()
+  await expect(row.getByRole('button', { name: /payment/ })).toHaveCount(0)
+  await admin.close()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText('Cancelled', { exact: true })).toBeVisible()
+})
+
+test('a car by wallet: the admin confirms it on the Bookings tab, and the guest cancels it from Your trips', async ({ page, playwright, baseURL }, testInfo) => {
+  test.setTimeout(90_000)
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const start = freshStart(testInfo, 30)
+  await signIn(page, email)
+  await page.goto(`/#/car/car-ex-004/book?start=${inDays(start)}&end=${inDays(start + 2)}`)
+  await expect(page.locator('.car-lines .total dd')).toBeVisible()
+  const send = page.getByRole('button', { name: /Request to book/ })
+  await send.click()
+  await expect(page.getByRole('alert')).toHaveText('Type the transaction number (digits only) first.')
+  await page.getByLabel(/type any digits/).fill(digits())
+  await send.click()
+  const reference = await sentReference(page)
+
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText('Waiting for payment check')).toBeVisible()
+  const admin = await adminBrowser(page, testInfo, baseURL)
+  const row = await adminBookingRow(admin.page, reference)
+  await expect(row.getByText('Cars').or(row.locator('.service-tag')).first()).toBeVisible()
+  await adminDecide(row, 'Confirm payment')
+  await expect(row.getByText('Payment confirmed')).toBeVisible()
+  expect(admin.problems).toEqual([])
+  await admin.close()
+  await page.reload()
+  await expect(card.getByText('Payment confirmed')).toBeVisible()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(card.getByText(/If you cancel now, the fee is/)).toBeVisible()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText(/Cancelled by the guest · Fee refundable/)).toBeVisible()
+})
+
+test('a ride by wallet: the admin rejects it, and the guest sends a new number', async ({ page, playwright, baseURL }, testInfo) => {
+  test.setTimeout(90_000)
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  await signIn(page, email)
+  await page.goto('/#/ride/ride-ex-002')
+  const form = page.locator('#reserve')
+  const from = form.getByRole('combobox', { name: 'From', exact: true })
+  await expect(from.locator('option').nth(1)).toBeAttached()
+  const values = await from.locator('option').evaluateAll((all) => all.map((o) => o.value))
+  await from.selectOption(values.find((v) => v.startsWith('airport')) ?? values[0])
+  await form.getByRole('combobox', { name: 'To', exact: true }).selectOption('damascus')
+  await form.getByLabel('Date').fill(inDays(freshStart(testInfo, 50)))
+  await form.getByLabel('Time').fill('08:15')
+  const send = form.getByRole('button', { name: /Request to book/ })
+  await expect(send).toBeEnabled()
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText('Type the transaction number (digits only) first.')
+  await form.getByLabel(/type any digits/).fill(digits())
+  await send.click()
+  const reference = await sentReference(page)
+
+  const admin = await adminBrowser(page, testInfo, baseURL)
+  const row = await adminBookingRow(admin.page, reference)
+  await adminDecide(row, 'Reject payment')
+  await expect(row.getByText('Payment rejected')).toBeVisible()
+  await admin.close()
+
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText(/We could not find your transfer/)).toBeVisible()
+  await card.getByLabel('Transaction number').fill(digits())
+  await card.getByRole('button', { name: 'Send the number again' }).click()
+  await expect(card.getByText('Waiting for payment check')).toBeVisible()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText('Cancelled', { exact: true })).toBeVisible()
+})
+
+test('a guide by wallet and cancelling it from Your trips says whether the fee comes back', async ({ page, playwright, baseURL }, testInfo) => {
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  await signIn(page, email)
+  await page.goto('/#/guide/guide-ex-002')
+  const form = page.locator('#reserve')
+  await form.getByLabel('Day', { exact: true }).fill(inDays(freshStart(testInfo, 60)))
+  await form.getByLabel('How long').selectOption('full')
+  const send = form.getByRole('button', { name: /Request to book/ })
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText('Type the transaction number (digits only) first.')
+  await form.getByLabel(/type any digits/).fill(digits())
+  await send.click()
+  const reference = await sentReference(page)
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText('Waiting for payment check')).toBeVisible()
+  await expect(card.getByText('You can still cancel for free.')).toBeVisible()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(card.getByText('If you cancel now, the fee is refunded.')).toBeVisible()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText(/Cancelled by the guest · Fee refundable/)).toBeVisible()
+})
+
+test('event tickets by card, then cancelled from Your trips: the seats come back and the card agrees with the server', async ({ page, playwright, baseURL, request }, testInfo) => {
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const event = await (await request.get('/api/events/event-ex-003')).json()
+  const day = event.upcoming.find((d) => d.seats_left > 4)
+  await signIn(page, email)
+  await page.goto(`/#/event/event-ex-003?date=${day.date}`)
+  const form = page.locator('#reserve')
+  await form.getByRole('button', { name: 'More: Standard' }).click()
+  await form.getByRole('button', { name: 'Visa / Mastercard' }).click()
+  await form.getByRole('button', { name: /Request to book/ }).click()
+  const reference = await sentReference(page)
+  const mine = await apiAs(playwright, baseURL, email)
+  const trip = (await (await mine.get('/api/services/trips')).json()).find((x) => x.reference === reference)
+  expect(trip.pay_method).toBe('card')
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText('Card (simulated)')).toBeVisible()
+  // the words on the card follow what the server says about a refund today
+  await expect(card.getByText(trip.refundable_now ? 'You can still cancel for free.' : 'Cancelling now keeps the 10% fee.')).toBeVisible()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(card.getByText(trip.refundable_now ? 'If you cancel now, the fee is refunded.' : 'If you cancel now, the fee is not refundable.')).toBeVisible()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText(trip.refundable_now ? /Fee refundable/ : /Fee not refundable/)).toBeVisible()
+  const back = await (await request.get('/api/events/event-ex-003')).json()
+  expect(back.upcoming.find((d) => d.date === day.date).seats_left).toBe(day.seats_left)
+  await mine.dispose()
+})
+
+test('event tickets by wallet wait for the admin; cancelling a waiting request needs no money back', async ({ page, playwright, baseURL }, testInfo) => {
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  await signIn(page, email)
+  await page.goto('/#/event/event-ex-001')
+  const form = page.locator('#reserve')
+  await form.getByRole('radiogroup', { name: 'Choose a date' }).or(page.getByRole('radiogroup', { name: 'Choose a date' })).getByRole('radio').first().click()
+  const send = form.getByRole('button', { name: /Request to book/ })
+  await send.click()
+  await expect(form.getByRole('alert')).toHaveText('Type the transaction number (digits only) first.')
+  await form.getByLabel(/type any digits/).fill(digits())
+  await send.click()
+  const reference = await sentReference(page)
+  await page.goto('/#/trips')
+  const card = tripCard(page, reference)
+  await expect(card.getByText('Waiting for payment check')).toBeVisible()
+  await card.getByRole('button', { name: 'Cancel booking' }).click()
+  await card.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(card.getByText('Cancelled', { exact: true })).toBeVisible()
+})
+
+/** A published free event made by the demo host (organizers do not need the tick, D6). Returns what is needed to clean up. */
+async function freeEvent(playwright, baseURL, testInfo) {
+  const host = await apiAs(playwright, baseURL, HOST)
+  const title = `E2E free evening ${testInfo.project.name} ${Date.now()}`
+  const made = await host.post('/api/provider/events', { data: { category: 'music', time: '20:00', hours: 2, tickets: { standard: 0 }, capacity: 30, family: true, weekdays: [4], first_day: null, last_day: null, dates: [], city: 'hama', title: { en: title }, area: { en: 'Park' }, about: {} } })
+  expect(made.ok(), await made.text()).toBeTruthy()
+  const event = await made.json()
+  expect((await host.post(`/api/provider/events/${event.id}/publish`)).ok()).toBeTruthy()
+  return { event, host }
+}
+
+async function cleanUpFreeEvent(playwright, baseURL, { event, host }, email) {
+  const guest = await apiAs(playwright, baseURL, email)
+  for (const trip of await (await guest.get('/api/services/trips')).json()) await guest.post(`/api/services/trips/${trip.reference}/cancel`)
+  await guest.dispose()
+  await host.post(`/api/provider/events/${event.id}/unpublish`)
+  await host.delete(`/api/provider/events/${event.id}`)
+  await host.dispose()
+}
+
+test.describe('a free event', () => {
+  test('is free on the page, needs no transfer number, and its ticket is not waiting for a payment check', async ({ page, playwright, baseURL }, testInfo) => {
+    const made = await freeEvent(playwright, baseURL, testInfo)
+    const email = await freshGuest(playwright, baseURL, testInfo)
+    try {
+      await signIn(page, email)
+      await page.goto(`/#/event/${made.event.id}`)
+      const form = page.locator('#reserve')
+      await expect(form.getByText('Free').first()).toBeVisible()
+      await form.getByRole('button', { name: /Request to book/ }).click() // wallet is the default: no number typed
+      const reference = await sentReference(page)
+      await page.goto('/#/trips')
+      const card = tripCard(page, reference)
+      await expect(card).toBeVisible()
+      await expect(card.getByText('Waiting for payment check')).toHaveCount(0) // nothing to pay, nothing to check
+      await expect(card.getByText('Waiting for the host')).toBeVisible()
+      await card.screenshot({ path: `e2e-results/screens/free-ticket-card-${testInfo.project.name}.png` })
+      await card.getByRole('button', { name: 'Cancel booking' }).click()
+      await card.getByRole('button', { name: 'Yes, cancel' }).click()
+      await expect(card.getByText('Cancelled', { exact: true })).toBeVisible()
+    } finally {
+      await cleanUpFreeEvent(playwright, baseURL, made, email)
+    }
+  })
+
+  test('a free ticket does not talk about keeping a 10% fee when it is cancelled', async ({ page, playwright, baseURL }, testInfo) => {
+    // Was bug E2E-17 (fixed 2026-12-22): a ticket that costs nothing says "Cancelling now keeps the 10% fee", "If you cancel
+    // now, the fee is not refundable" and "Fee not refundable ($0)": there is no fee. frontend/src/pages/Requests.jsx
+    // PaymentLine and CancelButton use only `refundable_now`, which the server sets to false when pay_now is 0.
+    const made = await freeEvent(playwright, baseURL, testInfo)
+    const email = await freshGuest(playwright, baseURL, testInfo)
+    try {
+      await signIn(page, email)
+      await page.goto(`/#/event/${made.event.id}`)
+      await page.locator('#reserve').getByRole('button', { name: /Request to book/ }).click()
+      const reference = await sentReference(page)
+      await page.goto('/#/trips')
+      const card = tripCard(page, reference)
+      await expect(card.getByText(/10% fee|not refundable/)).toHaveCount(0)
+      await card.getByRole('button', { name: 'Cancel booking' }).click()
+      await expect(card.getByText(/not refundable/)).toHaveCount(0)
+    } finally {
+      await cleanUpFreeEvent(playwright, baseURL, made, email)
+    }
+  })
+})
+
+test('the trip builder paid by wallet: a missing number is reported on each step, then one number sends every step', async ({ page, playwright, baseURL }, testInfo) => {
+  test.setTimeout(75_000)
+  const email = await freshGuest(playwright, baseURL, testInfo)
+  const number = digits()
+  await signIn(page, email)
+  await page.goto('/#/journey')
+  await page.getByLabel('Starting').fill(inDays(freshStart(testInfo, 20)))
+  await page.getByRole('button', { name: '+ Stay' }).click()
+  await page.getByRole('button', { name: '+ Guide' }).click()
+  await page.waitForTimeout(1000) // the route map finishes moving
+  await page.getByRole('button', { name: /Choose step by step/ }).click()
+  await page.locator('.plan-choices').getByRole('button', { name: /^Choose/ }).first().click()
+  await page.locator('.plan-choices').getByRole('button', { name: /^Choose/ }).first().click()
+  await expect(page.getByRole('heading', { name: 'Review your trip' })).toBeVisible()
+  await page.getByRole('button', { name: 'MTN Cash' }).click()
+  await page.getByRole('button', { name: /Send all 2 requests/ }).click()
+  await expect(page.getByText('Not sent: Type the transaction number (digits only) first.')).toHaveCount(2)
+  await expect(page.getByRole('heading', { name: 'Have a wonderful trip!' })).toHaveCount(0)
+  await page.getByLabel(/type any digits/).fill(number)
+  await page.getByRole('button', { name: /Send all 2 requests|Send/ }).last().click()
+  await expect(page.getByRole('heading', { name: 'Have a wonderful trip!' })).toBeVisible()
+  const refs = await page.locator('.done-refs bdi').allInnerTexts()
+  expect(refs.length).toBe(2)
+  const guest = await apiAs(playwright, baseURL, email)
+  const trips = [...(await (await guest.get('/api/trips')).json()), ...(await (await guest.get('/api/services/trips')).json())].filter((t) => refs.includes(t.reference))
+  expect(trips.length).toBe(2)
+  for (const trip of trips) {
+    expect(trip.pay_method).toBe('mtn')
+    expect(trip.payment_status).toBe('unpaid') // each waits for the admin's check
+  }
+  await page.goto('/#/trips')
+  for (const reference of refs) await expect(tripCard(page, reference).getByText('Waiting for payment check')).toBeVisible()
+  for (const trip of trips) {
+    const out = await guest.post(trip.service ? `/api/services/trips/${trip.reference}/cancel` : `/api/trips/${trip.reference}/cancel`)
+    expect(out.ok()).toBeTruthy()
+  }
+  await guest.dispose()
+})

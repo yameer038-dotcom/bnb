@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { signInHref } from '../signInLink.js'
 import { useUser } from '../auth.js'
 import { useDataSaver } from '../dataSaver.js'
 import { useLang } from '../i18n/index.js'
@@ -55,8 +56,8 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
           </>
         ) : (
           <>
-            <a href="#/signin"><strong>{t.signIn}</strong></a>
-            <a href="#/signup">{t.signUp}</a>
+            <a href={signInHref()}><strong>{t.signIn}</strong></a>
+            <a href={signInHref('signup')}>{t.signUp}</a>
           </>
         )}
         <hr />

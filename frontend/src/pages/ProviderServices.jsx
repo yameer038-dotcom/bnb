@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearDraft, useDraftIf } from '../drafts.js'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
@@ -154,7 +155,7 @@ export function ProviderForm({ kind, meta, itemId }) {
   const { lang, t, tr } = useLang()
   const rides = kind === 'rides'
   const api = KINDS[kind].api
-  const [form, setForm] = useState(itemId ? null : rides ? DRIVER : GUIDE)
+  const [form, setForm] = useDraftIf(!itemId, `provider-${kind}-new`, itemId ? null : rides ? DRIVER : GUIDE)
   const [tab, setTab] = useState(lang)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -163,7 +164,7 @@ export function ProviderForm({ kind, meta, itemId }) {
 
   useEffect(() => {
     if (itemId) servicesApi.mineOne(api, itemId).then((x) => setForm(fromItem[kind](x))).catch((e) => setError(e.message))
-  }, [itemId])
+  }, [itemId, setForm])
   if (!form) return error ? <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p> : <p>{t.loading}</p>
 
   const set = (changes) => { setNote(''); setForm((f) => ({ ...f, ...changes })) }
@@ -191,6 +192,7 @@ export function ProviderForm({ kind, meta, itemId }) {
       setNote(t.svc.saved)
     } else {
       const x = await servicesApi.addMine(api, toBody[kind](form))
+      clearDraft(`provider-${kind}-new`)
       window.location.hash = `#/provider/${kind}/edit/${x.id}`
     }
   })

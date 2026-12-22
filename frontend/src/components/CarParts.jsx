@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { signInHref } from '../signInLink.js'
 import { isoInDays } from '../syriaDate.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
@@ -174,7 +175,7 @@ function StayPicker({ car, rental, onChange }) {
   }, [user?.id, rental.start, rental.end, car.city])
 
   if (user === undefined) return null
-  if (!user) return <p className="note">{t.svc.signInForStay} <a href="#/signin">{t.signIn}</a></p>
+  if (!user) return <p className="note">{t.svc.signInForStay} <a href={signInHref()}>{t.signIn}</a></p>
   if (stays === null) return <p className="muted">{t.loading}</p>
   if (!stays.length) return <p className="note">{t.svc.noStays}</p>
   const chosen = stays.find((s) => s.reference === rental.stay)

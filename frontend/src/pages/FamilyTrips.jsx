@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { signInHref } from '../signInLink.js'
 import { clearDraft, useDraft } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { api } from '../api.js'
@@ -213,7 +214,7 @@ export default function FamilyTrips({ meta }) {
   const g = t.gd
 
   if (user === undefined || !meta) return <p>{t.loading}</p>
-  if (!user) return <div className="dash narrow"><div className="dash-card dash-empty">{g.signIn} <a href="#/signin">{t.signIn}</a></div></div>
+  if (!user) return <div className="dash narrow"><div className="dash-card dash-empty">{g.signIn} <a href={signInHref()}>{t.signIn}</a></div></div>
   if (!data) return <p>{t.loading}</p>
 
   const today = isoToday()

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { signInHref } from '../signInLink.js'
 import { api } from '../api.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { CURRENCIES, loadRates, resetRates } from '../price.js'
 import { VerifyAdmin } from './Verification.jsx'
 import BackLink from '../components/BackLink.jsx'
+import { usePointName } from '../components/ServiceParts.jsx'
+import { useMeta } from '../components/ServiceRequest.jsx'
 
 const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
@@ -102,6 +105,7 @@ function Overview({ go }) {
 }
 
 function Places() {
+  const point = usePointName(useMeta())  // the city's name, not its key (E2E-23)
   const { t, tr } = useLang()
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
@@ -169,7 +173,7 @@ function Places() {
           <div className="between">
             <div className="stack-tight">
               <strong>{tr(p.name) || t.untitled}</strong>
-              <span className="muted"><bdi>{p.id}</bdi>{p.city && <> · {p.city}</>}{p.owner_email && <> · <bdi>{p.owner_email}</bdi></>}</span>
+              <span className="muted"><bdi>{p.id}</bdi>{p.city && <> · {point(p.city)}</>}{p.owner_email && <> · <bdi>{p.owner_email}</bdi></>}</span>
             </div>
             <span className={`status ${p.status}`}>{t.placeStatusNames[p.status] ?? p.status}</span>
           </div>
@@ -246,7 +250,7 @@ function Bookings() {
               {' · '}<span className={`pay-status ${b.payment_status}`}>{t.paymentNames[b.payment_status]}</span>
             </span>
             {b.status === 'cancelled' && (
-              <span className="muted">{b.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest} · {b.fee_refundable ? t.feeRefundable : t.feeNotRefundable}</span>
+              <span className="muted">{b.cancelled_by === 'host' ? t.cancelledByHost : t.cancelledByGuest}{b.total > 0 && <> · {b.fee_refundable ? t.feeRefundable : t.feeNotRefundable}</>}</span>
             )}
             {wallet && b.status === 'pending' && (
               <div className="two">
@@ -369,7 +373,7 @@ export default function Admin() {
   const { user } = useUser()
   const [tab, setTab] = useState('overview')
 
-  if (!user) return <p className="narrow note">{t.errors.sign_in} <a href="#/signin">{t.signIn}</a></p>
+  if (!user) return <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>
   if (user.role !== 'admin') return <p className="narrow note error" role="alert">{t.errors.admins_only}</p>
 
   return (

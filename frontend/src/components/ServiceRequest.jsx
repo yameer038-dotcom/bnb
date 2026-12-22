@@ -5,7 +5,7 @@ import { usePointName } from './ServiceParts.jsx'
 
 let metaPromise = null
 /** The city names, fetched once, for cards shown on pages that were not given the app's meta. */
-function useMeta() {
+export function useMeta() {
   const [meta, setMeta] = useState(null)
   useEffect(() => {
     let stale = false
