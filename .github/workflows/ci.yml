@@ -101,13 +101,13 @@ jobs:
                   for test in spec["tests"]:
                       if test["status"] in ("unexpected", "flaky"):
                           error = (test["results"][-1].get("error") or {}).get("message", "")
-                          error = " ".join(error.replace("\u001b", "").split())[:260]
+                          error = " ".join(error.replace("\u001b", "").split())[:900]
                           found.append(f'{test["projectName"]} | {spec["title"][:80]} | {error}')
               for child in suite.get("suites", []):
                   walk(child)
           for suite in json.loads(path.read_text(encoding="utf-8")).get("suites", []):
               walk(suite)
-          print(f"::error title=e2e: {len(found)} failed::" + " || ".join(found[:10])[:3500])
+          print(f"::error title=e2e: {len(found)} failed::" + " || ".join(found[:4])[:3500])
           PY
       - uses: actions/upload-artifact@v4
         if: failure()

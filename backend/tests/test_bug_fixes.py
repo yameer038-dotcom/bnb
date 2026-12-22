@@ -849,7 +849,7 @@ def test_a_failed_alert_waits_in_a_queue_and_is_sent_later(client, monkeypatch):
         assert notify.deliver_due(db, now) == 0  # 1st try fails
         row = db.query(QueuedMessage).one()
         assert (row.attempts, row.last_error) == (1, "RuntimeError") and row.sent_at is None, (
-            row.attempts, row.last_error, row.next_try_at, row.created_at, now, calls, notify._delivery_lock.locked(), notify.backend())
+            row.attempts, row.last_error, row.next_try_at, row.created_at, now, calls, notify._delivery_lock.locked(), notify.backend(), dict(notify.LAST_RUN), notify.MAX_ATTEMPTS)
         assert notify.deliver_due(db, now + timedelta(seconds=5)) == 0  # not due yet: not tried
         assert len(calls) == 1
         assert notify.deliver_due(db, now + timedelta(seconds=40)) == 0  # 2nd try fails

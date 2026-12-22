@@ -185,6 +185,7 @@ def enqueue(db: Session, channel: str, to: str, text: str) -> None:
 
 
 _delivery_lock = threading.Lock()
+LAST_RUN: dict = {}
 
 
 def _aware(value: datetime) -> datetime:
@@ -205,6 +206,7 @@ def _deliver_due(db: Session, now: datetime) -> int:
     waiting = db.scalars(select(QueuedMessage).where(QueuedMessage.sent_at.is_(None), QueuedMessage.attempts < MAX_ATTEMPTS)
                          .order_by(QueuedMessage.attempts, QueuedMessage.next_try_at, QueuedMessage.id).limit(1000)).all()
     due = [row for row in waiting if _aware(row.next_try_at) <= now][:50]
+    LAST_RUN.update(waiting=len(waiting), due=len(due), now=str(now), send=getattr(send, "__name__", "?"))  # what the last run saw (for the tests)
     for row in due:
         try:
             send(row.channel, row.to, row.text)
