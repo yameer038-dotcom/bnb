@@ -17,3 +17,4 @@
 **/dist-demo
 **/.env
 **/.pytest_cache
+**/*.db.bak*
