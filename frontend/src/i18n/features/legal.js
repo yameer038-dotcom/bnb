@@ -2,9 +2,10 @@
 // someone who knows the rules that apply must read it before the site is public (decision D7).
 // Keep the retention times in step with the code: ID photos 30 days (backend/app/features/verification.py),
 // chats 90 days and requests 48 hours (backend/app/expiry.py), sessions 30 days (backend/app/auth.py).
+// Medical trip requests (backend/app/features/medical_trips.py) have no retention time yet and do not expire.
 export const en = {
   legal: {
-    draft: 'Draft: this text still has to be checked by the owner and by someone who knows the rules that apply, before the site is public.',
+    draft: 'Draft: this text still has to be checked by the owner and by a lawyer before the site is public.',
     version: 'Version {v}',
     back: 'Back',
     footerPrivacy: 'Privacy',
@@ -22,23 +23,27 @@ export const en = {
         'Your account: name, email, and your password (never the password itself, only a protected form of it).',
         'Your phone number, once you add it, and the code we send to confirm it.',
         'Your bookings and requests, the names and phone numbers of the people you book for, your messages with hosts and guests, your reviews and the places you saved.',
-        'What you type to the assistant and to smart search.',
+        'If you send a medical trip request: the treatment and clinic, the dates, the number of people, the arrival airport, the phone number you type for it, the stay and drivers chosen, the schedule, the prices and the status. The treatment you choose can say something about your health. The form does not ask for medical records.',
+        'Our server log notes the address of each request together with your IP address. On the medical trips page that address includes the treatment you picked, even if you are signed out and send nothing.',
+        'Assistant chats are kept in our database: what you type, the answers, and what the assistant looked up to answer (for example a planned medical trip). If you are signed in when a chat starts, it is linked to your account.',
         'If you host: your listings and photos. If you ask for the verified tick: a photo of your ID card or passport (front and back), a selfie, and proof of your home or car or licence.',
       ] },
       { h: 'Why', p: ['To run bookings, show listings, check hosts, send codes and messages, and stop fraud. We do not sell your data and we show no advertising.'] },
       { h: 'Who sees it', p: [
         'Hosts and providers see the name and, once a request is accepted, the confirmed phone number of the guest. Guests see the host’s first name and whether the tick was given.',
         'Only the staff who check hosts see ID photos and selfies.',
-        'To answer a question, the assistant and smart search send the text you typed to an AI service (Google Gemini or Anthropic). Do not type personal details there.',
+        'A medical trip request, with your name, email, the phone number on it, the treatment and the dates, is seen by you and by SYRIAbnb administrators, who confirm or decline it. The app does not itself send it to the clinic, a host or a driver. A stay or ride you then book is a separate booking, seen as described above.',
+        'To answer, the assistant sends your messages, the earlier messages of the same chat and what it looked up to an AI service (Google Gemini or Anthropic); smart search and the trip planner send the text you typed. If you ask about a medical trip, the treatment you name is sent too. That company handles it under its own terms. Do not type anything else about your health, or personal details, there.',
         'Codes and alerts go out through a messaging service (WhatsApp, SMS or email). The hosting company stores the data for us.',
       ] },
       { h: 'How long we keep it', p: [
         'ID photos, selfies and papers: deleted 30 days after we decide.',
         'Assistant chats: deleted 90 days after the last message.',
+        'Medical trip requests, including the treatment and phone number: we have not set a time limit yet. They stay, also after they are declined or cancelled, until you delete your account.',
         'Sign-in sessions: 30 days. Failed sign-in records and used codes: one day.',
-        'Booking requests nobody answers close after 48 hours. Bookings stay as records (dates and amounts) because money is involved.',
+        'Stay and service booking requests nobody answers close after 48 hours (medical trip requests do not close by themselves). Bookings stay as records (dates and amounts) because money is involved.',
       ] },
-      { h: 'Your choices', p: ['In your account page you can change your password, download everything we hold about you, and delete your account. Deleting removes your phone, photos, messages, saved places and chats; bookings stay as records without your name. You cannot delete while a booking is still open.'] },
+      { h: 'Your choices', p: ['In your account page you can change your password, download what we hold about you (including your medical trip requests and the chats linked to your account), and delete your account. Deleting removes your phone, photos, messages, saved places, medical trip requests and the chats linked to your account; bookings stay as records without your name. A chat started while signed out is not linked to your account: deleting the account does not remove it, and it is deleted 90 days after its last message. You cannot delete while a booking is still open, or while a waiting or confirmed medical trip request has an end date of today or later. Copies in backups are not removed at once when you delete your account.'] },
       { h: 'Security', p: ['Passwords are stored in a protected form. ID photos are kept in a private folder that is never served to the public. No system is perfectly safe: tell us at once if you think your account was used by someone else.'] },
       { h: 'Changes', p: ['If this text changes in a way that matters, we show the new version and its date here.'] },
     ],
@@ -49,6 +54,10 @@ export const en = {
       { h: 'Cancelling', p: [
         'Each home has one cancellation rule, chosen by the host and shown before you book: Flexible (the fee comes back up to 1 day before check-in), Moderate (5 days) or Firm (14 days). The rule at the time of booking is the one that applies. Cars, rides, tours and tickets follow the Moderate rule.',
         'If the host or provider cancels, the booking fee always comes back.',
+      ] },
+      { h: 'Medical trips', p: [
+        'The medical trips page puts together a treatment, a clinic, a stay and rides, and shows one total. The clinics, prices and durations shown today are made-up examples. SYRIAbnb is not a clinic or a doctor, and nothing on the page or from the assistant is medical advice. The clinic confirms the treatment after seeing you.',
+        'Sending a request books and charges nothing, and does not hold the stay or the rides: you send each of those as its own booking request, under the rules above. The treatment is paid at the clinic. You can cancel a waiting or confirmed medical trip request up to and including the arrival date; stays and rides you booked must be cancelled separately.',
       ] },
       { h: 'Hosts and the verified tick', p: ['Hosts must offer only what they may offer, with true photos and details. The green tick means that people at SYRIAbnb checked ID and papers on a date. It is not a guarantee. We can take the tick away and put listings offline.'] },
       { h: 'What is not allowed', p: ['Fake listings or reviews, harassment, anything illegal, and trying to get around the limits of the site.'] },
@@ -63,7 +72,7 @@ export const en = {
 }
 export const ar = {
   legal: {
-    draft: 'مسودة: لازم يراجع هالنص المالك وشخص بيعرف القوانين المطبّقة قبل ما يصير الموقع علني.',
+    draft: 'مسودة: لازم يراجع هالنص المالك ومحامي قبل ما يصير الموقع علني.',
     version: 'الإصدار {v}',
     back: 'رجوع',
     footerPrivacy: 'الخصوصية',
@@ -81,23 +90,27 @@ export const ar = {
         'حسابك: الاسم والبريد الإلكتروني وكلمة السر (مو كلمة السر نفسها، بس شكل محمي منها).',
         'رقم هاتفك لما تضيفه، والرمز يلي منبعتلك ياه لنتأكد منه.',
         'حجوزاتك وطلباتك، وأسماء وأرقام الناس يلي بتحجزلهم، ورسائلك مع المضيفين والضيوف، وتقييماتك والأماكن يلي حفظتها.',
-        'يلي بتكتبه للمساعد وللبحث الذكي.',
+        'إذا بعتّ طلب رحلة علاجية: العلاج والعيادة، التواريخ، عدد الأشخاص، مطار الوصول، رقم الهاتف يلي بتكتبه للطلب، الإقامة المختارة والسائقين المختارين، البرنامج، الأسعار وحالة الطلب. العلاج يلي بتختاره ممكن يدل على شي بيخص صحتك. النموذج ما بيطلب سجلات طبية.',
+        'سجل الخادم عنا بيسجّل رابط كل شي بيطلبه جهازك من الموقع، مع عنوان IP تبعك. بصفحة الرحلات العلاجية هالرابط بيتضمّن العلاج يلي اخترته، حتى لو ما كنت مسجل دخول وما بعتّ شي.',
+        'محادثات المساعد بتنحفظ بقاعدة بياناتنا: يلي بتكتبه، والأجوبة، ويلي بحث عنه المساعد ليجاوبك (مثلًا رحلة علاجية مخططة). إذا كنت مسجل دخول لما تبدأ المحادثة، بترتبط بحسابك.',
         'إذا كنت مضيف: إعلاناتك وصورها. وإذا طلبت علامة التوثيق: صورة هويتك أو جواز سفرك (وجه وظهر)، وصورة سيلفي، وإثبات للبيت أو السيارة أو الرخصة.',
       ] },
       { h: 'ليش', p: ['لنشغّل الحجوزات ونعرض الإعلانات ونتحقق من المضيفين ونبعت الرموز والرسائل ونمنع الاحتيال. ما منبيع بياناتك وما في عندنا إعلانات.'] },
       { h: 'مين بيشوفها', p: [
         'المضيفون ومقدّمو الخدمات بيشوفوا اسم الضيف، وبعد قبول الطلب رقم هاتفه المؤكَّد. الضيوف بيشوفوا الاسم الأول للمضيف وإذا أخد العلامة.',
         'بس الموظفون يلي بيتحققوا من المضيفين بيشوفوا صور الهويات والسيلفي.',
-        'لنجاوبك، المساعد والبحث الذكي بيبعتوا النص يلي كتبته لخدمة ذكاء اصطناعي (Google Gemini أو Anthropic). لا تكتب معلومات شخصية هناك.',
+        'طلب الرحلة العلاجية، مع اسمك وبريدك ورقم الهاتف المكتوب فيه والعلاج والتواريخ، بتشوفه أنت ومشرفين SYRIAbnb يلي بيأكدوه أو بيرفضوه. التطبيق نفسه ما بيبعته للعيادة ولا لمضيف ولا لسائق. الإقامة أو المشوار يلي بتحجزهم بعدين كل واحد منهم حجز منفصل، وبينشاف متل ما موضّح فوق.',
+        'ليجاوبك، المساعد بيبعت رسائلك والرسائل السابقة بنفس المحادثة ويلي بحث عنه لخدمة ذكاء اصطناعي (Google Gemini أو Anthropic)؛ والبحث الذكي ومخطط الرحلة بيبعتوا النص يلي كتبته. إذا سألت عن رحلة علاجية، العلاج يلي بتسمّيه بينبعت كمان. الشركة يلي بتقدّم هالخدمة بتتعامل مع هالمعلومات حسب شروطها الخاصة. لا تكتب هناك أي شي تاني عن صحتك، ولا أي معلومات شخصية.',
         'الرموز والتنبيهات بتطلع عبر خدمة رسائل (واتساب أو رسالة نصية أو بريد). وشركة الاستضافة بتخزّن البيانات عنّا.',
       ] },
       { h: 'قديش منحتفظ فيها', p: [
         'صور الهوية والسيلفي والأوراق: بتنحذف بعد 30 يوم من قرارنا.',
         'محادثات المساعد: بتنحذف بعد 90 يوم من آخر رسالة.',
+        'طلبات الرحلات العلاجية، مع العلاج ورقم الهاتف: لسا ما حددنا مدة لحفظها. بتضل، حتى بعد رفضها أو إلغائها، لحد ما تحذف حسابك.',
         'جلسات الدخول: 30 يوم. سجلات محاولات الدخول الفاشلة والرموز المستخدمة: يوم واحد.',
-        'طلبات الحجز يلي ما حدا بيرد عليها بتسكر بعد 48 ساعة. الحجوزات بتضل كسجلات (تواريخ ومبالغ) لأنو في مال.',
+        'طلبات حجز الإقامة والخدمات يلي ما حدا بيرد عليها بتسكر بعد 48 ساعة (طلبات الرحلات العلاجية ما بتسكر لحالها). الحجوزات بتضل كسجلات (تواريخ ومبالغ) لأنو في مال.',
       ] },
-      { h: 'خياراتك', p: ['من صفحة حسابك بتقدر تغيّر كلمة السر وتنزّل كل شي منحتفظ فيه عنك وتحذف حسابك. الحذف بيشيل هاتفك وصورك ورسائلك والأماكن المحفوظة والمحادثات؛ والحجوزات بتضل كسجلات من غير اسمك. ما بتقدر تحذف وفي حجز لسا مفتوح.'] },
+      { h: 'خياراتك', p: ['من صفحة حسابك بتقدر تغيّر كلمة السر وتنزّل يلي منحتفظ فيه عنك (ومنه طلبات رحلاتك العلاجية والمحادثات المرتبطة بحسابك) وتحذف حسابك. الحذف بيشيل هاتفك وصورك ورسائلك والأماكن المحفوظة وطلبات الرحلات العلاجية والمحادثات المرتبطة بحسابك؛ والحجوزات بتضل كسجلات من غير اسمك. المحادثة يلي بدأت وأنت مو مسجل دخول ما بتكون مرتبطة بحسابك: حذف الحساب ما بيشيلها، وبتنحذف بعد 90 يوم من آخر رسالة فيها. ما بتقدر تحذف وفي حجز لسا مفتوح، أو في طلب رحلة علاجية قيد الانتظار أو مؤكَّد تاريخ نهايته اليوم أو بعده. البيانات الموجودة بالنسخ الاحتياطية ما بتنشال فورًا لما تحذف حسابك.'] },
       { h: 'الأمان', p: ['كلمات السر بتنخزّن بشكل محمي. صور الهويات بتنحفظ بمجلد خاص ما بينعرض للعامة. ما في نظام آمن 100%: خبّرنا فورًا إذا فكرت إن حدا استخدم حسابك.'] },
       { h: 'التغييرات', p: ['إذا تغيّر هالنص بشكل مهم منعرض الإصدار الجديد وتاريخه هون.'] },
     ],
@@ -108,6 +121,10 @@ export const ar = {
       { h: 'الإلغاء', p: [
         'لكل بيت قاعدة إلغاء وحدة بيختارها المضيف وبتنعرض قبل ما تحجز: مرنة (الرسوم برجعلك لحد يوم قبل الوصول)، معتدلة (5 أيام) أو صارمة (14 يوم). القاعدة وقت الحجز هي يلي بتنطبق. السيارات والمشاوير والجولات والتذاكر بتتبع القاعدة المعتدلة.',
         'إذا المضيف أو مقدّم الخدمة لغى، رسوم الحجز برجعلك دايمًا.',
+      ] },
+      { h: 'الرحلات العلاجية', p: [
+        'صفحة الرحلات العلاجية بتجمع العلاج والعيادة والإقامة والمشاوير وبتعرض مجموع واحد. العيادات والأسعار والمدد المعروضة حاليًا أمثلة وهمية. SYRIAbnb مو عيادة ولا طبيب، ولا شي بالصفحة أو من المساعد بيعتبر نصيحة طبية. العيادة هي يلي بتأكد العلاج بعد ما تشوفك.',
+        'إرسال الطلب ما بيحجز ولا بيخصم أي شي، وما بيحفظلك الإقامة أو المشاوير: كل شي منهم بتبعته كطلب حجز لحاله، حسب القواعد يلي فوق. العلاج بيندفع بالعيادة. بتقدر تلغي طلب رحلة علاجية قيد الانتظار أو مؤكَّد لحد يوم الوصول، بما فيه هاليوم؛ والإقامة والمشاوير يلي حجزتها لازم تلغيها لحالها.',
       ] },
       { h: 'المضيفون وعلامة التوثيق', p: ['لازم المضيف يعرض بس يلي مسموح له يعرضه، بصور وتفاصيل صحيحة. العلامة الخضرا معناها إنو ناس من SYRIAbnb تحققوا من الهوية والأوراق بتاريخ معيّن. هي مو ضمان. فينا نسحب العلامة ونوقف الإعلانات.'] },
       { h: 'الممنوع', p: ['الإعلانات أو التقييمات المزيفة، والمضايقة، وكل شي غير قانوني، ومحاولة الالتفاف على حدود الموقع.'] },
@@ -122,7 +139,7 @@ export const ar = {
 }
 export const fr = {
   legal: {
-    draft: "Brouillon : ce texte doit encore être relu par le propriétaire et par quelqu'un qui connaît les règles applicables, avant l'ouverture publique du site.",
+    draft: 'Brouillon : ce texte doit encore être relu par le propriétaire et par un juriste avant l\'ouverture publique du site.',
     version: 'Version {v}',
     back: 'Retour',
     footerPrivacy: 'Confidentialité',
@@ -140,23 +157,27 @@ export const fr = {
         'Votre compte : nom, e-mail et mot de passe (jamais le mot de passe lui-même, seulement une forme protégée).',
         'Votre numéro de téléphone, une fois ajouté, et le code envoyé pour le confirmer.',
         'Vos réservations et demandes, les noms et numéros des personnes pour qui vous réservez, vos messages avec hôtes et voyageurs, vos avis et vos logements enregistrés.',
-        "Ce que vous écrivez à l'assistant et à la recherche intelligente.",
+        'Si vous envoyez une demande de voyage médical : le soin et la clinique, les dates, le nombre de personnes, l\'aéroport d\'arrivée, le numéro de téléphone saisi pour la demande, le logement et les chauffeurs choisis, le programme, les prix et le statut. Le soin choisi peut révéler quelque chose sur votre santé. Le formulaire ne demande pas de dossier médical.',
+        'Le journal de notre serveur note l\'adresse de chaque requête avec votre adresse IP. Sur la page des voyages médicaux, cette adresse contient le soin choisi, même si vous n\'êtes pas connecté et n\'envoyez rien.',
+        'Les conversations avec l\'assistant sont conservées dans notre base de données : ce que vous écrivez, les réponses et ce que l\'assistant a consulté pour répondre (par exemple un voyage médical préparé). Si vous êtes connecté au début d\'une conversation, elle est liée à votre compte.',
         "Si vous hébergez : vos annonces et photos. Si vous demandez le badge de vérification : une photo de votre carte d'identité ou passeport (recto-verso), un selfie et un justificatif de votre logement, voiture ou permis.",
       ] },
       { h: 'Pourquoi', p: ["Pour gérer les réservations, afficher les annonces, vérifier les hôtes, envoyer codes et messages, et lutter contre la fraude. Nous ne vendons pas vos données et n'affichons aucune publicité."] },
       { h: 'Qui peut les voir', p: [
         "Les hôtes et prestataires voient le nom du voyageur et, une fois la demande acceptée, son numéro de téléphone confirmé. Les voyageurs voient le prénom de l'hôte et s'il a le badge.",
         "Seules les personnes qui vérifient les hôtes voient les photos d'identité et les selfies.",
-        "Pour répondre, l'assistant et la recherche intelligente envoient le texte que vous avez écrit à un service d'IA (Google Gemini ou Anthropic). N'y écrivez pas de données personnelles.",
+        'Une demande de voyage médical, avec votre nom, votre e-mail, le numéro de téléphone indiqué, le soin et les dates, est vue par vous et par les administrateurs de SYRIAbnb, qui la confirment ou la refusent. L\'application ne l\'envoie elle-même ni à la clinique, ni à un hôte, ni à un chauffeur. Un logement ou un trajet réservé ensuite est une réservation distincte, visible comme décrit ci-dessus.',
+        'Pour répondre, l\'assistant envoie vos messages, les messages précédents de la même conversation et ce qu\'il a consulté à un service d\'IA (Google Gemini ou Anthropic) ; la recherche intelligente et le planificateur de voyage envoient le texte que vous avez écrit. Si vous posez une question sur un voyage médical, le soin que vous nommez est envoyé aussi. Cette entreprise les traite selon ses propres conditions. N\'y écrivez rien d\'autre sur votre santé, ni aucune donnée personnelle.',
         "Les codes et alertes passent par un service de messagerie (WhatsApp, SMS ou e-mail). L'hébergeur stocke les données pour nous.",
       ] },
       { h: 'Combien de temps', p: [
         "Photos d'identité, selfies et papiers : supprimés 30 jours après notre décision.",
-        "Conversations avec l'assistant : supprimées 90 jours après le dernier message.",
+        'Conversations avec l\'assistant : supprimées 90 jours après le dernier message.',
+        'Demandes de voyage médical, avec le soin et le numéro de téléphone : nous n\'avons pas encore fixé de durée. Elles sont conservées, même refusées ou annulées, jusqu\'à la suppression de votre compte.',
         'Sessions de connexion : 30 jours. Connexions échouées et codes utilisés : un jour.',
-        "Les demandes sans réponse se ferment après 48 heures. Les réservations restent comme archives (dates et montants), car de l'argent est en jeu.",
+        'Les demandes de réservation de logement ou de service sans réponse se ferment après 48 heures (les demandes de voyage médical ne se ferment pas d\'elles-mêmes). Les réservations restent comme archives (dates et montants), car de l\'argent est en jeu.',
       ] },
-      { h: 'Vos choix', p: ["Dans la page de votre compte, vous pouvez changer votre mot de passe, télécharger tout ce que nous détenons sur vous et supprimer votre compte. La suppression efface votre téléphone, vos photos, messages, logements enregistrés et conversations ; les réservations restent comme archives, sans votre nom. Vous ne pouvez pas supprimer tant qu'une réservation est ouverte."] },
+      { h: 'Vos choix', p: ['Dans la page de votre compte, vous pouvez changer votre mot de passe, télécharger ce que nous détenons sur vous (y compris vos demandes de voyage médical et les conversations liées à votre compte) et supprimer votre compte. La suppression efface votre téléphone, vos photos, messages, logements enregistrés, demandes de voyage médical et les conversations liées à votre compte ; les réservations restent comme archives, sans votre nom. Une conversation commencée sans être connecté n\'est pas liée à votre compte : supprimer le compte ne l\'efface pas. Elle est supprimée 90 jours après son dernier message. Vous ne pouvez pas supprimer le compte tant qu\'une réservation est ouverte, ou tant qu\'une demande de voyage médical en attente ou confirmée a une date de fin égale ou postérieure à aujourd\'hui. Les copies dans les sauvegardes ne sont pas effacées immédiatement quand vous supprimez votre compte.'] },
       { h: 'Sécurité', p: ["Les mots de passe sont stockés sous forme protégée. Les photos d'identité sont dans un dossier privé jamais servi au public. Aucun système n'est parfaitement sûr : prévenez-nous aussitôt si quelqu'un d'autre a utilisé votre compte."] },
       { h: 'Modifications', p: ["Si ce texte change de façon importante, nous affichons ici la nouvelle version et sa date."] },
     ],
@@ -167,6 +188,10 @@ export const fr = {
       { h: 'Annuler', p: [
         "Chaque logement a une règle d'annulation, choisie par l'hôte et affichée avant la réservation : Flexible (les frais sont rendus jusqu'à 1 jour avant l'arrivée), Modérée (5 jours) ou Stricte (14 jours). La règle au moment de la réservation est celle qui s'applique. Voitures, trajets, visites et billets suivent la règle Modérée.",
         "Si l'hôte ou le prestataire annule, les frais de réservation sont toujours rendus.",
+      ] },
+      { h: 'Voyages médicaux', p: [
+        'La page des voyages médicaux réunit un soin, une clinique, un logement et des trajets, et affiche un total. Les cliniques, prix et durées affichés aujourd\'hui sont des exemples fictifs. SYRIAbnb n\'est ni une clinique ni un médecin, et rien de ce qui figure sur cette page ou vient de l\'assistant n\'est un avis médical. La clinique confirme le soin après vous avoir vu.',
+        'Envoyer une demande ne réserve et ne débite rien, et ne bloque ni le logement ni les trajets : vous envoyez pour chacun une demande de réservation distincte, selon les règles ci-dessus. Le soin se paie à la clinique. Vous pouvez annuler une demande de voyage médical en attente ou confirmée jusqu\'au jour d\'arrivée inclus ; les logements et trajets réservés doivent être annulés séparément.',
       ] },
       { h: 'Hôtes et badge de vérification', p: ["Les hôtes ne proposent que ce qu'ils ont le droit de proposer, avec des photos et informations exactes. Le badge vert signifie que des personnes de SYRIAbnb ont vérifié identité et papiers à une date donnée. Ce n'est pas une garantie. Nous pouvons retirer le badge et mettre des annonces hors ligne."] },
       { h: "Ce qui n'est pas permis", p: ['Fausses annonces ou faux avis, harcèlement, tout ce qui est illégal, et contourner les limites du site.'] },
@@ -181,7 +206,7 @@ export const fr = {
 }
 export const de = {
   legal: {
-    draft: 'Entwurf: Dieser Text muss vor der Veröffentlichung der Seite noch vom Inhaber und von jemandem geprüft werden, der die geltenden Regeln kennt.',
+    draft: 'Entwurf: Dieser Text muss vor der Veröffentlichung der Seite noch vom Inhaber und von einem Anwalt geprüft werden.',
     version: 'Version {v}',
     back: 'Zurück',
     footerPrivacy: 'Datenschutz',
@@ -199,23 +224,27 @@ export const de = {
         'Ihr Konto: Name, E-Mail und Ihr Passwort (nie das Passwort selbst, nur eine geschützte Form).',
         'Ihre Telefonnummer, sobald Sie sie angeben, und den Code, den wir zur Bestätigung senden.',
         'Ihre Buchungen und Anfragen, Namen und Nummern der Personen, für die Sie buchen, Ihre Nachrichten mit Gastgebern und Gästen, Ihre Bewertungen und gemerkte Unterkünfte.',
-        'Was Sie dem Assistenten und der intelligenten Suche schreiben.',
+        'Wenn Sie eine Anfrage für eine Medizinreise senden: Behandlung und Klinik, Reisetermine, Personenzahl, Ankunftsflughafen, die dafür eingegebene Telefonnummer, gewählte Unterkunft und Fahrer, Ablauf, Preise und Status. Die gewählte Behandlung kann etwas über Ihre Gesundheit aussagen. Das Formular fragt nicht nach Krankenunterlagen.',
+        'Unser Serverprotokoll vermerkt die Adresse (URL) jedes Aufrufs zusammen mit Ihrer IP-Adresse. Auf der Seite für Medizinreisen enthält diese Adresse die gewählte Behandlung, auch wenn Sie nicht angemeldet sind und nichts senden.',
+        'Chats mit dem Assistenten werden in unserer Datenbank gespeichert: was Sie schreiben, die Antworten und was der Assistent dafür nachgeschlagen hat (zum Beispiel eine geplante Medizinreise). Sind Sie beim Beginn eines Chats angemeldet, wird er mit Ihrem Konto verknüpft.',
         'Als Gastgeber: Ihre Inserate und Fotos. Wenn Sie das Verifiziert-Häkchen beantragen: ein Foto Ihres Ausweises oder Reisepasses (Vorder- und Rückseite), ein Selfie und einen Nachweis für Ihr Zuhause, Auto oder Ihre Lizenz.',
       ] },
       { h: 'Wozu', p: ['Um Buchungen abzuwickeln, Inserate zu zeigen, Gastgeber zu prüfen, Codes und Nachrichten zu senden und Betrug zu verhindern. Wir verkaufen Ihre Daten nicht und zeigen keine Werbung.'] },
       { h: 'Wer sie sieht', p: [
         'Gastgeber und Anbieter sehen den Namen des Gastes und, sobald eine Anfrage angenommen ist, dessen bestätigte Telefonnummer. Gäste sehen den Vornamen des Gastgebers und ob er das Häkchen hat.',
         'Ausweisfotos und Selfies sehen nur die Mitarbeitenden, die Gastgeber prüfen.',
-        'Zum Antworten sendet der Assistent bzw. die intelligente Suche Ihren Text an einen KI-Dienst (Google Gemini oder Anthropic). Schreiben Sie dort keine persönlichen Daten.',
+        'Eine Anfrage für eine Medizinreise mit Ihrem Namen, Ihrer E-Mail, der angegebenen Telefonnummer, der Behandlung und den Reiseterminen ist für Sie und für die Administratoren von SYRIAbnb sichtbar, die sie bestätigen oder ablehnen. Die App selbst schickt sie nicht an die Klinik, einen Gastgeber oder einen Fahrer. Eine danach gebuchte Unterkunft oder Fahrt ist eine eigene Buchung; wer sie sieht, ist oben beschrieben.',
+        'Zum Antworten sendet der Assistent Ihre Nachrichten, die früheren Nachrichten desselben Chats und das Nachgeschlagene an einen KI-Dienst (Google Gemini oder Anthropic); die intelligente Suche und der Reiseplaner senden den eingegebenen Text. Fragen Sie nach einer Medizinreise, wird auch die genannte Behandlung gesendet. Dieses Unternehmen verarbeitet die Daten nach seinen eigenen Bedingungen. Schreiben Sie dort sonst nichts über Ihre Gesundheit und keine persönlichen Daten.',
         'Codes und Hinweise gehen über einen Nachrichtendienst (WhatsApp, SMS oder E-Mail). Das Hosting-Unternehmen speichert die Daten für uns.',
       ] },
       { h: 'Wie lange', p: [
         'Ausweisfotos, Selfies und Unterlagen: 30 Tage nach unserer Entscheidung gelöscht.',
         'Chats mit dem Assistenten: 90 Tage nach der letzten Nachricht gelöscht.',
+        'Anfragen für Medizinreisen, mit Behandlung und Telefonnummer: Wir haben noch keine Frist festgelegt. Die Anfragen bleiben gespeichert, auch wenn sie abgelehnt oder storniert wurden, bis Sie Ihr Konto löschen.',
         'Anmelde-Sitzungen: 30 Tage. Fehlgeschlagene Anmeldungen und benutzte Codes: ein Tag.',
-        'Unbeantwortete Buchungsanfragen schließen nach 48 Stunden. Buchungen bleiben als Belege (Daten und Beträge), weil Geld im Spiel ist.',
+        'Unbeantwortete Buchungsanfragen für Unterkünfte und Dienste schließen nach 48 Stunden (Anfragen für Medizinreisen schließen nicht von selbst). Buchungen bleiben als Belege (Daten und Beträge), weil Geld im Spiel ist.',
       ] },
-      { h: 'Ihre Wahl', p: ['Auf Ihrer Kontoseite können Sie Ihr Passwort ändern, alles herunterladen, was wir über Sie speichern, und Ihr Konto löschen. Das Löschen entfernt Telefon, Fotos, Nachrichten, gemerkte Unterkünfte und Chats; Buchungen bleiben ohne Ihren Namen als Belege. Solange eine Buchung offen ist, können Sie nicht löschen.'] },
+      { h: 'Ihre Wahl', p: ['Auf Ihrer Kontoseite können Sie Ihr Passwort ändern, herunterladen, was wir über Sie speichern (auch Ihre Anfragen für Medizinreisen und die mit Ihrem Konto verknüpften Chats), und Ihr Konto löschen. Das Löschen entfernt Telefon, Fotos, Nachrichten, gemerkte Unterkünfte, Anfragen für Medizinreisen und die mit Ihrem Konto verknüpften Chats; Buchungen bleiben ohne Ihren Namen als Belege. Ein ohne Anmeldung begonnener Chat ist nicht mit Ihrem Konto verknüpft: Das Löschen des Kontos entfernt ihn nicht, er wird 90 Tage nach seiner letzten Nachricht gelöscht. Solange eine Buchung offen ist oder eine ausstehende oder bestätigte Anfrage für eine Medizinreise ein Enddatum von heute oder später hat, können Sie das Konto nicht löschen. Kopien in Sicherungen werden beim Löschen Ihres Kontos nicht sofort entfernt.'] },
       { h: 'Sicherheit', p: ['Passwörter werden in geschützter Form gespeichert. Ausweisfotos liegen in einem privaten Ordner, der nie öffentlich ausgeliefert wird. Kein System ist völlig sicher: Sagen Sie uns sofort Bescheid, wenn jemand anderes Ihr Konto benutzt haben könnte.'] },
       { h: 'Änderungen', p: ['Ändert sich dieser Text wesentlich, zeigen wir hier die neue Version mit Datum.'] },
     ],
@@ -226,6 +255,10 @@ export const de = {
       { h: 'Stornieren', p: [
         'Jede Unterkunft hat eine Stornoregel, vom Gastgeber gewählt und vor der Buchung angezeigt: Flexibel (die Gebühr kommt bis 1 Tag vor Anreise zurück), Moderat (5 Tage) oder Streng (14 Tage). Es gilt die Regel zum Zeitpunkt der Buchung. Autos, Fahrten, Touren und Tickets folgen der Regel Moderat.',
         'Storniert der Gastgeber oder Anbieter, wird die Buchungsgebühr immer erstattet.',
+      ] },
+      { h: 'Medizinreisen', p: [
+        'Die Seite für Medizinreisen stellt Behandlung, Klinik, Unterkunft und Fahrten zusammen und zeigt eine Gesamtsumme. Die derzeit angezeigten Kliniken, Preise und Dauern sind erfundene Beispiele. SYRIAbnb ist weder Klinik noch Arzt, und nichts auf der Seite oder vom Assistenten ist medizinischer Rat. Die Klinik bestätigt die Behandlung, nachdem sie Sie untersucht hat.',
+        'Das Senden einer Anfrage bucht und berechnet nichts und reserviert weder Unterkunft noch Fahrten: Für jede davon senden Sie eine eigene Buchungsanfrage nach den obigen Regeln. Die Behandlung wird in der Klinik bezahlt. Eine ausstehende oder bestätigte Anfrage für eine Medizinreise können Sie bis einschließlich Anreisetag stornieren; gebuchte Unterkünfte und Fahrten müssen Sie getrennt stornieren.',
       ] },
       { h: 'Gastgeber und das Verifiziert-Häkchen', p: ['Gastgeber bieten nur an, was sie anbieten dürfen, mit wahren Fotos und Angaben. Das grüne Häkchen bedeutet, dass Mitarbeitende von SYRIAbnb Ausweis und Unterlagen an einem Datum geprüft haben. Es ist keine Garantie. Wir können das Häkchen entziehen und Inserate offline nehmen.'] },
       { h: 'Was nicht erlaubt ist', p: ['Falsche Inserate oder Bewertungen, Belästigung, alles Rechtswidrige und das Umgehen der Grenzen der Seite.'] },
