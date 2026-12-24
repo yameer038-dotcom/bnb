@@ -17,6 +17,27 @@ Listings are examples and no money is taken.
 - Hosts accept or decline booking requests; guests follow theirs under "Your trips"
 - Dates of an accepted stay can no longer be booked or accepted again
 - Hosts upload up to 10 photos per place (JPEG, PNG or WebP, 5 MB each); the first is the cover
+- Medical trips: pick a treatment and a clinic and see the whole trip with one total (below)
+
+## Medical trips
+A trip builder at `#/medical`, also reached from the Services page. The contract is in
+`docs/medical-trips.md`. The clinics, prices and durations it starts with are made-up examples,
+no medical records are collected, and nothing is booked or charged.
+
+- Pick a treatment (dental implants, veneers and crowns, teeth cleaning and whitening, LASIK,
+  hair transplant or a health check-up), a clinic, the arrival date, the number of people and,
+  if you want airport rides, the airport.
+- The plan shows a day-by-day schedule (no visits on Fridays), up to three places near the clinic
+  that are free on those dates, up to three drivers for each ride (to and from the airport, and to
+  and from the clinic on each visit day) and one total. Any stay or ride can be changed or skipped.
+  "Pay now" is 10% of the stay and rides; the treatment is not included in it.
+- A signed-in guest sends the plan with a phone number, then follows or cancels it under
+  "My medical trips" on the same page. Sending it, or an admin confirming it, does **not** book the
+  stay or the rides: the guest sends each of those requests from the links shown.
+- The assistant can also find clinics and price a trip, with a link that opens it in the builder.
+
+Admins use `#/medical-admin` (also linked from the admin page): they confirm or decline waiting
+requests, and add, edit, hide or show clinics. Admins are alerted to a new or cancelled request and the guest to the answer; with `NOTIFY_BACKEND=log` (the default) alerts are only written to the server log, so check the page.
 
 ## Backend
 ```

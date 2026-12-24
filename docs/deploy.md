@@ -45,7 +45,7 @@ cd ../backend && uvicorn app.main:app --port 8000
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | not set | WhatsApp Cloud API (Meta). A business may only start a chat with an approved template: create one with a single body variable and give its name in `WHATSAPP_TEMPLATE`. Not yet run against a real account. |
 | `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | not set | SMS: the app POSTs `{"to": ..., "text": ...}` as JSON (with `Authorization: Bearer <token>`) to this address; point it at your SMS provider or a small relay. |
 | `GEMINI_API_KEY` | not set | The AI key for the assistant and smart search. Set it in the host's secret settings, never in a file in the repository. Without it the free rules answer. |
-| `SECURE_COOKIES` | not set | Set to `1` when the site is served over HTTPS, so login cookies are only sent over HTTPS. This setting comes with the accounts work on another branch; it has no effect until that is merged. |
+| `SECURE_COOKIES` | not set | Set to `1` when the site is served over HTTPS, so login cookies are only sent over HTTPS. |
 
 ## SQLite needs a persistent disk
 
@@ -118,6 +118,13 @@ check again before signing up. All prices in USD.
 - [ ] Decide how and how often `/data/bnb.db` is backed up, and test a restore once.
 - [ ] Build the image once with Docker (`docker build -t bnb .`) and fix anything that fails,
       since it has never been built.
+- [ ] Before going live, sign in as an admin, open `#/medical-admin`, Clinics tab, and hide every demo
+      clinic (ids `clinic-demo-1` to `clinic-demo-5`; their names say "Demo"). They are created only when
+      the clinics table is first made without `APP_ENV=production`, so a database that started as a
+      production one has none, but one carried over from development or staging does. The admin page
+      can hide a clinic but not delete it. The medical trip pages and the assistant still describe the
+      clinics as demo examples: change that wording before adding real ones
+      (see `docs/medical-trips-launch.md`).
 - [ ] Remember the app is a demo: bookings are pending requests and nothing is charged. Decide
       whether it may go public as it is.
 
