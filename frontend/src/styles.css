@@ -1049,3 +1049,63 @@ main:focus { outline: none; }
 /* a long email or reference in a list must wrap, not run off the screen (E2E-21) */
 .listing, .admin .listing span, .admin .listing strong { overflow-wrap: anywhere; }
 .admin .listing bdi { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+
+/* Medical trips (#/medical) */
+.med-procedures { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+.med-procedures h2 { margin: 0 0 10px; font-size: 20px; }
+.med-procedure { display: flex; flex-direction: column; gap: 4px; min-height: 46px; padding: 12px 14px; border: 2px solid #ddd5c4; border-radius: 16px; background: #fff; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.med-procedure[aria-pressed="true"] { border-color: var(--main); background: var(--sky); }
+.med-clinic { margin: 10px 0; }
+.med-schedule { margin: 0; padding: 0; list-style: none; }
+.med-schedule li { display: flex; gap: 12px; padding: 8px 12px; border-inline-start: 3px solid #ddd5c4; }
+.med-schedule li.visit { border-color: var(--main); background: var(--sky); font-weight: 600; }
+.med-date { flex: 0 0 11em; }
+.med-trips { margin-top: 36px; }
+.med-trip { margin-top: 12px; padding: 14px 16px; border: 1px solid #ddd5c4; border-radius: 16px; overflow-wrap: anywhere; }
+.med-trip summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.med-trip .car-lines { max-width: 420px; }
+.med-trip h3, .admin .listing h2.med-name { margin: 0; font-size: 16px; }
+.admin .listing .between .status { flex: none; white-space: nowrap; overflow-wrap: normal; }
+.admin .listing a[href^="tel:"] { display: inline-block; padding: 12px 0; }
+@media (max-width: 900px) { .medical-page .plan-summary { order: 0; } }
+@media (min-width: 901px) { .medical-page .plan-form label:first-child { grid-column: span 2; } }
+.med-outdated .plan-summary .car-lines { opacity: 0.55; }
+.medical-page .summary-card > h2:first-child { margin: 0; padding-top: 0; border-top: 0; }
+.medical-page .plan-choice > button { gap: 6px; }
+.medical-page .plan-choice .card-head { flex-direction: column; align-items: flex-start; gap: 0; }
+.medical-page .plan-choice .card-area { max-width: 100%; }
+.med-day p { margin: 6px 0; }
+.med-pair { display: flex; gap: 8px; }
+.med-pair > a { flex: 1 1 0; justify-content: center; }
+/* The summary stays beside the choices only in a window tall enough for its send button. */
+@media (min-width: 901px) and (min-height: 900px) { .medical-page .plan-summary { max-height: calc(100vh - 106px); overflow: auto; } }
+@media (min-width: 901px) and (max-height: 899px) { .medical-page .plan-summary { position: static; } }
+@media (max-width: 900px) {
+  .medical-page .plan-choices { grid-template-columns: 1fr; gap: 12px; }
+  .medical-page .plan-choice .card-link { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-content: start; column-gap: 12px; }
+  .medical-page .plan-choice .card-link > * { grid-column: 2; }
+  .medical-page .plan-choice .card-link > .card-photo { grid-column: 1; grid-row: 1 / span 8; margin: 0; align-self: start; }
+  .medical-page .plan-choice .card-photo .picture { width: 96px; height: 96px; aspect-ratio: 1; object-fit: cover; }
+  /* over a thumbnail there is only room for the "area photo" label */
+  .medical-page .plan-choice .card-photo .badge, .medical-page .plan-choice .card-photo .dots, .medical-page .plan-choice .card-extras-photo { display: none; }
+  .medical-page .plan-choice .area-tag { bottom: 4px; inset-inline-end: 4px; padding: 1px 5px; font-size: 9px; }
+}
+@media (max-width: 720px) {
+  .medical-page .reserve-bar.med-outdated strong { opacity: 0.55; }
+  .medical-page { padding-bottom: 80px; }
+}
+.medical-page .plan-part .between > .link { flex: none; white-space: nowrap; }
+.medical-page .med-status.tag { display: inline-block; flex: none; }  /* .tag is hidden on phones */
+.med-one, .med-short { display: block; font-weight: 400; }
+.med-short { font-size: 12px; color: #7a4a0b; }
+.med-jump { display: inline-block; }
+@media (max-width: 720px) { .med-jump { display: none; } }
+@media (max-width: 900px) { .medical-page .plan-form label:first-child { grid-column: 1 / -1; } }
+.med-schedule li, .med-trip .between, .admin .listing .between { flex-wrap: wrap; }
+.med-trip h3 { min-width: 0; }
+.med-trip .car-lines { margin-top: 16px; }
+.admin .listing .two { display: flex; flex-wrap: wrap; }
+.admin .listing .two > * { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+/* what takes focus is not left under the header, the phone's total bar or the tabs */
+html:has(.medical-page), html:has(.admin) { scroll-padding-top: 90px; scroll-padding-bottom: 24px; }
+@media (max-width: 1080px) { html:has(.medical-page .reserve-bar) { scroll-padding-bottom: 160px; } }

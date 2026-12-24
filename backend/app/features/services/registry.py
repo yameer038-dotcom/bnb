@@ -59,6 +59,10 @@ SERVICES: dict[str, Service] = {
                 _t("A stay, a car or driver and a guide, planned together.", "إقامة وسيارة أو سائق ومرشد، في خطة واحدة.",
                    "Un logement, une voiture ou un chauffeur et un guide, organisés ensemble.",
                    "Unterkunft, Auto oder Fahrer und Guide, zusammen geplant.")),
+        Service("medical", _t("Medical trips", "رحلات علاجية", "Voyages médicaux", "Medizinreisen"), "medical", "live", "trip",
+                _t("Treatment, a stay near the clinic and the rides, with one total.", "العلاج وإقامة قرب العيادة والمواصلات، بمبلغ إجمالي واحد.",
+                   "Le soin, un logement près de la clinique et les trajets, avec un seul total.",
+                   "Behandlung, Unterkunft nahe der Klinik und die Fahrten, mit einer Gesamtsumme.")),
     ]
 }
 

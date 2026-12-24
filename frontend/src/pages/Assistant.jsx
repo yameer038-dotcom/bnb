@@ -86,6 +86,23 @@ function TripCard({ trip, meta }) {
   )
 }
 
+/** A medical trip the assistant priced: the link opens it in the trip builder. */
+function MedicalCard({ trip }) {
+  const { t, tr, arrow } = useLang()
+  const m = t.medAsk
+  return (
+    <div className="assistant-booking">
+      <strong><bdi>{tr(trip.procedure_name)}</bdi> · <bdi>{tr(trip.clinic_name)}</bdi></strong>
+      <span className="muted"><bdi dir="ltr">{trip.start} → {trip.end}</bdi> · {m.nights.replace('{n}', trip.nights)} · {t.assistant.guestsN.replace('{n}', trip.guests)}</span>
+      {trip.stay_name && <span className="muted">{m.stay}: <bdi>{tr(trip.stay_name)}</bdi></span>}
+      <span>{t.assistant.total} <strong>{money(trip.cost.total)}</strong> · {t.assistant.payNow} {money(trip.cost.pay_now)}</span>
+      {trip.missing.length > 0 && <span className="note">{m.missing}</span>}
+      <a className="button" href={trip.href}>{m.open} {arrow}</a>
+      <span className="muted">{m.notAdvice}</span>
+    </div>
+  )
+}
+
 /** A ride or a day with a guide, prepared by the assistant. */
 function DraftCard({ draft }) {
   const { t, tr, arrow } = useLang()
@@ -285,7 +302,7 @@ export default function Assistant({ meta }) {
               <span className="bot-mark" aria-hidden="true"><Mark /></span>
               <div className="bot-body">
                 {m.error && <p className="note error" role="alert">{t.errors[m.error] ?? t.errors.server}</p>}
-                {m.fallback && <p className="muted">{m.service === 'other' ? t.otherService : m.cars?.length || m.services?.length ? a.fallbackOther : a.fallback}</p>}
+                {m.fallback && <p className="muted">{m.service === 'medical' ? t.medAsk.fallback : m.service === 'other' ? t.otherService : m.cars?.length || m.services?.length ? a.fallbackOther : a.fallback}</p>}
                 {m.relaxed?.length > 0 && <p className="note" role="status">{a.relaxedNote.replace('{what}', m.relaxed.map((k) => a.relaxedNames[k]).join(', '))}</p>}
                 {m.reply && <p dir="auto" className="bot-text">{m.reply}</p>}
                 {m.places?.length > 0 && (
@@ -293,7 +310,7 @@ export default function Assistant({ meta }) {
                     {m.places.map((p) => <PlaceCard key={p.id} place={p} meta={meta} active={hover === p.id} onActive={setHover} />)}
                   </div>
                 )}
-                {m.fallback && !m.places?.length && !m.cars?.length && !m.services?.length && m.service !== 'other' && <p className="note">{t.none}</p>}
+                {m.fallback && !m.places?.length && !m.cars?.length && !m.services?.length && m.service !== 'other' && m.service !== 'medical' && <p className="note">{t.none}</p>}
                 {m.booking && <BookingCard booking={m.booking} places={m.places ?? []} />}
                 {m.cars?.length > 0 && (
                   <div className="grid assistant-places">
@@ -308,6 +325,8 @@ export default function Assistant({ meta }) {
                 )}
                 {m.drafts?.map((d) => <DraftCard key={d.listing_id} draft={d} />)}
                 {m.trip && <TripCard trip={m.trip} meta={meta} />}
+                {m.medical && <MedicalCard trip={m.medical} />}
+                {m.fallback && m.service === 'medical' && <a className="button" href="#/medical">{t.medAsk.open}</a>}
               </div>
             </div>
           )

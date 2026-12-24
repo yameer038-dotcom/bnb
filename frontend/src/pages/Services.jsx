@@ -5,7 +5,7 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import BackLink from '../components/BackLink.jsx'
 
 // Where each live service opens.
-export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', events: '#/events', trip_planner: '#/journey' }
+export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', events: '#/events', trip_planner: '#/journey', medical: '#/medical' }
 
 /** All services besides stays: live ones open, the others say "Coming soon". */
 export default function Services() {

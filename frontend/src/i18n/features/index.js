@@ -35,4 +35,7 @@ export const FEATURES = [
   'account-data',
   'limits',
   'legal',
+  'medical',
+  'medical-admin',
+  'medical-assistant',
 ]

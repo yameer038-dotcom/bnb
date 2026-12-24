@@ -4,7 +4,7 @@ async function request(path, options) {
   if (DEMO) return demoRequest(path, options)
   // The answer to a request that creates a booking can get lost on a bad line although the server saved it: whatever goes
   // wrong after it was sent (dropped line, cut-off body, a proxy giving up) is "we may have received it" (FE4-06).
-  const creates = options?.method === 'POST' && /\/bookings$/.test(path)
+  const creates = options?.method === 'POST' && /\/(bookings|medical\/trips)$/.test(path)
   let res
   try {
     res = await fetch(`/api${path}`, options)

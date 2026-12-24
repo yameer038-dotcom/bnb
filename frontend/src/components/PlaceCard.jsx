@@ -16,7 +16,7 @@ const bedroomsText = (t, n) => (n === 1 ? t.searchUi.bedroomOne : t.searchUi.bed
  */
 export const nightsText = (t, n) => (n === 1 ? t.totals.nightsOne : t.totals.nightsN.replace('{n}', n))
 
-export default function PlaceCard({ place: p, meta, active, onActive, dates = {} }) {
+export default function PlaceCard({ place: p, meta, active, onActive, dates = {}, thumb = false }) {
   const { t, tr } = useLang()
   const photos = p.photos?.length ?? 0
   const hover = { onMouseEnter: () => onActive(p.id), onMouseLeave: () => onActive(null) }
@@ -24,7 +24,7 @@ export default function PlaceCard({ place: p, meta, active, onActive, dates = {}
     <article className={`card${active ? ' active' : ''}`} {...hover}>
       <a className="card-link" href={`#/place/${p.id}${stayQuery(dates)}`} onFocus={() => onActive(p.id)} onBlur={() => onActive(null)}>
         <span className="card-photo">
-          <Cover place={p} tag />
+          <Cover place={p} tag thumb={thumb} />
           {p.host_tick && <VerifiedPill />}
           {p.amenities.includes('solar') && <span className={`badge${p.host_tick ? ' badge-bottom' : ''}`}><SunIcon size={16} />{t.amenityNames.solar}</span>}
           {photos > 1 && (

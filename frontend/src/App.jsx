@@ -50,6 +50,8 @@ const Event = lazy(() => import('./pages/Event.jsx'))
 const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
 const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
 const Verification = lazy(() => import('./pages/Verification.jsx'))
+const MedicalTrip = lazy(() => import('./pages/MedicalTrip.jsx'))
+const MedicalAdmin = lazy(() => import('./pages/MedicalAdmin.jsx'))
 const Car = lazy(() => import('./pages/Car.jsx'))
 const CarBooking = lazy(() => import('./pages/CarBooking.jsx'))
 const ProviderForm = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderForm')
@@ -81,7 +83,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
-const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event']
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event', 'medical', 'medical-admin']
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
@@ -200,7 +202,7 @@ function Shell({ lang, wanted, setLang }) {
   const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
   // The guest's own pages: no stay search in the header there, their tabs instead.
   const searchBar = page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
-  const guestTabs = !hosting && Boolean(user) && !(user.role === 'admin' && page === 'admin')  // the admin's page has no guest tab to mark
+  const guestTabs = !hosting && Boolean(user) && !(user.role === 'admin' && (page === 'admin' || page === 'medical-admin'))  // the admin's page has no guest tab to mark
   const dashboard = (hosting && page === 'hosting') || page === 'family'
   if (page === 'feedback') content = <Feedback />
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
@@ -222,6 +224,8 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'guides') content = <Guides meta={meta} />
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
+  else if (page === 'medical') content = <MedicalTrip meta={meta} />
+  else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
@@ -279,7 +283,7 @@ function Shell({ lang, wanted, setLang }) {
             <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
             {searchBar && <SearchBar meta={meta} search={search} />}
-            {!searchBar && user && <GuestNav tab={guestTab(page)} />}
+            {!searchBar && user && page !== 'medical-admin' && <GuestNav tab={guestTab(page)} />}
             <nav className="topbar-end">
               <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>
               {user?.role === 'host'

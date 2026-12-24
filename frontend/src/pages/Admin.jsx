@@ -385,6 +385,7 @@ export default function Admin() {
     <section className="admin stack">
       <BackLink />
       <h1>{t.admin}</h1>
+      <a className="outline" href="#/medical-admin">{t.medAdmin.link}</a>
       <div className="admin-tabs" role="tablist">
         {TABS.map((name) => (
           <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>

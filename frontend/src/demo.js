@@ -293,7 +293,8 @@ export async function demoRequest(path, options = {}) {
   if (method !== 'GET') fail('demo_only')
 
   if (route === '/meta') return meta
-  if (route === '/services') return services
+  if (route === '/services') return services.filter((s) => s.key !== 'medical')  // needs the server
+  if (route.startsWith('/medical/')) fail('demo_only')
   if (route === '/cars') return searchCars(cars, params)
   if (route === '/transport') return searchDrivers(drivers, params)
   if (route === '/guides') return searchGuides(guides, params)

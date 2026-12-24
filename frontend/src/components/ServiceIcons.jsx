@@ -24,6 +24,7 @@ const ICONS = {
   car: <><path d="M3 16v-3.5L5.2 8a2 2 0 0 1 1.8-1.1h10a2 2 0 0 1 1.8 1.1L21 12.5V16" /><path d="M3 12.5h18M3 16h18" /><circle cx="7.5" cy="16.5" r="1.8" /><circle cx="16.5" cy="16.5" r="1.8" /></>,
   transport: <><path d="M2.5 15.5L21 8l-2-2.5-5 2-6-3-2 1 4 4-4.5 2-2.5-1-1.5 1z" /><path d="M3 20h18" /></>,
   guide: <><circle cx="9" cy="6" r="2.5" /><path d="M5 21v-5.5A4 4 0 0 1 9 11.5a4 4 0 0 1 4 4V21" /><path d="M16 21V4l5 2.5L16 9" /></>,
+  medical: <><rect x="3.5" y="7" width="17" height="13" rx="2" /><path d="M9 7V4.5h6V7M12 10.5v6M9 13.5h6" /></>,
   trip: <><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" /></>,
 }
 
