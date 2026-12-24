@@ -9,7 +9,8 @@ DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{_default_file.as_posi
 
 # SQLite refuses by default to share a connection across FastAPI's worker threads.
 _connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(DATABASE_URL, connect_args=_connect_args)
+# hide_parameters: a database error in the log must not carry what people typed (phones, treatments)
+engine = create_engine(DATABASE_URL, connect_args=_connect_args, hide_parameters=True)
 SessionLocal = sessionmaker(engine)
 
 

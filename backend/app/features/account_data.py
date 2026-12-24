@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import COOKIE, SESSION_DAYS, _token_hash, hash_password, require_user, verify_password
+from ..availability import accept_lock
 from ..clock import syria_today
 from ..db import get_db
 from ..models import AuthSession, BookingRecord, Place, User
@@ -23,6 +24,7 @@ from ..schemas import _clean_email
 from ..ratelimit import require
 from ..storage import remove_files
 from .assistant import AssistantConversation
+from .medical_trips import MedicalTrip
 from .messages import Conversation, Message
 from .reports import Report
 from .reviews import Review
@@ -161,6 +163,9 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_u
         "service_bookings": [_row(b, "reference", "service", "listing_id", "start_date", "end_date", "pay_method", "transaction_number",
                                   "total", "pay_now", "status", "payment_status", "for_name", "for_phone", "details", "created_at")
                              for b in db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id))],
+        "medical_trips": [_row(t, "reference", "clinic_id", "procedure", "start_date", "end_date", "guests", "phone", "total", "status",
+                               "package", "created_at")
+                          for t in db.scalars(select(MedicalTrip).where(MedicalTrip.user_id == user.id))],
         "my_places": [_row(p, "id", "name", "city", "status", "price") for p in places],
         "my_service_listings": [_row(s, "id", "service", "title", "city", "status", "price") for s in listings],
         "reviews": [_row(r, "booking_reference", "place_id", "stars", "text", "reply", "created_at")
@@ -195,7 +200,9 @@ def _open_bookings(db: Session, user: User) -> int:
         + db.scalar(select(func.count()).select_from(ServiceBooking).join(ServiceListing, ServiceBooking.listing_id == ServiceListing.id)
                     .where(ServiceListing.owner_id == user.id, ServiceBooking.status.in_(live), ServiceBooking.end_date >= today))
     )
-    return as_guest + as_host
+    medical = db.scalar(select(func.count()).where(MedicalTrip.user_id == user.id, MedicalTrip.status.in_(("requested", "confirmed")),
+                                                    MedicalTrip.end_date >= today))
+    return as_guest + as_host + medical
 
 
 @router.delete("")
@@ -204,73 +211,74 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
     _check_password(user, body.password)
     if user.role == "admin":
         raise HTTPException(403, "admin_cannot_delete")
-    if _open_bookings(db, user):
-        raise HTTPException(409, "open_bookings")  # cancel or finish them first
+    with accept_lock:  # nobody may save a booking or a trip between the check and the deletion
+        if _open_bookings(db, user):
+            raise HTTPException(409, "open_bookings")  # cancel or finish them first
 
-    # ID photos and proof papers
-    verification = db.get(Verification, user.id)
-    if verification is not None:
-        for name in (verification.files or {}).values():
-            (private_dir() / name).unlink(missing_ok=True)
-        db.delete(verification)
+        # ID photos and proof papers
+        verification = db.get(Verification, user.id)
+        if verification is not None:
+            for name in (verification.files or {}).values():
+                (private_dir() / name).unlink(missing_ok=True)
+            db.delete(verification)
 
-    # messages, in both directions: a conversation needs two people
-    conversation_ids = list(db.scalars(select(Conversation.id).where(or_(Conversation.guest_id == user.id, Conversation.host_id == user.id))))
-    if conversation_ids:
-        db.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
-        db.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
-    db.execute(delete(Message).where(Message.sender_id == user.id))
+        # messages, in both directions: a conversation needs two people
+        conversation_ids = list(db.scalars(select(Conversation.id).where(or_(Conversation.guest_id == user.id, Conversation.host_id == user.id))))
+        if conversation_ids:
+            db.execute(delete(Message).where(Message.conversation_id.in_(conversation_ids)))
+            db.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
+        db.execute(delete(Message).where(Message.sender_id == user.id))
 
-    # what they saved, asked the assistant, reported, and the codes and sessions of the account
-    for model in (SavedPlace, AssistantConversation, Report, OneTimeCode, AuthSession):
-        db.execute(delete(model).where(model.user_id == user.id))
-    db.execute(delete(LoginFailure).where(LoginFailure.email == user.email))
+        # what they saved, asked the assistant, reported, and the codes and sessions of the account
+        for model in (SavedPlace, AssistantConversation, MedicalTrip, Report, OneTimeCode, AuthSession):
+            db.execute(delete(model).where(model.user_id == user.id))
+        db.execute(delete(LoginFailure).where(LoginFailure.email == user.email))
 
-    # reviews they wrote: the text is personal, so the reviews go and the homes' ratings are worked out again
-    from .reviews import update_rating
+        # reviews they wrote: the text is personal, so the reviews go and the homes' ratings are worked out again
+        from .reviews import update_rating
 
-    reviewed_ids = set()
-    for review in db.scalars(select(Review).where(Review.guest_id == user.id)).all():
-        reviewed_ids.add(review.place_id)
-        db.delete(review)
-    db.flush()
-    for place_id in reviewed_ids:
-        reviewed = db.get(Place, place_id)
-        if reviewed is not None:
-            update_rating(db, reviewed)
+        reviewed_ids = set()
+        for review in db.scalars(select(Review).where(Review.guest_id == user.id)).all():
+            reviewed_ids.add(review.place_id)
+            db.delete(review)
+        db.flush()
+        for place_id in reviewed_ids:
+            reviewed = db.get(Place, place_id)
+            if reviewed is not None:
+                update_rating(db, reviewed)
 
-    # listings: gone when nothing was ever booked, otherwise offline (their bookings are money records)
-    photo_names: list[str] = []
-    for place in db.scalars(select(Place).where(Place.owner_id == user.id)).all():
-        if db.scalar(select(func.count()).where(BookingRecord.place_id == place.id)):
-            place.status = "draft"
-        else:
-            photo_names += place.photos
-            db.execute(delete(Report).where(Report.place_id == place.id))
-            db.delete(place)
-    for listing in db.scalars(select(ServiceListing).where(ServiceListing.owner_id == user.id)).all():
-        if db.scalar(select(func.count()).where(ServiceBooking.listing_id == listing.id)):
-            listing.status = "draft"
-        else:
-            photo_names += listing.photos or []
-            db.execute(delete(Report).where(Report.place_id == listing.id))
-            db.delete(listing)
+        # listings: gone when nothing was ever booked, otherwise offline (their bookings are money records)
+        photo_names: list[str] = []
+        for place in db.scalars(select(Place).where(Place.owner_id == user.id)).all():
+            if db.scalar(select(func.count()).where(BookingRecord.place_id == place.id)):
+                place.status = "draft"
+            else:
+                photo_names += place.photos
+                db.execute(delete(Report).where(Report.place_id == place.id))
+                db.delete(place)
+        for listing in db.scalars(select(ServiceListing).where(ServiceListing.owner_id == user.id)).all():
+            if db.scalar(select(func.count()).where(ServiceBooking.listing_id == listing.id)):
+                listing.status = "draft"
+            else:
+                photo_names += listing.photos or []
+                db.execute(delete(Report).where(Report.place_id == listing.id))
+                db.delete(listing)
 
-    # bookings stay, without the names of the person and of the relatives they booked for
-    db.execute(BookingRecord.__table__.update().where(BookingRecord.guest_id == user.id).values(for_name=None, for_phone=None))
-    db.execute(ServiceBooking.__table__.update().where(ServiceBooking.guest_id == user.id).values(for_name=None, for_phone=None))
-    for booking in db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id)).all():  # the notes, flights and meeting places
-        booking.details = {k: v for k, v in (booking.details or {}).items() if k not in ("note", "meeting", "flight")}
+        # bookings stay, without the names of the person and of the relatives they booked for
+        db.execute(BookingRecord.__table__.update().where(BookingRecord.guest_id == user.id).values(for_name=None, for_phone=None))
+        db.execute(ServiceBooking.__table__.update().where(ServiceBooking.guest_id == user.id).values(for_name=None, for_phone=None))
+        for booking in db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id)).all():  # the notes, flights and meeting places
+            booking.details = {k: v for k, v in (booking.details or {}).items() if k not in ("note", "meeting", "flight")}
 
-    from .notify import QueuedMessage
+        from .notify import QueuedMessage
 
-    db.execute(delete(QueuedMessage).where(QueuedMessage.to.in_([x for x in (user.email, user.phone) if x])))  # nothing more is sent to them (BE4-S8)
-    user.email = f"deleted-{user.id}-{secrets.token_hex(4)}@deleted.invalid"
-    user.name = "Deleted user"
-    user.phone, user.phone_verified = None, False
-    user.password_hash = hash_password(secrets.token_urlsafe(32))
-    user.role = "guest"
-    db.commit()
+        db.execute(delete(QueuedMessage).where(QueuedMessage.to.in_([x for x in (user.email, user.phone) if x])))  # nothing more is sent to them (BE4-S8)
+        user.email = f"deleted-{user.id}-{secrets.token_hex(4)}@deleted.invalid"
+        user.name = "Deleted user"
+        user.phone, user.phone_verified = None, False
+        user.password_hash = hash_password(secrets.token_urlsafe(32))
+        user.role = "guest"
+        db.commit()
     remove_files(photo_names)
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
