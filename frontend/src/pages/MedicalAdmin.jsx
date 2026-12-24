@@ -356,7 +356,7 @@ export default function MedicalAdmin() {
   if (user.role !== 'admin') return <p className="narrow note error" role="alert">{t.errors.admins_only}</p>
 
   return (
-    <section className="admin stack">
+    <section className="admin medical-admin stack">
       <BackLink />
       <h1>{t.medAdmin.title}</h1>
       <div className="admin-tabs" role="tablist">

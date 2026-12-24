@@ -1064,9 +1064,9 @@ main:focus { outline: none; }
 .med-trip { margin-top: 12px; padding: 14px 16px; border: 1px solid #ddd5c4; border-radius: 16px; overflow-wrap: anywhere; }
 .med-trip summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .med-trip .car-lines { max-width: 420px; }
-.med-trip h3, .admin .listing h2.med-name { margin: 0; font-size: 16px; }
-.admin .listing .between .status { flex: none; white-space: nowrap; overflow-wrap: normal; }
-.admin .listing a[href^="tel:"] { display: inline-block; padding: 12px 0; }
+.med-trip h3, .medical-admin .listing h2.med-name { margin: 0; font-size: 16px; }
+.medical-admin .listing .between .status { flex: none; white-space: nowrap; overflow-wrap: normal; }
+.medical-admin .listing a[href^="tel:"] { display: inline-block; padding: 12px 0; }
 @media (max-width: 900px) { .medical-page .plan-summary { order: 0; } }
 @media (min-width: 901px) { .medical-page .plan-form label:first-child { grid-column: span 2; } }
 .med-outdated .plan-summary .car-lines { opacity: 0.55; }
@@ -1101,11 +1101,11 @@ main:focus { outline: none; }
 .med-jump { display: inline-block; }
 @media (max-width: 720px) { .med-jump { display: none; } }
 @media (max-width: 900px) { .medical-page .plan-form label:first-child { grid-column: 1 / -1; } }
-.med-schedule li, .med-trip .between, .admin .listing .between { flex-wrap: wrap; }
+.med-schedule li, .med-trip .between, .medical-admin .listing .between { flex-wrap: wrap; }
 .med-trip h3 { min-width: 0; }
 .med-trip .car-lines { margin-top: 16px; }
-.admin .listing .two { display: flex; flex-wrap: wrap; }
-.admin .listing .two > * { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.medical-admin .listing .two { display: flex; flex-wrap: wrap; }
+.medical-admin .listing .two > * { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 /* what takes focus is not left under the header, the phone's total bar or the tabs */
-html:has(.medical-page), html:has(.admin) { scroll-padding-top: 90px; scroll-padding-bottom: 24px; }
+html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; scroll-padding-bottom: 24px; }
 @media (max-width: 1080px) { html:has(.medical-page .reserve-bar) { scroll-padding-bottom: 160px; } }
