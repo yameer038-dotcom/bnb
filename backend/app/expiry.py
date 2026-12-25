@@ -116,6 +116,8 @@ async def run_forever(every_seconds: int = 1800) -> None:
     from .db import SessionLocal
 
     def once() -> None:
+        from .features.medical_files import sweep_orphans
+
         with SessionLocal() as db:
             n = expire_stale(db)
             if n:
@@ -126,6 +128,9 @@ async def run_forever(every_seconds: int = 1800) -> None:
             gone = purge_old_data(db)
             if any(gone.values()):
                 log.info("deleted old data: %s", gone)
+            orphans = sweep_orphans(db)
+            if orphans:
+                log.info("deleted %s medical files that had no record", orphans)
 
     while True:
         try:

@@ -108,7 +108,7 @@ def test_request_a_trip_cancel_it_and_keep_it_private(client):
     assert len(client.get("/api/medical/trips").json()) == 1
     account(client, "other@example.com", role="guest")
     assert client.get("/api/medical/trips").json() == []
-    assert client.post(f"/api/medical/trips/{trip['reference']}/cancel").json()["detail"] == "not_yours"
+    assert client.post(f"/api/medical/trips/{trip['reference']}/cancel").json()["detail"] == "request_not_found"
     assert client.post("/api/medical/trips/MED-NOPE/cancel").json()["detail"] == "request_not_found"
     sign_in(client, "patient@example.com")
     assert client.post(f"/api/medical/trips/{trip['reference']}/cancel").json()["status"] == "cancelled"

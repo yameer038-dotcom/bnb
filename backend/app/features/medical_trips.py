@@ -3,7 +3,7 @@
 This is an orchestrator. It asks stays and transport for what is free and what it costs, and
 keeps only ids and a price snapshot: no foreign keys into them. The clinics and their prices are
 made-up examples until real ones are added by an admin; none is created on the live site.
-Nothing is booked or paid here, and no medical records are collected.
+Nothing is booked or paid here. Medical reports are in medical_files.py and medical_review.py.
 """
 
 import math
@@ -407,7 +407,7 @@ def my_trips(db: Session = Depends(get_db), user: User = Depends(require_user)):
 def cancel_trip(reference: str, db: Session = Depends(get_db), user: User = Depends(require_user)):
     trip = _find(db, reference)
     if trip.user_id != user.id:
-        raise HTTPException(403, "not_yours")
+        raise HTTPException(404, "request_not_found")  # never tell a stranger that the trip exists
     if trip.status not in ("requested", "confirmed"):
         raise HTTPException(409, "not_pending")
     if trip.start_date < syria_today():

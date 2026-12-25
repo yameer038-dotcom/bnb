@@ -150,6 +150,10 @@ def _row(obj, *columns) -> dict:
 def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_user)):
     """Everything the app holds about this person, as a JSON file."""
     require("export", user, per_user=5, per_ip=20)
+    from .medical_files import MedicalFile
+    from .medical_review import MedicalDoctor, MedicalReview
+
+    my_trips = select(MedicalTrip.reference).where(MedicalTrip.user_id == user.id)
     verification = db.get(Verification, user.id)
     places = db.scalars(select(Place).where(Place.owner_id == user.id)).all()
     listings = db.scalars(select(ServiceListing).where(ServiceListing.owner_id == user.id)).all()
@@ -166,6 +170,11 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_u
         "medical_trips": [_row(t, "reference", "clinic_id", "procedure", "start_date", "end_date", "guests", "phone", "total", "status",
                                "package", "created_at")
                           for t in db.scalars(select(MedicalTrip).where(MedicalTrip.user_id == user.id))],
+        "medical_files": [_row(f, "trip_reference", "kind", "name", "created_at")
+                          for f in db.scalars(select(MedicalFile).where(MedicalFile.user_id == user.id))],
+        "medical_reviews": [_row(r, "trip_reference", "decision", "note", "price_estimate", "created_at")
+                            for r in db.scalars(select(MedicalReview).where(MedicalReview.trip_reference.in_(my_trips)))],
+        "doctor_of_clinics": list(db.scalars(select(MedicalDoctor.clinic_id).where(MedicalDoctor.user_id == user.id))),
         "my_places": [_row(p, "id", "name", "city", "status", "price") for p in places],
         "my_service_listings": [_row(s, "id", "service", "title", "city", "status", "price") for s in listings],
         "reviews": [_row(r, "booking_reference", "place_id", "stars", "text", "reply", "created_at")
@@ -229,6 +238,17 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
             db.execute(delete(Conversation).where(Conversation.id.in_(conversation_ids)))
         db.execute(delete(Message).where(Message.sender_id == user.id))
 
+        # medical reports (before the trips go: the reviews and the log are found through them), and being a doctor
+        from .medical_files import MedicalAccessLog, MedicalFile, remove_stored
+        from .medical_review import MedicalDoctor, MedicalReview
+
+        my_trips = select(MedicalTrip.reference).where(MedicalTrip.user_id == user.id)
+        medical_names = list(db.scalars(select(MedicalFile.stored_name).where(MedicalFile.user_id == user.id)))
+        db.execute(delete(MedicalFile).where(MedicalFile.user_id == user.id))
+        for model in (MedicalReview, MedicalAccessLog):
+            db.execute(delete(model).where(model.trip_reference.in_(my_trips)))
+        db.execute(delete(MedicalDoctor).where(MedicalDoctor.user_id == user.id))
+
         # what they saved, asked the assistant, reported, and the codes and sessions of the account
         for model in (SavedPlace, AssistantConversation, MedicalTrip, Report, OneTimeCode, AuthSession):
             db.execute(delete(model).where(model.user_id == user.id))
@@ -280,5 +300,6 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
         user.role = "guest"
         db.commit()
     remove_files(photo_names)
+    remove_stored(medical_names)  # only now that no row points to them
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}

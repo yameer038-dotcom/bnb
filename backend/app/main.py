@@ -72,6 +72,8 @@ async def guard_every_request(request: Request, call_next):
     """Keep the caller's address for the rate limits (app/ratelimit.py) and add the security headers."""
     current_ip.set(request.client.host if request.client else "unknown")
     response = await call_next(request)
+    if request.url.path.startswith(("/api/medical", "/api/admin/medical")):  # health data: no cache keeps it
+        response.headers.setdefault("Cache-Control", "no-store")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")

@@ -48,7 +48,10 @@ def clean_copies(data: bytes) -> tuple[bytes, bytes]:
             if opened.width * opened.height > MAX_PIXELS:  # only the header has been read so far
                 raise HTTPException(413, "photo_too_big")
             opened.load()
-            image = ImageOps.exif_transpose(opened)
+            try:
+                image = ImageOps.exif_transpose(opened)
+            except Exception:  # damaged camera notes: keep the picture as it lies
+                image = opened
             if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
                 rgba = image.convert("RGBA")
                 flat = Image.new("RGB", rgba.size, "white")

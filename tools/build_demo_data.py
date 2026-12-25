@@ -18,6 +18,7 @@ backend = Path(__file__).resolve().parent.parent / "backend"
 folder = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(folder, 'demo.db').as_posix()}"
 os.environ["UPLOADS_DIR"] = str(Path(folder, "uploads"))
+os.environ["PRIVATE_DIR"] = str(Path(folder, "private"))  # never the real private files
 os.environ["AI_SEARCH"] = "off"
 os.environ["ASSISTANT"] = "off"
 sys.path.insert(0, str(backend))
