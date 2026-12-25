@@ -15,6 +15,10 @@ export const medicalFilesApi = {
   me: () => send('GET', '/medical/doctor/me'),
   doctorTrips: () => send('GET', '/medical/doctor/trips'),
   doctors: () => send('GET', '/admin/medical/doctors'),
-  addDoctor: (body) => send('POST', '/admin/medical/doctors', body),
+  invites: () => send('GET', '/admin/medical/doctors/invites'),
+  invite: (body) => send('POST', '/admin/medical/doctors/invites', body),
+  withdrawInvite: (inviteId) => send('DELETE', `/admin/medical/doctors/invites/${id(inviteId)}`),
+  readInvite: (token) => send('POST', '/medical/doctor/invite', { token }),
+  acceptInvite: (token) => send('POST', '/medical/doctor/invite/accept', { token }),
   removeDoctor: (doctorId) => send('DELETE', `/admin/medical/doctors/${id(doctorId)}`),
 }

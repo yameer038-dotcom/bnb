@@ -25,14 +25,18 @@ async function requestTrip(playwright, baseURL, email, start) {
   return trip
 }
 
-/** A new account that the admin (through the API) links to a clinic. */
+/** A new account that accepts an invite link the admin made (both through the API). */
 async function freshDoctor(playwright, baseURL, testInfo, clinic = CLINIC) {
   const email = await freshGuest(playwright, baseURL, testInfo, 'Doctor Person')
   const admin = await apiAs(playwright, baseURL, 'admin@demo.test')
-  const made = await admin.post('/api/admin/medical/doctors', { data: { email, clinic_id: clinic } })
+  const made = await admin.post('/api/admin/medical/doctors/invites', { data: { name: 'Doctor Person', clinic_id: clinic } })
   expect(made.status(), await made.text()).toBe(201)
-  const { id } = await made.json()
+  const doctor = await apiAs(playwright, baseURL, email)
+  const joined = await doctor.post('/api/medical/doctor/invite/accept', { data: { token: (await made.json()).token } })
+  expect(joined.status(), await joined.text()).toBe(200)
+  const { id } = (await (await admin.get('/api/admin/medical/doctors')).json()).find((d) => d.email === email)
   await admin.dispose()
+  await doctor.dispose()
   return { email, id }
 }
 
@@ -68,15 +72,29 @@ test('admin assigns a doctor, the patient uploads, the doctor answers, the patie
   const patientEmail = await freshGuest(playwright, baseURL, testInfo, 'Patient Person')
   const doctorEmail = await freshGuest(playwright, baseURL, testInfo, 'Doctor Person')
 
-  // The admin makes the account a doctor of the clinic.
+  // The admin makes a one-time link for the clinic.
   const admin = await adminBrowser(page, testInfo, baseURL)
   await admin.page.goto('/#/medical-admin')
   await admin.page.getByRole('tab', { name: 'Doctors' }).click()
-  await admin.page.getByLabel("Doctor's email").fill(doctorEmail)
+  await admin.page.getByLabel('Who is it for?').fill('Doctor Person')
   await admin.page.getByRole('combobox', { name: 'Clinic' }).selectOption(CLINIC)
-  await admin.page.getByRole('button', { name: 'Add doctor' }).click()
-  await expect(admin.page.locator('article', { hasText: doctorEmail })).toBeVisible()
+  await admin.page.getByRole('button', { name: 'Make the link' }).click()
+  const link = await admin.page.getByLabel('Invite link').inputValue()
+  expect(link).toContain('#/medical-invite?token=')
   await fitsTheScreen(admin.page)
+
+  // The doctor opens it and accepts; the link is then used up.
+  const invited = await otherBrowser(page, testInfo, baseURL, doctorEmail)
+  await invited.page.goto(link)
+  await invited.page.getByRole('button', { name: 'Accept' }).click()
+  await expect(invited.page.getByRole('status')).toContainText('You are now a doctor of')
+  await fitsTheScreen(invited.page)
+  await invited.page.reload()
+  await expect(invited.page.getByRole('alert')).toContainText('This link no longer works')
+  await invited.close()
+  await admin.page.reload()
+  await admin.page.getByRole('tab', { name: 'Doctors' }).click()
+  await expect(admin.page.locator('article', { hasText: doctorEmail })).toBeVisible()
   expect(admin.problems).toEqual([])
   await admin.close()
 
@@ -221,7 +239,7 @@ test('strangers, other clinics and a removed doctor get nothing', async ({ page,
   expect(await (await stranger.get('/api/medical/doctor/trips')).json()).toEqual([])
   expect((await (await elsewhere.get('/api/medical/doctor/trips')).json()).map((t) => t.reference)).not.toContain(ref)
   expect((await stranger.get('/api/admin/medical/doctors')).status()).toBe(403)
-  expect((await stranger.post('/api/admin/medical/doctors', { data: { email: patientEmail, clinic_id: CLINIC } })).status()).toBe(403)
+  expect((await stranger.post('/api/admin/medical/doctors/invites', { data: { name: 'x', clinic_id: CLINIC } })).status()).toBe(403)
 
   // The doctor's screen, signed out and signed in without a clinic.
   await page.goto('/#/medical-doctor')

@@ -375,8 +375,6 @@ def test_deleted_accounts_are_not_doctors_to_assign_list_or_alert(client):
         db.commit()
     admin(client)
     assert client.get(DOCTORS).json() == []
-    response = client.post(DOCTORS, json={"email": "1@deleted.invalid", "clinic_id": clinic_of(ref)})
-    assert response.status_code == 404
     sign_in(client, "patient@example.com")
     notify.outbox.clear()
     upload(client, ref)
@@ -435,25 +433,6 @@ def test_an_assignment_is_unique(client):
         db.add_all([MedicalDoctor(user_id=1, clinic_id="c"), MedicalDoctor(user_id=1, clinic_id="c")])
         with pytest.raises(IntegrityError):
             db.commit()
-
-
-def test_two_admins_assigning_at_once(client):
-    ref = make_trip(client)
-    account(client, "doctor@example.com", role="guest")
-    doctor, clinic = user_id("doctor@example.com"), clinic_of(ref)
-    body = medical_review.DoctorIn(email="doctor@example.com", clinic_id=clinic)
-    with SessionLocal() as db:
-        real = db.commit
-
-        def commit():
-            with SessionLocal() as other:  # the other admin gets there first
-                other.add(MedicalDoctor(user_id=doctor, clinic_id=clinic))
-                other.commit()
-            real()
-
-        db.commit = commit
-        assert medical_review.add_doctor(body, db)["clinic_id"] == clinic
-    assert count(MedicalDoctor) == 1
 
 
 @pytest.mark.parametrize("meanwhile, status", [(None, 201), ("account", 401)])

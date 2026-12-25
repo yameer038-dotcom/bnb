@@ -1,6 +1,20 @@
 // The doctor's screen (#/medical-doctor, docs/medical-reports.md).
 export const en = {
   medDoc: {
+    invite: {
+      title: "Doctor invitation",
+      signInFirst: "Sign in, or create an account with your own email, then this link continues.",
+      signIn: "Sign in",
+      signUp: "Create an account",
+      offer: "Join {clinic} as a doctor",
+      what: "You will be able to read the reports and pictures of this clinic’s patients and answer them.",
+      as: "Signed in as {email}",
+      accept: "Accept",
+      done: "You are now a doctor of {clinic}.",
+      open: "Open the doctor’s screen",
+      noLink: "This address has no invitation in it.",
+      invalid: "This link no longer works. Ask SYRIAbnb for a new one.",
+    },
     link: 'Patient cases', title: 'Patient cases',
     privacy: 'These reports are private medical information. Open them only to assess the case, and do not share them. Each time a file is opened it is recorded.',
     notDoctor: 'This page is for the doctors of partner clinics, and your account is not linked to a clinic. If you are a doctor, ask the medical trip coordinator to add the email of this account.',
@@ -33,6 +47,20 @@ export const en = {
 }
 export const ar = {
   medDoc: {
+    invite: {
+      title: "دعوة طبيب",
+      signInFirst: "سجّل الدخول أو أنشئ حساباً ببريدك، وبعدها يتابع الرابط.",
+      signIn: "تسجيل الدخول",
+      signUp: "إنشاء حساب",
+      offer: "الانضمام إلى {clinic} كطبيب",
+      what: "ستتمكن من قراءة تقارير وصور مرضى هذه العيادة والرد عليهم.",
+      as: "الحساب الحالي: {email}",
+      accept: "قبول",
+      done: "أنت الآن طبيب في {clinic}.",
+      open: "فتح شاشة الطبيب",
+      noLink: "لا توجد دعوة في هذا العنوان.",
+      invalid: "هذا الرابط لم يعد يعمل. اطلب رابطاً جديداً من SYRIAbnb.",
+    },
     link: 'حالات المرضى', title: 'حالات المرضى',
     privacy: 'هذه التقارير معلومات طبية خاصة. افتحها فقط لتقييم الحالة ولا تشاركها مع أحد. كل فتح لملف يُسجَّل.',
     notDoctor: 'هذه الصفحة لأطباء العيادات الشريكة، وحسابك غير مرتبط بأي عيادة. إذا كنت طبيباً فاطلب من منسّق الرحلات العلاجية إضافة البريد الإلكتروني لهذا الحساب.',
@@ -65,6 +93,20 @@ export const ar = {
 }
 export const fr = {
   medDoc: {
+    invite: {
+      title: "Invitation de médecin",
+      signInFirst: "Connectez-vous, ou créez un compte avec votre e-mail, puis ce lien continue.",
+      signIn: "Se connecter",
+      signUp: "Créer un compte",
+      offer: "Rejoindre {clinic} comme médecin",
+      what: "Vous pourrez lire les comptes rendus et les images des patients de cette clinique et leur répondre.",
+      as: "Connecté avec {email}",
+      accept: "Accepter",
+      done: "Vous êtes maintenant médecin de {clinic}.",
+      open: "Ouvrir l’écran du médecin",
+      noLink: "Cette adresse ne contient pas d’invitation.",
+      invalid: "Ce lien ne fonctionne plus. Demandez-en un nouveau à SYRIAbnb.",
+    },
     link: 'Dossiers des patients', title: 'Dossiers des patients',
     privacy: 'Ces comptes rendus sont des informations médicales privées. Ouvrez-les uniquement pour évaluer le cas et ne les partagez pas. Chaque ouverture d’un fichier est enregistrée.',
     notDoctor: 'Cette page est réservée aux médecins des cliniques partenaires, et votre compte n’est lié à aucune clinique. Si vous êtes médecin, demandez au coordinateur des voyages médicaux d’ajouter l’e-mail de ce compte.',
@@ -97,6 +139,20 @@ export const fr = {
 }
 export const de = {
   medDoc: {
+    invite: {
+      title: "Einladung als Arzt",
+      signInFirst: "Melden Sie sich an oder erstellen Sie ein Konto mit Ihrer E-Mail, dann geht es mit diesem Link weiter.",
+      signIn: "Anmelden",
+      signUp: "Konto erstellen",
+      offer: "{clinic} als Arzt beitreten",
+      what: "Sie können die Berichte und Bilder der Patienten dieser Klinik lesen und ihnen antworten.",
+      as: "Angemeldet als {email}",
+      accept: "Annehmen",
+      done: "Sie sind jetzt Arzt bei {clinic}.",
+      open: "Arztansicht öffnen",
+      noLink: "Diese Adresse enthält keine Einladung.",
+      invalid: "Dieser Link funktioniert nicht mehr. Bitten Sie SYRIAbnb um einen neuen.",
+    },
     link: 'Patientenfälle', title: 'Patientenfälle',
     privacy: 'Diese Befunde sind vertrauliche medizinische Daten. Öffnen Sie sie nur zur Beurteilung des Falls und geben Sie sie nicht weiter. Jedes Öffnen einer Datei wird protokolliert.',
     notDoctor: 'Diese Seite ist für Ärztinnen und Ärzte der Partnerkliniken, und Ihr Konto ist mit keiner Klinik verknüpft. Wenn Sie dort behandeln, bitten Sie die Koordination der Medizinreisen, die E-Mail-Adresse dieses Kontos einzutragen.',

@@ -67,56 +67,96 @@ function Doctor({ doctor, onRemoved }) {
   )
 }
 
+/** A link just made. It cannot be shown again, so copying and sharing are right here. */
+function NewLink({ link }) {
+  const { t } = useLang()
+  const m = t.medAdmin.doctors
+  const [copied, setCopied] = useState(false)
+  const url = `${window.location.origin}${window.location.pathname}#/medical-invite?token=${encodeURIComponent(link.token)}`
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+    } catch {
+      // No clipboard (plain http): the link is in the box to copy by hand.
+    }
+  }
+  return (
+    <div className="listing stack">
+      <p className="note" role="status" tabIndex={-1} ref={focusOnMount}>{m.ready} <bdi>{link.name}</bdi></p>
+      <label>{m.link}
+        <input className="field" dir="ltr" readOnly value={url} onFocus={(e) => e.target.select()} />
+      </label>
+      <button type="button" className="outline" onClick={copy}>{copied ? m.copied : m.copy}</button>
+      <a className="outline button-link" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer">{m.share}</a>
+    </div>
+  )
+}
+
 /** The admin's list of doctors: who may read the reports of which clinic's trips (docs/medical-reports.md). */
 export default function MedicalDoctors() {
-  const { t, tr } = useLang()
+  const { t, tr, lang } = useLang()
   const m = t.medAdmin
   const [doctors, setDoctors, doctorsError] = useList(medicalFilesApi.doctors)
+  const [invites, setInvites, invitesError] = useList(medicalFilesApi.invites)
   const [clinics, , clinicsError] = useList(medicalApi.adminClinics)
-  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
   const [clinicId, setClinicId] = useState('')  // chosen by hand: a wrong clinic would show a doctor other patients' files
+  const [link, setLink] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState('')  // 'added' or 'removed'
-  const emailInput = useRef(null)
+  const [done, setDone] = useState(false)  // a doctor was removed
+  const nameInput = useRef(null)
 
-  async function add(e) {
+  async function create(e) {
     e.preventDefault()
     setBusy(true)
     setError('')
-    setDone('')
+    setDone(false)
     try {
       const clinic = clinics.find((c) => String(c.id) === clinicId)
-      const added = await medicalFilesApi.addDoctor({ email: email.trim(), clinic_id: clinic.id })
-      setDoctors((list) => [...(list ?? []).filter((d) => d.id !== added.id), added])
-      setEmail('')
+      const made = await medicalFilesApi.invite({ name: name.trim(), clinic_id: clinic.id })
+      setLink(made)
+      setInvites((list) => [made, ...(list ?? [])])
+      setName('')
       setClinicId('')
-      setDone('added')
     } catch (err) {
       setError(err.message)
     } finally {
       setBusy(false)
-      emailInput.current?.focus()
     }
+  }
+
+  async function withdraw(invite) {
+    setError('')
+    try {
+      await medicalFilesApi.withdrawInvite(invite.id)
+    } catch (err) {
+      if (err.message !== 'invite_invalid') return setError(err.message)  // already gone is what was wanted
+    }
+    setInvites((list) => list.filter((i) => i.id !== invite.id))
+    if (link?.id === invite.id) setLink(null)
+    nameInput.current?.focus()
   }
 
   function removed(doctorId) {
     setDoctors((list) => list.filter((d) => d.id !== doctorId))
-    setDone('removed')
-    emailInput.current?.focus()  // its card is gone
+    setDone(true)
+    nameInput.current?.focus()  // its card is gone
   }
 
-  const loadError = doctorsError || clinicsError
+  const loadError = doctorsError || invitesError || clinicsError
+  const day = (iso) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { day: 'numeric', month: 'short', timeZone: 'Asia/Damascus' })
 
   return (
     <div className="stack">
       {loadError && <p className="note error" role="alert">{t.errors[loadError] ?? t.errors.server}</p>}
-      <form className="listing stack" onSubmit={add}>
+      <form className="listing stack" onSubmit={create}>
         <h2>{m.doctors.add}</h2>
-        <p className="muted" id="med-doctor-hint">{m.doctors.hint}</p>
-        <label>{m.doctors.email}
-          <input className="field" type="email" dir="ltr" autoComplete="off" required maxLength={254} aria-describedby="med-doctor-hint"
-            ref={emailInput} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <p className="muted" id="med-doctor-hint">{m.doctors.hint} {m.doctors.after}</p>
+        <label>{m.doctors.name}
+          <input className="field" autoComplete="off" required maxLength={80} aria-describedby="med-doctor-hint"
+            ref={nameInput} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label>{m.doctors.clinic}
           <select className="field" required value={clinicId} onChange={(e) => setClinicId(e.target.value)}>
@@ -126,9 +166,18 @@ export default function MedicalDoctors() {
         </label>
         {clinics?.length === 0 && <p className="note">{m.noClinics}</p>}
         {error && <p className="note error" role="alert" tabIndex={-1} ref={focusOnMount}>{t.errors[error] ?? t.errors.server}</p>}
-        <button className="button" disabled={busy || !clinics?.length}>{m.doctors.add}</button>
+        <button className="button" disabled={busy || !clinics?.length}>{m.doctors.create}</button>
       </form>
-      <p role="status">{done && m.doctors[done]}</p>
+      {link && <NewLink key={link.id} link={link} />}
+      {invites?.length > 0 && <h2>{m.doctors.pending}</h2>}
+      {invites?.map((i) => (
+        <article className="listing" key={i.id}>
+          <h3 className="med-name"><bdi>{i.name}</bdi></h3>
+          <span className="muted">{m.doctors.clinic}: <bdi>{tr(i.clinic_name ?? {})}</bdi> · {m.doctors.expires} {day(i.expires_at)}</span>
+          <button type="button" className="outline" aria-label={`${m.doctors.withdraw}: ${i.name}`} onClick={() => withdraw(i)}>{m.doctors.withdraw}</button>
+        </article>
+      ))}
+      <p role="status">{done && m.doctors.removed}</p>
       {doctors === null && !doctorsError && <p>{t.loading}</p>}
       {doctors?.length === 0 && <p className="note">{m.doctors.none}</p>}
       {doctors?.map((d) => <Doctor key={d.id} doctor={d} onRemoved={removed} />)}

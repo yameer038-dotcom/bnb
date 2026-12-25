@@ -48,7 +48,12 @@ Doctor:
   back: nothing is saved and nobody is alerted again.
 Admin:
 - GET /api/admin/medical/doctors -> [{id, email, name, clinic_id, clinic_name}]
-- POST /api/admin/medical/doctors {email, clinic_id} -> 201 (existing account; 404 user_not_found, clinic_not_found)
+- Doctors join only by a one-time invite link (an email address proves nothing: sign-up does not check it).
+  GET/POST /api/admin/medical/doctors/invites (POST {clinic_id, name} -> the token, shown once),
+  DELETE .../invites/{id}; signed in: POST /api/medical/doctor/invite {token} -> {clinic_name},
+  POST /api/medical/doctor/invite/accept {token}. Only the token's hash is stored; it works once, for 3 days
+  (404 invite_invalid otherwise). The link is #/medical-invite?token=..., after "#" so it is not logged.
+  The admin sends it to the clinic's known number and then checks the name and email of who joined.
 - DELETE /api/admin/medical/doctors/{id} -> 204
 Error codes: request_not_found, file_not_found, file_too_large, too_many_files, bad_file_type, bad_file,
 consent_needed, trip_closed, user_not_found, clinic_not_found, not_a_doctor, too_many_requests.
@@ -70,4 +75,4 @@ consent_needed, trip_closed, user_not_found, clinic_not_found, not_a_doctor, too
   folder: an operator has to check it.
 - Status codes: consent_needed 403, upload timeout 408 bad_file.
 - PDFs are stored as sent, so their metadata is not removed.
-- Open: a doctor is linked by an email address nobody has verified (owner decision before real patients).
+- A forwarded invite link works for whoever opens it first: send it only to a number you know, and check who joined.

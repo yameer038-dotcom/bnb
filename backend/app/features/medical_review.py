@@ -1,18 +1,21 @@
 """The doctor's side of medical reports (docs/medical-reports.md): who is a doctor of which clinic, and their answers.
 
-A doctor is not a new user role: an admin links an existing account to a clinic. A doctor sees only
+A doctor is not a new user role. An admin makes a one-time link for a clinic and sends it to the clinic's
+known number; whoever opens it while signed in becomes that clinic's doctor. An email address is never
+enough, because sign-up does not prove who owns it. A doctor sees only
 the trips of their clinics, without phone or email. An answer never changes the trip status.
 Alerts hold the trip reference only, and go through the same machinery as medical_alerts.py.
 """
 
+import hashlib
 import logging
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import DateTime, String, UniqueConstraint, event, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import DateTime, String, UniqueConstraint, delete, event, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..auth import require_admin, require_user
@@ -22,7 +25,6 @@ from ..db import Base, get_db
 from ..limits import MAX_ROWS
 from ..models import User
 from ..ratelimit import require
-from ..schemas import _clean_email
 from . import trust
 from .medical_files import MedicalAccessLog, MedicalFile, log_access, trip_for
 from .medical_trips import PROCEDURES, MedicalClinic, MedicalTrip
@@ -48,6 +50,23 @@ class MedicalDoctor(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(index=True)
     clinic_id: Mapped[str] = mapped_column(index=True)
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)  # stored without a zone, so compared without one
+
+
+class MedicalDoctorInvite(Base):
+    """A link not used yet. Only the token's hash is kept, and the row goes when it is used."""
+
+    __tablename__ = "medical_doctor_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    clinic_id: Mapped[str]
+    name: Mapped[str] = mapped_column(String(80))  # who the admin sent it to
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
 
 
 class MedicalReview(Base):
@@ -245,11 +264,6 @@ def doctor_trips(response: Response, db: Session = Depends(get_db), user: User =
 # Admin: who is a doctor
 
 
-class DoctorIn(BaseModel):
-    email: str = Field(max_length=254)
-    clinic_id: str = Field(max_length=80)
-
-
 def _doctor_out(row: MedicalDoctor, user: User, clinic: MedicalClinic | None) -> dict:
     return {"id": row.id, "email": user.email, "name": user.name, "clinic_id": row.clinic_id,
             "clinic_name": clinic.name if clinic else {}}
@@ -263,30 +277,95 @@ def doctors(db: Session = Depends(get_db)):
     return [_doctor_out(*row) for row in db.execute(query.limit(MAX_ROWS))]
 
 
-@admin_router.post("", status_code=201)
-def add_doctor(body: DoctorIn, db: Session = Depends(get_db)):
-    """Link an existing account to a clinic. Adding the same link again returns the one there is."""
-    try:
-        email = _clean_email(body.email)
-    except ValueError:
-        raise HTTPException(404, "user_not_found") from None
-    user = db.scalar(select(User).where(User.email == email))
-    if user is None or email.endswith(_DELETED):
-        raise HTTPException(404, "user_not_found")
+# Invite links
+
+
+INVITE_DAYS = 3
+
+
+class InviteIn(BaseModel):
+    clinic_id: str = Field(max_length=80)
+    name: str = Field(min_length=1, max_length=80)
+
+
+class TokenIn(BaseModel):
+    token: str = Field(max_length=100)  # in the body, never the address: addresses are logged
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
+
+
+def _invite_out(row: MedicalDoctorInvite, clinic: MedicalClinic | None) -> dict:
+    return {"id": row.id, "name": row.name, "clinic_id": row.clinic_id, "clinic_name": clinic.name if clinic else {},
+            "expires_at": row.expires_at.replace(tzinfo=timezone.utc)}
+
+
+@admin_router.get("/invites")
+def invites(db: Session = Depends(get_db)):
+    """Links that still work. The links themselves cannot be shown again."""
+    query = (select(MedicalDoctorInvite, MedicalClinic)
+             .outerjoin(MedicalClinic, MedicalClinic.id == MedicalDoctorInvite.clinic_id)
+             .where(MedicalDoctorInvite.expires_at > _utc_now()).order_by(MedicalDoctorInvite.id.desc()))
+    return [_invite_out(*row) for row in db.execute(query.limit(MAX_ROWS))]
+
+
+@admin_router.post("/invites", status_code=201)
+def make_invite(body: InviteIn, db: Session = Depends(get_db)):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, "invalid")
     clinic = db.get(MedicalClinic, body.clinic_id)
     if clinic is None:
         raise HTTPException(404, "clinic_not_found")
-    same = select(MedicalDoctor).where(MedicalDoctor.user_id == user.id, MedicalDoctor.clinic_id == clinic.id)
-    row = db.scalar(same)
+    db.execute(delete(MedicalDoctorInvite).where(MedicalDoctorInvite.expires_at <= _utc_now()))
+    token = secrets.token_urlsafe(32)
+    row = MedicalDoctorInvite(token_hash=_hash(token), clinic_id=clinic.id, name=name,
+                              expires_at=_utc_now() + timedelta(days=INVITE_DAYS))
+    db.add(row)
+    db.commit()
+    return {**_invite_out(row, clinic), "token": token}  # the only time the token is shown
+
+
+@admin_router.delete("/invites/{invite_id}", status_code=204)
+def withdraw_invite(invite_id: int, db: Session = Depends(get_db)):
+    row = db.get(MedicalDoctorInvite, invite_id)
     if row is None:
-        row = MedicalDoctor(user_id=user.id, clinic_id=clinic.id)
-        db.add(row)
-        try:
-            db.commit()
-        except IntegrityError:  # added at the same moment
-            db.rollback()
-            row = db.scalar(same)
-    return _doctor_out(row, user, clinic)
+        raise HTTPException(404, "invite_invalid")
+    db.delete(row)
+    db.commit()
+
+
+def _live_invite(db: Session, token: str) -> MedicalDoctorInvite:
+    row = db.scalar(select(MedicalDoctorInvite).where(MedicalDoctorInvite.token_hash == _hash(token),
+                                                      MedicalDoctorInvite.expires_at > _utc_now()))
+    if row is None:  # used, withdrawn, expired or made up: the same answer for all
+        raise HTTPException(404, "invite_invalid")
+    return row
+
+
+@doctor_router.post("/doctor/invite")
+def read_invite(body: TokenIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    require("medical_invite", user, per_user=20, per_ip=40)
+    row = _live_invite(db, body.token)
+    clinic = db.get(MedicalClinic, row.clinic_id)
+    return {"clinic_name": clinic.name if clinic else {}}
+
+
+@doctor_router.post("/doctor/invite/accept")
+def accept_invite(body: TokenIn, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    require("medical_invite", user, per_user=20, per_ip=40)
+    with accept_lock:
+        row = _live_invite(db, body.token)
+        clinic_id = row.clinic_id
+        # Deleting is the claim: of two people with the same link, one gets a row count of 1.
+        if db.execute(delete(MedicalDoctorInvite).where(MedicalDoctorInvite.id == row.id)).rowcount != 1:
+            raise HTTPException(404, "invite_invalid")
+        if not is_doctor_of(db, user.id, clinic_id):
+            db.add(MedicalDoctor(user_id=user.id, clinic_id=clinic_id))
+        db.commit()
+    clinic = db.get(MedicalClinic, clinic_id)
+    return {"clinic_name": clinic.name if clinic else {}}
 
 
 @admin_router.delete("/{doctor_id}", status_code=204)

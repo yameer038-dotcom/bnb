@@ -1,6 +1,6 @@
 """The doctor's side of medical reports: assigning doctors, who sees what, answers and alerts."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -9,7 +9,7 @@ from app.clock import syria_today
 from app.db import SessionLocal
 from app.features import medical_review, notify, trust
 from app.features.medical_files import MedicalAccessLog
-from app.features.medical_review import is_doctor_of
+from app.features.medical_review import MedicalDoctor, MedicalDoctorInvite, is_doctor_of
 from app.features.medical_trips import MedicalTrip
 from app.models import User
 from tests.helpers import account, admin, sign_in
@@ -31,10 +31,14 @@ def request(client, clinic_id, start_in_days=20):
 
 
 def assign(client, email, clinic_id):
+    """Link a doctor directly (the invite link has its own tests); stays signed in as the admin."""
+    with SessionLocal() as db:
+        user_id = db.scalar(select(User.id).where(User.email == email.strip().lower()))
+        if not is_doctor_of(db, user_id, clinic_id):
+            db.add(MedicalDoctor(user_id=user_id, clinic_id=clinic_id))
+            db.commit()
     sign_in(client, ADMIN)
-    response = client.post(DOCTORS, json={"email": email, "clinic_id": clinic_id})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return next(r for r in client.get(DOCTORS).json() if r["email"] == email.strip().lower() and r["clinic_id"] == clinic_id)
 
 
 @pytest.fixture
@@ -88,14 +92,13 @@ def no_health_details(client, text):
 # Admin
 
 
-def test_the_admin_assigns_lists_and_removes_doctors(world):
+def test_the_admin_lists_and_removes_doctors(world):
     client, _, ids = world
     sign_in(client, ADMIN)
     rows = client.get(DOCTORS).json()
     assert {(r["email"], r["clinic_id"]) for r in rows} == {(DOCTOR, ids[0]), (OTHER, ids[1])}
     assert all(r["name"] and r["clinic_name"]["en"] for r in rows)
-    again = assign(client, f"  {DOCTOR.upper()} ", ids[0])  # the same link is not made twice
-    assert len(client.get(DOCTORS).json()) == 2
+    again = next(r for r in rows if r["email"] == DOCTOR)
     with SessionLocal() as db:
         user_id = db.scalar(select(User.id).where(User.email == DOCTOR))
         assert is_doctor_of(db, user_id, ids[0]) and not is_doctor_of(db, user_id, ids[1])
@@ -108,16 +111,67 @@ def test_the_admin_assigns_lists_and_removes_doctors(world):
     assert client.get("/api/medical/doctor/trips").json() == []
 
 
-@pytest.mark.parametrize("body, error", [
-    ({"email": "nobody@example.com"}, "user_not_found"),
-    ({"email": "not an email"}, "user_not_found"),
-    ({"clinic_id": "clinic-none"}, "clinic_not_found"),
-])
-def test_assigning_needs_a_real_account_and_clinic(world, body, error):
+def invite(client, clinic_id, name="Dr. Rana"):
+    sign_in(client, ADMIN)
+    response = client.post(f"{DOCTORS}/invites", json={"clinic_id": clinic_id, "name": name})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def use(client, token, email, action="/accept"):
+    sign_in(client, email)
+    return client.post(f"/api/medical/doctor/invite{action}", json={"token": token})
+
+
+def test_an_email_address_alone_makes_nobody_a_doctor(world):
     client, _, ids = world
     sign_in(client, ADMIN)
-    response = client.post(DOCTORS, json={"email": STRANGER, "clinic_id": ids[0], **body})
-    assert (response.status_code, response.json()["detail"]) == (404, error)
+    assert client.post(DOCTORS, json={"email": STRANGER, "clinic_id": ids[0]}).status_code in (404, 405)  # there is no such address now
+
+
+def test_an_invite_link_makes_the_person_who_opens_it_a_doctor_once(world):
+    client, _, ids = world
+    made = invite(client, ids[0])
+    assert len(made["token"]) > 30 and made["clinic_name"]["en"]
+    listed = client.get(f"{DOCTORS}/invites").json()
+    assert [r["name"] for r in listed] == ["Dr. Rana"] and "token" not in listed[0]
+    with SessionLocal() as db:
+        assert db.scalar(select(MedicalDoctorInvite.token_hash)) != made["token"]  # only the hash is stored
+    assert use(client, made["token"], STRANGER, "").json() == {"clinic_name": made["clinic_name"]}  # reading does not use it up
+    assert use(client, made["token"], STRANGER).status_code == 200
+    assert client.get("/api/medical/doctor/me").json()["clinics"][0]["id"] == ids[0]
+    again = use(client, made["token"], OTHER)
+    assert (again.status_code, again.json()["detail"]) == (404, "invite_invalid")
+    sign_in(client, ADMIN)
+    assert client.get(f"{DOCTORS}/invites").json() == []
+
+
+@pytest.mark.parametrize("how", ["expired", "withdrawn", "made_up"])
+def test_a_dead_invite_link_does_nothing(world, how):
+    client, _, ids = world
+    made = invite(client, ids[0])
+    if how == "expired":
+        with SessionLocal() as db:
+            db.query(MedicalDoctorInvite).one().expires_at = datetime(2000, 1, 1)
+            db.commit()
+        assert client.get(f"{DOCTORS}/invites").json() == []
+    if how == "withdrawn":
+        assert client.delete(f"{DOCTORS}/invites/{made['id']}").status_code == 204
+    token = "x" * 43 if how == "made_up" else made["token"]
+    for action in ("", "/accept"):
+        response = use(client, token, STRANGER, action)
+        assert (response.status_code, response.json()["detail"]) == (404, "invite_invalid")
+    assert client.get("/api/medical/doctor/me").json() == {"clinics": []}
+
+
+def test_an_invite_needs_sign_in_and_a_real_clinic(world):
+    client, _, ids = world
+    made = invite(client, ids[0])
+    bad = client.post(f"{DOCTORS}/invites", json={"clinic_id": "clinic-none", "name": "x"})
+    assert (bad.status_code, bad.json()["detail"]) == (404, "clinic_not_found")
+    assert client.post(f"{DOCTORS}/invites", json={"clinic_id": ids[0], "name": "   "}).status_code == 422
+    client.cookies.clear()
+    assert client.post("/api/medical/doctor/invite/accept", json={"token": made["token"]}).status_code == 401
 
 
 def test_only_admins_manage_doctors(world):
@@ -127,7 +181,9 @@ def test_only_admins_manage_doctors(world):
         if email:
             sign_in(client, email)
         assert client.get(DOCTORS).status_code == status
-        assert client.post(DOCTORS, json={"email": STRANGER, "clinic_id": ids[0]}).status_code == status
+        assert client.post(f"{DOCTORS}/invites", json={"clinic_id": ids[0], "name": "x"}).status_code == status
+        assert client.get(f"{DOCTORS}/invites").status_code == status
+        assert client.delete(f"{DOCTORS}/invites/1").status_code == status
         assert client.delete(f"{DOCTORS}/1").status_code == status
 
 
