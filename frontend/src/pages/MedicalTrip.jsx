@@ -14,6 +14,7 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import { DriverCard, usePointName } from '../components/ServiceParts.jsx'
 import SignInToBook from '../components/SignInToBook.jsx'
 import BackLink from '../components/BackLink.jsx'
+import MedicalReports, { goToReports } from '../components/MedicalReports.jsx'
 
 // #/medical: a trip for a treatment (docs/medical-trips.md). Procedure and clinic, then the server's plan:
 // days, a day-by-day schedule, places near the clinic, rides and one total. The choices live in the address,
@@ -130,6 +131,7 @@ function MyTrips({ version, onCancelled }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [refused, setRefused] = useState(null)  // { reference, code }
+  const [answers, setAnswers] = useState({})  // reference -> the doctor's current decision
   const load = () => medicalApi.trips().then(setTrips).catch((e) => setError(e.message))
   useEffect(() => {
     let stale = false
@@ -172,6 +174,11 @@ function MyTrips({ version, onCancelled }) {
               <h3>{tr(trip.procedure_name)} · <bdi>{tr(trip.clinic_name)}</bdi></h3>
               <span className={`tag med-status ${trip.status}`}>{m.statuses[trip.status]}</span>
             </div>
+            {answers[trip.reference] && (
+              <button type="button" className="link medfile-answered" onClick={() => goToReports(trip.reference)}>
+                {t.medFiles.answered}: {t.medFiles.decisions[answers[trip.reference]]}
+              </button>
+            )}
             <p className="muted">{day(trip.start)} – {day(trip.end)} · {`${m.guests}: ${trip.guests}`} · {money(trip.total)} · <bdi dir="ltr">{trip.reference}</bdi></p>
             {refused?.reference === trip.reference && (
               <p className="note error" role="alert" tabIndex={-1} ref={focusOnMount}>{t.errors[refused.code] ?? t.errors.server}</p>
@@ -188,6 +195,8 @@ function MyTrips({ version, onCancelled }) {
                 {!started && <button type="button" className="link" disabled={busy === trip.reference} onClick={() => cancel(trip.reference)}>{m.cancel}</button>}
               </details>
             )}
+            <MedicalReports trip={trip}
+              onAnswer={(decision) => setAnswers((all) => ({ ...all, [trip.reference]: decision }))} />
           </article>
         )
       })}
@@ -549,6 +558,11 @@ function Builder({ meta }) {
             {shownRequest ? (
               <>
                 <p className="note" role="status" tabIndex={-1} ref={sent ? focusOnMount : undefined}>{sent ? m.sent : m.already} <bdi dir="ltr">{shownRequest.reference}</bdi></p>
+                {shownRequest.end >= today() && (
+                  <button type="button" className="button" onClick={() => goToReports(shownRequest.reference) || document.querySelector('.med-trips h2')?.focus()}>
+                    {t.medFiles.addYours}
+                  </button>
+                )}
                 <button type="button" className="link" onClick={() => document.querySelector('.med-trips h2')?.focus()}>{m.seeTrips}</button>
                 <BookingLinks selected={shownRequest.package?.selected ?? plan.selected} start={view.start} end={view.end} guests={view.guests}
                   airport={view.airport} city={shownRequest.city ?? city} schedule={view.schedule} />

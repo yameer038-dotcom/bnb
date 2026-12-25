@@ -7,6 +7,7 @@ import { servicesApi } from '../servicesApi.js'
 import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import BackLink from '../components/BackLink.jsx'
+import MedicalDoctors from '../components/MedicalDoctors.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { useMeta } from '../components/ServiceRequest.jsx'
 
@@ -346,7 +347,7 @@ function Clinics() {
   )
 }
 
-/** #/medical-admin: the medical trip coordinator's requests and clinics (docs/medical-trips.md). */
+/** #/medical-admin: the medical trip coordinator's requests, clinics and doctors (docs/medical-trips.md). */
 export default function MedicalAdmin() {
   const { t } = useLang()
   const { user } = useUser()
@@ -360,11 +361,13 @@ export default function MedicalAdmin() {
       <BackLink />
       <h1>{t.medAdmin.title}</h1>
       <div className="admin-tabs" role="tablist">
-        {['trips', 'clinics'].map((name) => (
+        {['trips', 'clinics', 'doctors'].map((name) => (
           <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{t.medAdmin.tabs[name]}</button>
         ))}
       </div>
-      {tab === 'trips' ? <Trips /> : <Clinics />}
+      {tab === 'trips' && <Trips />}
+      {tab === 'clinics' && <Clinics />}
+      {tab === 'doctors' && <MedicalDoctors />}
     </section>
   )
 }

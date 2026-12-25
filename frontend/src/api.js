@@ -43,6 +43,8 @@ const calendarApi = {
 
 export const api = {
   meta: () => request('/meta'),
+  // A file sent as the request body (medical reports).
+  upload: (path, file, headers) => request(path, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', ...headers }, body: file }),
   search: (q, params = {}, signal) => request(`/search?${new URLSearchParams({ ...params, q })}`, { signal }),
   places: (params, signal) => request(`/places?${new URLSearchParams(params)}`, { signal }),
   place: (id) => request(`/places/${encodeURIComponent(id)}`),

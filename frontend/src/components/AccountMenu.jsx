@@ -1,12 +1,17 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { signInHref } from '../signInLink.js'
 import { useUser } from '../auth.js'
 import { useDataSaver } from '../dataSaver.js'
+import { DEMO } from '../demo.js'
 import { useLang } from '../i18n/index.js'
+import { medicalFilesApi } from '../medicalFilesApi.js'
 import { CURRENCIES, setCurrency } from '../price.js'
 import { useCurrency } from './Price.jsx'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
+
+// User id -> is a doctor. Asked when the menu is first opened, not on every page, and kept until the app is reloaded.
+const doctors = new Map()
 
 /**
  * The round account button and its dropdown. Its key resets it on every page change.
@@ -18,13 +23,20 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
   const [dataSaver, setDataSaver] = useDataSaver()
   const currency = useCurrency()
   const menu = useRef(null)
+  const [, setAnswered] = useState(false)  // draws the menu again once the answer is in
+  const askIfDoctor = () => {
+    if (!menu.current?.open || !user || DEMO || doctors.get(user.id)) return
+    medicalFilesApi.me()
+      .then((me) => { doctors.set(user.id, me.clinics.length > 0); setAnswered(true) })
+      .catch(() => {})  // no link this time: asked again when the menu is next opened
+  }
   const closeOnEscape = (e) => {
     if (e.key !== 'Escape' || !menu.current?.open) return
     menu.current.open = false
     menu.current.querySelector('summary')?.focus()
   }
   return (
-    <details className="menu" ref={menu} onKeyDown={closeOnEscape}>
+    <details className="menu" ref={menu} onKeyDown={closeOnEscape} onToggle={askIfDoctor}>
       <summary aria-label={t.accountMenu}>
         <MenuIcon size={18} />
         <span className="avatar" aria-hidden="true">
@@ -51,6 +63,7 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
                 {user.role === 'guest' && <a href="#/become-host">{t.hm.becomeHost}</a>}
               </>
             )}
+            {doctors.get(user.id) && <a href="#/medical-doctor">{t.medDoc.link}</a>}
             {user.role === 'admin' && <a href="#/admin">{t.admin}</a>}
             <a href="#/account">{t.accountLink}</a>
           </>

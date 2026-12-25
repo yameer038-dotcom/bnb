@@ -38,4 +38,6 @@ export const FEATURES = [
   'medical',
   'medical-admin',
   'medical-assistant',
+  'medical-reports',
+  'medical-doctor',
 ]

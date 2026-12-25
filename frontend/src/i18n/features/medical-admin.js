@@ -1,10 +1,10 @@
-// The medical trip coordinator's page (#/medical-admin): requests and clinics.
+// The medical trip coordinator's page (#/medical-admin): requests, clinics and doctors.
 const LANGS = { ar: 'العربية', en: 'English', fr: 'Français', de: 'Deutsch' }
 
 export const en = {
   medAdmin: {
     link: 'Medical trips', title: 'Medical trips',
-    tabs: { trips: 'Requests', clinics: 'Clinics' },
+    tabs: { trips: 'Requests', clinics: 'Clinics', doctors: 'Doctors' },
     statuses: { requested: 'Waiting', confirmed: 'Confirmed', declined: 'Declined', cancelled: 'Cancelled' },
     procedures: { dental_implants: 'Dental implants', dental_veneers: 'Veneers and crowns', teeth_whitening: 'Teeth cleaning and whitening', lasik: 'Laser eye correction (LASIK)', hair_transplant: 'Hair transplant', health_checkup: 'Full health check-up' },
     noTrips: 'No medical trip requests yet.', noName: 'No name', phone: 'Phone', people: 'People', stay: 'Stay', none: 'none chosen', total: 'Total',
@@ -18,6 +18,18 @@ export const en = {
     city: 'City', visibility: 'Visibility', offered: 'Procedures offered', price: 'Price (US dollars)', nights: 'Nights', visitDays: 'Visit days',
     visitHint: 'Visit days count from the arrival day: 1 is the day after arrival. Separate them with commas, for example 1, 3, 5. Each must be less than the number of nights. Leave empty if there are no visits.',
     save: 'Save', close: 'Close without saving',
+    doctors: {
+      add: 'Add doctor',
+      hint: 'The person needs an account first. A doctor can read the reports and pictures patients add to trips at their clinic.',
+      email: "Doctor's email",
+      clinic: 'Clinic',
+      choose: 'Choose a clinic',
+      none: 'No doctors yet.',
+      remove: 'Remove doctor',
+      whatRemove: 'They will no longer be able to see the trips or files of this clinic.',
+      added: 'Doctor added.',
+      removed: 'Doctor removed.',
+    },
     problems: {
       highPrice: "The price can be at most 100,000 US dollars.",
       needName: 'Write the clinic name in at least one language.',
@@ -26,11 +38,15 @@ export const en = {
       badVisits: 'Visit days must be whole numbers from 1 and less than the number of nights (at most 60 nights).',
     },
   },
+  errors: {
+    user_not_found: 'No account has this email. Ask the doctor to sign up first.',
+    not_a_doctor: 'This doctor was already removed. Reload the page.',
+  },
 }
 export const ar = {
   medAdmin: {
     link: 'الرحلات العلاجية', title: 'الرحلات العلاجية',
-    tabs: { trips: 'الطلبات', clinics: 'العيادات' },
+    tabs: { trips: 'الطلبات', clinics: 'العيادات', doctors: 'الأطباء' },
     statuses: { requested: 'قيد الانتظار', confirmed: 'مؤكدة', declined: 'مرفوضة', cancelled: 'ملغاة' },
     procedures: { dental_implants: 'زراعة الأسنان', dental_veneers: 'قشور وتيجان الأسنان', teeth_whitening: 'تنظيف وتبييض الأسنان', lasik: 'تصحيح النظر بالليزك', hair_transplant: 'زراعة الشعر', health_checkup: 'فحص صحي شامل' },
     noTrips: 'لا توجد طلبات رحلات علاجية بعد.', noName: 'بلا اسم', phone: 'الهاتف', people: 'الأشخاص', stay: 'الإقامة', none: 'لم تُختر', total: 'المجموع',
@@ -44,6 +60,18 @@ export const ar = {
     city: 'المدينة', visibility: 'الظهور', offered: 'الإجراءات المتوفرة', price: 'السعر (دولار أمريكي)', nights: 'الليالي', visitDays: 'أيام الزيارة',
     visitHint: 'تُحسب أيام الزيارة من يوم الوصول: 1 هو اليوم التالي للوصول. افصل بينها بفواصل، مثلاً 1، 3، 5. يجب أن يكون كل يوم أقل من عدد الليالي. اتركه فارغاً إذا لم تكن هناك زيارات.',
     save: 'حفظ', close: 'إغلاق دون حفظ',
+    doctors: {
+      add: 'إضافة طبيب',
+      hint: 'يجب أن يكون للشخص حساب أولاً. يستطيع الطبيب قراءة التقارير والصور التي يضيفها المرضى إلى رحلاتهم في عيادته.',
+      email: 'البريد الإلكتروني للطبيب',
+      clinic: 'العيادة',
+      choose: 'اختر عيادة',
+      none: 'لا يوجد أطباء بعد.',
+      remove: 'إزالة الطبيب',
+      whatRemove: 'لن يستطيع بعد الآن رؤية رحلات هذه العيادة ولا ملفاتها.',
+      added: 'تمت إضافة الطبيب.',
+      removed: 'تمت إزالة الطبيب.',
+    },
     problems: {
       highPrice: "السعر الأقصى 100,000 دولار أمريكي.",
       needName: 'اكتب اسم العيادة بلغة واحدة على الأقل.',
@@ -52,11 +80,15 @@ export const ar = {
       badVisits: 'أيام الزيارة أرقام صحيحة من 1 وأقل من عدد الليالي (60 ليلة كحد أقصى).',
     },
   },
+  errors: {
+    user_not_found: 'لا يوجد حساب بهذا البريد الإلكتروني. اطلب من الطبيب إنشاء حساب أولاً.',
+    not_a_doctor: 'أُزيل هذا الطبيب من قبل. أعد تحميل الصفحة.',
+  },
 }
 export const fr = {
   medAdmin: {
     link: 'Voyages médicaux', title: 'Voyages médicaux',
-    tabs: { trips: 'Demandes', clinics: 'Cliniques' },
+    tabs: { trips: 'Demandes', clinics: 'Cliniques', doctors: 'Médecins' },
     statuses: { requested: 'En attente', confirmed: 'Confirmé', declined: 'Refusé', cancelled: 'Annulé' },
     procedures: { dental_implants: 'Implants dentaires', dental_veneers: 'Facettes et couronnes', teeth_whitening: 'Détartrage et blanchiment', lasik: 'Correction de la vue au laser (LASIK)', hair_transplant: 'Greffe de cheveux', health_checkup: 'Bilan de santé complet' },
     noTrips: 'Aucune demande de voyage médical pour le moment.', noName: 'Sans nom', phone: 'Téléphone', people: 'Personnes', stay: 'Logement', none: 'aucun choisi', total: 'Total',
@@ -70,6 +102,18 @@ export const fr = {
     city: 'Ville', visibility: 'Visibilité', offered: 'Soins proposés', price: 'Prix (dollars américains)', nights: 'Nuits', visitDays: 'Jours de visite',
     visitHint: "Les jours de visite se comptent depuis le jour d'arrivée : 1 est le lendemain. Séparez-les par des virgules, par exemple 1, 3, 5. Chacun doit être inférieur au nombre de nuits. Laissez vide s'il n'y a pas de visites.",
     save: 'Enregistrer', close: 'Fermer sans enregistrer',
+    doctors: {
+      add: 'Ajouter un médecin',
+      hint: "La personne doit d'abord avoir un compte. Un médecin peut lire les comptes rendus et les images que les patients ajoutent aux voyages de sa clinique.",
+      email: 'E-mail du médecin',
+      clinic: 'Clinique',
+      choose: 'Choisissez une clinique',
+      none: 'Aucun médecin pour le moment.',
+      remove: 'Retirer le médecin',
+      whatRemove: 'Cette personne ne pourra plus voir les voyages ni les fichiers de cette clinique.',
+      added: 'Médecin ajouté.',
+      removed: 'Médecin retiré.',
+    },
     problems: {
       highPrice: "Le prix ne peut pas dépasser 100 000 dollars américains.",
       needName: 'Écrivez le nom de la clinique dans au moins une langue.',
@@ -78,11 +122,15 @@ export const fr = {
       badVisits: 'Les jours de visite sont des nombres entiers à partir de 1, inférieurs au nombre de nuits (60 nuits au maximum).',
     },
   },
+  errors: {
+    user_not_found: "Aucun compte n'a cet e-mail. Demandez au médecin de s'inscrire d'abord.",
+    not_a_doctor: 'Ce médecin a déjà été retiré. Rechargez la page.',
+  },
 }
 export const de = {
   medAdmin: {
     link: 'Medizinreisen', title: 'Medizinreisen',
-    tabs: { trips: 'Anfragen', clinics: 'Kliniken' },
+    tabs: { trips: 'Anfragen', clinics: 'Kliniken', doctors: 'Ärzte' },
     statuses: { requested: 'Ausstehend', confirmed: 'Bestätigt', declined: 'Abgelehnt', cancelled: 'Storniert' },
     procedures: { dental_implants: 'Zahnimplantate', dental_veneers: 'Veneers und Kronen', teeth_whitening: 'Zahnreinigung und Bleaching', lasik: 'Augenlasern (LASIK)', hair_transplant: 'Haartransplantation', health_checkup: 'Umfassender Gesundheitscheck' },
     noTrips: 'Noch keine Anfragen für Medizinreisen.', noName: 'Ohne Namen', phone: 'Telefon', people: 'Personen', stay: 'Unterkunft', none: 'keine gewählt', total: 'Gesamt',
@@ -96,6 +144,18 @@ export const de = {
     city: 'Stadt', visibility: 'Sichtbarkeit', offered: 'Angebotene Behandlungen', price: 'Preis (US-Dollar)', nights: 'Nächte', visitDays: 'Besuchstage',
     visitHint: 'Besuchstage zählen ab dem Ankunftstag: 1 ist der Tag nach der Ankunft. Mit Kommas trennen, zum Beispiel 1, 3, 5. Jeder muss kleiner als die Zahl der Nächte sein. Leer lassen, wenn es keine Besuche gibt.',
     save: 'Speichern', close: 'Ohne Speichern schließen',
+    doctors: {
+      add: 'Arzt hinzufügen',
+      hint: 'Die Person braucht zuerst ein Konto. Ein Arzt kann die Berichte und Bilder lesen, die Patienten zu Reisen an seine Klinik hinzufügen.',
+      email: 'E-Mail des Arztes',
+      clinic: 'Klinik',
+      choose: 'Klinik wählen',
+      none: 'Noch keine Ärzte.',
+      remove: 'Arzt entfernen',
+      whatRemove: 'Die Person kann die Reisen und Dateien dieser Klinik dann nicht mehr sehen.',
+      added: 'Arzt hinzugefügt.',
+      removed: 'Arzt entfernt.',
+    },
     problems: {
       highPrice: "Der Preis darf höchstens 100.000 US-Dollar betragen.",
       needName: 'Den Namen der Klinik in mindestens einer Sprache eingeben.',
@@ -103,5 +163,9 @@ export const de = {
       badNumbers: "Preis und Nächte müssen ganze Zahlen über null sein, höchstens 60 Nächte.",
       badVisits: 'Besuchstage sind ganze Zahlen ab 1 und kleiner als die Zahl der Nächte (höchstens 60 Nächte).',
     },
+  },
+  errors: {
+    user_not_found: 'Zu dieser E-Mail gibt es kein Konto. Bitten Sie den Arzt, sich zuerst zu registrieren.',
+    not_a_doctor: 'Dieser Arzt wurde bereits entfernt. Laden Sie die Seite neu.',
   },
 }

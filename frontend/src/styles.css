@@ -1108,4 +1108,36 @@ main:focus { outline: none; }
 .medical-admin .listing .two > * { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 /* what takes focus is not left under the header, the phone's total bar or the tabs */
 html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; scroll-padding-bottom: 24px; }
+/* the bottom tabs */
+@media (max-width: 1080px) { html:has(.medical-page), html:has(.medical-admin) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); } }
 @media (max-width: 1080px) { html:has(.medical-page .reserve-bar) { scroll-padding-bottom: 160px; } }
+
+/* Reports for a medical trip (components/MedicalReports.jsx) */
+.medfile { margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd5c4; }
+.medfile h4 { margin: 0; font-size: 16px; }
+.medfile h5 { margin: 12px 0 6px; font-size: 14px; }
+.medfile p { margin: 6px 0; }
+.medfile-hint { font-size: 13px; color: #7a4a0b; }
+.medfile-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.medfile-review { padding: 8px 12px; border-inline-start: 3px solid var(--main); background: var(--sky); border-radius: 8px; }
+.medfile-review + .medfile-review { margin-top: 8px; }
+.medfile-review.more_info, .medfile-review.not_suitable { border-color: #e9a23b; background: #fbe9cc; }
+.medfile-note { white-space: pre-wrap; }
+.medfile-action { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.medfile summary { display: list-item; min-height: 44px; padding: 10px 0; cursor: pointer; }  /* a list item keeps its arrow */
+.medfile-list { margin: 8px 0; padding: 0; list-style: none; }
+.medfile-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid #ddd5c4; }
+.medfile-what { display: flex; flex: 1 1 200px; flex-direction: column; min-width: 0; }
+.medfile-name { font-weight: 600; overflow-wrap: anywhere; }
+.medfile-form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin-top: 12px; }
+.medfile-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.medfile-form input[type="file"] { max-width: 100%; min-width: 0; }
+.medfile-form .medfile-consent { flex-direction: row; align-items: flex-start; gap: 10px; min-height: 44px; }
+.medfile-consent input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--main); }
+.medfile-progress { width: 100%; accent-color: var(--main); }
+.medfile-form .outline[aria-disabled="true"], .medfile-action[aria-disabled="true"] { opacity: 0.6; }
+.medfile-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.medical-admin bdi, .medfile bdi, .med-trip bdi { white-space: normal; overflow-wrap: anywhere; }  /* long names on phones */
+.medfile-status:empty { margin: 0; }
+.medfile-answered { font-weight: 600; text-align: start; }
+.medfile h4 { scroll-margin-top: 90px; }
