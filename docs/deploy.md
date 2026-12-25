@@ -36,7 +36,7 @@ cd ../backend && uvicorn app.main:app --port 8000
 | `FRONTEND_DIST` | `/app/frontend/dist` | Folder of the built frontend. Outside the image the default is `../frontend/dist`, taken from `backend/`. If the folder has no `index.html`, only the API is served. |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated list of other sites allowed to call the API from a browser. With one container the page and the API share an address, so this is only needed for a separately hosted frontend or for local development. |
 | `UPLOADS_DIR` | `/data/uploads` | Place photos. Inside the volume, so a redeploy keeps them. |
-| `PRIVATE_DIR` | `/data/private` | ID photos and proof papers. Inside the volume. **Private:** never serve it, never copy it into an image (`.dockerignore` excludes `**/private`), back it up separately and encrypted. |
+| `PRIVATE_DIR` | `/data/private` | ID photos, proof papers and patients' medical reports (`medical/`: health data). Inside the volume. **Private:** never serve it, never copy it into an image (`.dockerignore` excludes `**/private`), back it up separately and encrypted. |
 | `APP_ENV` | not set | Set to `production` on the live site. The database then starts empty (no example places, cars, drivers, guides or events), the demo-account and example-data scripts refuse to run, and the app refuses to start unless `SECURE_COOKIES=1`. |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | The proxy addresses whose `X-Forwarded-For` header is believed. The limits on login, sign-up, booking and the AI count per visitor address, so this matters: set it to your host's load balancer or proxy addresses (from the host's documentation, for example a private range such as `10.0.0.0/8`). **Never `*`**: anyone could then send a made-up address and skip every limit. If it is wrong in the other direction (the proxy not listed), every visitor seems to come from the proxy and shares one set of limits: check the log for real visitor addresses after the first deploy. |
 | `API_DOCS` | `off` | `/docs` and `/openapi.json` are hidden. Set to `on` to show them. |
@@ -137,3 +137,12 @@ Run from `backend/` (in the container: `docker exec <container> python -m app.<n
 - The server itself runs a background job every 30 minutes (closes unanswered requests, deletes old chats, ID photos, sessions
   and codes) and one every 30 seconds (sends alerts that failed the first time: they wait in the `message_queue` table and are
   tried up to 6 times).
+
+## Medical report files
+
+`/data/private/medical` holds patients' reports, X-ray pictures and photos (docs/medical-reports.md). The database only
+records their names, so back up and restore `/data/bnb.db` and `/data/private` from the same moment. A file that a patient
+or an account deletion removed is still in older backups: limit how long backups are kept, and who can open them.
+
+These are health data. Before real patients upload any, ask a lawyer (consent, how long to keep files and backups, where
+the server may be), and check that an upload is still there after a restart.

@@ -9,7 +9,7 @@ node_modules/
 dist/
 frontend/public/demo-data/
 frontend/dist-demo/
-backend/private/
+private/
 docs/audits/scan-latest.json
 docs/audits/lint-latest.json
 frontend/e2e-results/
@@ -23,3 +23,8 @@ mobile/node_modules/
 
 # Database backups hold accounts and sessions
 *.db.bak*
+
+# Database side files and local environment files
+*.db-*
+.env.*
+!frontend/.env.demo

@@ -4,7 +4,7 @@ A trip builder for medical tourism: pick a procedure and clinic, see at once how
 day-by-day schedule, places near the clinic that are free on those dates, rides airport -> stay -> clinic,
 and one total. It is an orchestrator: it calls stays (`with_totals`/`make_quote`) and transport
 (`transport.drivers`) and keeps only ids and a price snapshot in JSON. No foreign keys into them.
-Accounts and payment rules are the app's existing ones. No new wallet. No medical records are collected.
+Accounts and payment rules are the app's existing ones. No new wallet. The trip request needs no medical records; a patient may add reports afterwards (docs/medical-reports.md).
 
 Clinics, prices and durations are made-up demo examples (never real clinic names). Demo clinics are
 not created in production. The pages say the clinic confirms the treatment and this is not medical advice.

@@ -86,7 +86,7 @@ borders close, security gets worse. Say who decides, who pays and who is called.
 
 ## 4. Consent and health data
 
-The app asks for no medical records, but a name and phone number next to "hair transplant" or "LASIK" is already
+The app lets patients upload medical reports (docs/medical-reports.md), and a name and phone number next to "hair transplant" or "LASIK" is already
 information about someone's health. Treat it that way.
 
 - Syria has [Law No. 12 of 2024 on electronic personal data](https://www.mofo.com/privacy-library/syria). Ask a
@@ -94,7 +94,7 @@ information about someone's health. Treat it that way.
 - Ask for separate, plain consent to: share details with the clinic, the driver and the host; store them; send them
   outside the country. Marketing is its own optional tick.
 - Give the driver and host only what they need. Never the treatment.
-- Do not keep passports or medical files in WhatsApp chats, email or the app. If you must hold one, decide who can
+- Do not keep passports or medical files in WhatsApp chats or email, and let no real patient upload files to the app until a lawyer has agreed. If you must hold one, decide who can
   see it and when it is deleted.
 - **AI assistant:** what patients type goes to an AI service. On Google's unpaid Gemini service, Google
   [may use content to improve products, people may review it, and it says not to submit personal or sensitive

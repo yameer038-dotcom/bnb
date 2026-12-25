@@ -22,7 +22,7 @@ Listings are examples and no money is taken.
 ## Medical trips
 A trip builder at `#/medical`, also reached from the Services page. The contract is in
 `docs/medical-trips.md`. The clinics, prices and durations it starts with are made-up examples,
-no medical records are collected, and nothing is booked or charged.
+patients may add medical reports for the clinic’s doctor (docs/medical-reports.md), and nothing is booked or charged.
 
 - Pick a treatment (dental implants, veneers and crowns, teeth cleaning and whitening, LASIK,
   hair transplant or a health check-up), a clinic, the arrival date, the number of people and,
