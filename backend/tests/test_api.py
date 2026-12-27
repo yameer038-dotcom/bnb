@@ -115,7 +115,7 @@ def test_search_in_french_and_german(client):
 
 def test_all_listing_text_exists_in_every_language(client):
     meta = client.get("/api/meta").json()
-    texts = [row["name"] for table in meta.values() for row in table.values()]
+    texts = [row["name"] for table in (meta["cities"], meta["types"]) for row in table.values()]  # aliases are search words, not shown
     texts += [city["landmark"] for city in meta["cities"].values()]
     texts += [p[field] for p in client.get("/api/places").json() for field in ("name", "where", "about")]
 

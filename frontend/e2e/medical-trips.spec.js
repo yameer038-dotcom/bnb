@@ -144,7 +144,7 @@ test.describe('in English', () => {
 
   test('the medical home leads to the trip builder', async ({ page }) => {
     await page.goto('/#/medical')
-    await page.locator('.medical-steps').getByRole('link', { name: 'Plan the whole trip' }).click()
+    await page.locator('.medical-steps').getByRole('link', { name: 'Plan the whole trip', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Medical trips', level: 1 })).toBeVisible()
   })
 
