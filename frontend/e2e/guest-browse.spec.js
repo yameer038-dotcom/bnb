@@ -9,11 +9,11 @@ test.describe('first visit', () => {
   test('opens in Arabic and switches to English and back', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('لوين رايح بسوريا؟')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('لوين بسوريا؟')
     const language = page.getByRole('combobox', { name: 'اللغة' })
     await language.selectOption('en')
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Where are you going in Syria?')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Where to in Syria?')
     await page.reload() // the choice is kept
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.getByRole('combobox', { name: 'Language' }).selectOption('ar')
