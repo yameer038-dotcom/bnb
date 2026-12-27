@@ -34,7 +34,7 @@ from ..data import CITIES
 from ..db import SessionLocal
 from ..models import User
 from ..ratelimit import allow, require
-from .medical_trips import PROCEDURES, Airport, clinics_for, plan
+from .medical_trips import PROCEDURES, Airport, clinics_for, plan, visit_dates
 from .trip_agents import ALL_DAY, _event
 
 log = logging.getLogger(__name__)
@@ -106,7 +106,9 @@ def read(text: str) -> dict:
         start = date.fromisoformat(day.group(1)) if day else None
     except ValueError:
         start = None
-    return {"procedure": named_treatment(text), "city": found.city, "start": start, "guests": found.guests, "budget": found.max_price}
+    # Arabic says "two people" in one word.
+    guests = found.guests or (2 if re.search(r"(?:شخصين|شخصان|نفرين|مسافرين اثنين|اثنين)", text) else None)
+    return {"procedure": named_treatment(text), "city": found.city, "start": start, "guests": guests, "budget": found.max_price}
 
 
 def understand(body: Ask) -> dict:
@@ -179,7 +181,8 @@ def run(body: Ask):
                 yield _event("error", code="procedure_not_offered")
                 return
             clinic, offer, why, compared = choose_clinic(clinics, asked["procedure"], asked["city"], body.clinic_id)
-            yield _event("clinic", status="done", clinic=clinic, offer=offer, why=why, compared=compared)
+            yield _event("clinic", status="done", clinic=clinic, offer=offer, why=why, compared=compared,
+                         visits=[(day - start).days for day in visit_dates(start, offer["visit_days"])])  # the real days: never a Friday
 
             yield _event("stay", status="working")
             airport = body.airport if body.airport is not None else clinic["city"] if clinic["city"] in AIRPORTS else "damascus"

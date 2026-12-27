@@ -63,16 +63,16 @@ export function useSearch(active, meta) {
   const smartQuery = filters.smart?.query ?? ''
   const key = JSON.stringify(params) + smartQuery
 
-  // Opened from a clinic's page with its city, dates and people in the address (#/browse?city=…&check_in=…&check_out=…&guests=…).
+  // Opened from a clinic's page with its city, dates and people in the address or from the search box of the choice page (#/browse?city=…&type=…&check_in=…&check_out=…&guests=…).
   // The names of the cities come with `meta`, so it waits for that.
   useEffect(() => {
     if (!active || !meta) return
-    const { city, check_in = '', check_out = '', guests } = hashParams()
-    if (!meta.cities?.[city]) return
-    const names = meta.cities[city].name
-    const said = names[document.documentElement.lang] ?? names.en ?? city
+    const { city, type, check_in = '', check_out = '', guests } = hashParams()
+    if (!meta.cities?.[city] && !meta.types?.[type]) return
+    const names = meta.cities?.[city]?.name ?? {}
+    const said = names[document.documentElement.lang] ?? names.en ?? ''
     setText(said)
-    setFilters({ ...START, q: said, check_in, check_out, guests: Math.min(MAX_GUESTS, Number(guests) || 0) })
+    setFilters({ ...START, q: said, type: meta.types?.[type] ? type : '', check_in, check_out, guests: Math.min(MAX_GUESTS, Number(guests) || 0) })
   }, [active, Boolean(meta)])
 
   useEffect(() => {

@@ -39,3 +39,13 @@ profiles by themselves.
 - The assistant's clinic search still works in the API but no page uses it: Travel no longer shows it, and the medical side has no
   assistant yet.
 - The view-only public demo has no medical data, so the medical side only shows a note there.
+
+## The search box and the medical agents
+
+- `#/welcome` has one search box. `frontend/src/homeSearch.js` decides in the browser, by plain rules, which side the words open; what is
+  typed is not sent anywhere until a result is picked.
+- `#/medical/agents` asks `POST /api/medical/agents/plan` (`backend/app/features/medical_agents.py`), a stream of events: planner, clinic, stay,
+  rides, budget. The trip and its prices come from `medical_trips.plan()`; the reasons are codes with facts (the only clinic, the lowest
+  price, the closest free stay). A model may only read the words, and only into treatments of our list. A complaint gives no treatment.
+- `#/medical/trip` shows the trip with one total. Every part can be changed; it is sent with the button only.
+- `treatment_words.json` is in `backend/app` and in `frontend/src` (as `treatmentWords.json`); a test holds the two together.

@@ -18,6 +18,16 @@ export function openJourneyFor(person) {
   window.location.hash = '#/journey'
 }
 
+/** From the search box of the choice page: a new trip with the person's words in it. */
+export function openJourneyWith(text) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...emptyJourney(), text }))
+  } catch {
+    // Not saved: the page starts empty.
+  }
+  window.location.hash = '#/journey'
+}
+
 /** Used by the assistant: hand a laid-out trip to the builder and open it. */
 export function openJourney(trip) {
   const journey = { ...emptyJourney(), legs: trip.legs, travellers: trip.travellers ?? 2, start: trip.start_date ?? addDays(today(), 7) }

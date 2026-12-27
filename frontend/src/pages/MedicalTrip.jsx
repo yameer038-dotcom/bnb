@@ -44,10 +44,10 @@ function useDay() {
 }
 
 // The page's meta, for city names in the pieces below.
-const Meta = createContext(null)
+export const Meta = createContext(null)
 
 /** Where to send the request for each chosen part: the stay and every ride has its own host or driver. */
-function BookingLinks({ selected, start, end, guests, airport, city, schedule }) {
+export function BookingLinks({ selected, start, end, guests, airport, city, schedule }) {
   const { t } = useLang()
   const m = t.med
   const name = usePointName(useContext(Meta))
@@ -125,7 +125,7 @@ function Schedule({ rows }) {
 }
 
 /** Where a request has got to: sent, confirmed, arrived, done. A declined or cancelled one has no line. */
-function TripProgress({ trip }) {
+export function TripProgress({ trip }) {
   const p = useLang().t.ms.progress
   const confirmed = trip.status === 'confirmed'
   if (!confirmed && trip.status !== 'requested') return null

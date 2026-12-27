@@ -1232,7 +1232,7 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 
 /* The choice page (pages/Welcome.jsx): the title over a map of Syria, and two squares just under it. */
 .arrive-bg { background: var(--ground); }
-.arrive { position: relative; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding-bottom: var(--space-4); }
+section.arrive { position: relative; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding-bottom: var(--space-4); }
 .arrive-title { position: relative; z-index: 1; padding-top: var(--space-4); }
 .arrive-title::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gutter)) -8px; background: linear-gradient(to bottom, var(--ground) 55%, rgba(251, 248, 242, 0)); }
 .arrive-title p { margin: 0; color: var(--ink-muted); font-size: 14px; }
@@ -1442,3 +1442,81 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .agent.working .agent-mark { animation: agent-wait 1s ease-in-out infinite; }
 @keyframes agent-wait { 50% { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .agent.working .agent-mark { animation: none; } }
+
+/* The search box of the choice page (components/HomeSearch.jsx). It is one element before the map; `order` puts it between the map and
+   the squares, and above the map while someone types. */
+.arrive > .arrive-title { order: 0; } .arrive > .syria-map { order: 1; } .arrive > .arrive-search { order: 2; } .arrive > .arrive-squares { order: 3; } .arrive > .arrive-note { order: 4; }
+.arrive.typing > .arrive-search { order: 0; } .arrive.typing > .search-chips { order: 1; } .arrive.typing > .syria-map { order: 2; } .arrive.typing > .search-results { order: 3; }
+.arrive-search { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 52px; margin: -6px 0 14px; padding: 0 8px 0 16px; border: 2px solid transparent; border-radius: 28px; background: var(--surface); box-shadow: 0 4px 18px rgba(29, 36, 32, 0.14); }
+[dir='rtl'] .arrive-search { padding: 0 16px 0 8px; }
+.arrive-search.typing { margin: var(--space-3) 0 0; border-radius: 18px; }
+.arrive-search:focus-within { border-color: var(--accent); }
+.arrive-search svg { flex: none; color: var(--accent-deep); }
+.arrive-search input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: 0; background: none; font-size: 16px; }
+.arrive-search input::-webkit-search-cancel-button { display: none; }
+.search-mic, .search-clear { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 22px; line-height: 1; }
+.search-mic svg { color: #fff; }
+.search-mic[aria-pressed='true'] { animation: agent-wait 1s ease-in-out infinite; }
+.search-clear { background: var(--ground-soft); color: var(--ink); }
+.search-chips { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.search-chips span, .agents-chips span { padding: 5px 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); font-size: 12px; font-weight: 600; }
+.search-chips [data-side='medical'] { background: #d3ece9; color: #10454c; } .search-chips [data-side='traverse'] { background: #e7efe4; color: #1f4231; }
+.syria-map img, .syria-map svg { transition: opacity 0.2s; }
+.syria-map.quiet img, .syria-map.quiet svg { opacity: 0.5; }
+.arrive.typing .syria-map { margin-top: -26px; margin-bottom: -42px; }
+.map-pin { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-9px, -50%); white-space: nowrap; }
+.map-pin.left { flex-direction: row-reverse; transform: translate(calc(-100% + 9px), -50%); }
+.map-pin i { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #10454c; box-shadow: 0 0 0 12px rgba(31, 111, 122, 0.22); }
+.map-pin b { padding: 5px 10px; border-radius: 8px; background: #10454c; color: #fff; font-size: 12px; }
+.search-results { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; margin: 0 calc(-1 * var(--gutter)); padding: 18px var(--gutter) var(--space-4); border-radius: 22px 22px 0 0; background: var(--surface); box-shadow: 0 -4px 18px rgba(29, 36, 32, 0.10); }
+.search-results p { margin: 0; }
+.search-kicker { color: #1f6f7a; font-size: 12px; font-weight: 700; } .search-kicker.quiet { color: var(--ink-muted); }
+.search-best { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, #2f5d46, #1f4231); color: #fff; }
+.search-best[data-side='medical'], .review-total { background: linear-gradient(135deg, #1f6f7a, #10454c); }
+.search-best b { font-size: 16px; } .search-best .stack-tight { flex: 1 1 180px; font-size: 13px; }
+.best-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: rgba(255, 255, 255, 0.16); }
+.search-best .outline { flex: 1 1 100%; border-color: transparent; }
+.search-also { margin: 0; padding: 0; list-style: none; }
+.search-also li + li { border-top: 1px solid var(--line); }
+.search-also a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 2px; color: var(--ink); text-decoration: none; }
+.search-also a[data-side='medical'] { --accent-soft: #d3ece9; --accent-deep: #10454c; } .search-also a[data-side='traverse'] { --accent-soft: #e7efe4; --accent-deep: #1f4231; }
+.search-also .tile-icon { flex: none; }
+.side-tag { flex: none; padding: 3px 10px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-deep); font-size: 11px; font-weight: 600; }
+@media (min-width: 720px) { .search-results { margin: 0; border-radius: 22px; } .search-best .outline { flex: 0 1 auto; } .arrive.typing .syria-map { margin-inline: auto; } }
+
+/* The medical agents and the trip they put together. */
+.medical-agents, .medical-review { max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+.medical-agents > *, .medical-review > * { margin-block: 0; }
+.agents-ask { display: flex; flex-direction: column; gap: 10px; border-color: var(--accent); }
+.agents-words { display: flex; gap: 10px; } .agents-words svg { flex: none; margin-top: 4px; color: var(--accent); }
+.agents-words textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; resize: none; background: none; font-size: 16px; font-weight: 600; }
+.agents-ask:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
+.agents-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.agents-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.agents-more label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; } .agents-more .button { grid-column: 1 / -1; }
+.agents-progress { display: flex; align-items: center; gap: 10px; } .agents-progress h2 { margin: 0; font-size: 16px; }
+.agents-progress progress { flex: 1; min-width: 40px; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: #e5e0d5; }
+.agents-progress progress::-webkit-progress-bar { background: #e5e0d5; } .agents-progress progress::-webkit-progress-value { background: var(--accent); transition: width 0.3s; } .agents-progress progress::-moz-progress-bar { background: var(--accent); }
+.medical-agents .agent-list { margin: 0; } .medical-agents .agent { font-size: 13px; }
+.medical-agents .agent strong { font-size: 14px; }
+.medical-agents .agent.working { border-color: var(--accent); } .medical-agents .agent.next { opacity: 0.55; }
+.medical-agents .agent-why { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 12px; }
+.medical-agents .agent.done .agent-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2f8a5c; color: #fff; font-size: 13px; }
+.agents-promise { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); font-size: 12px; color: #10454c; } .agents-promise svg { flex: none; }
+.review-total { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 18px; color: #fff; font-size: 13px; }
+.review-total p { margin: 0; } .review-total strong { font-size: 30px; line-height: 1.1; } .review-total small { opacity: 0.85; }
+.review-total .approx, .review-total .muted { color: inherit; }
+.review-bar { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.25); overflow: hidden; } .review-bar i { display: block; height: 100%; border-radius: 4px; background: #9fe0c0; } .review-bar i.over { background: #f2b45c; }
+.review-lines { margin: 0; padding: 0 14px; list-style: none; }
+.review-lines li { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .review-lines li + li { border-top: 1px solid var(--line); }
+.review-lines .tile-icon { flex: none; }
+.review-price { flex: none; display: flex; flex-direction: column; align-items: flex-end; } .review-price .link { min-height: 32px; font-size: 13px; }
+.review-days h2 { margin: 0 0 10px; font-size: 15px; } .review-days p { margin: 8px 0 0; }
+.review-days ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(33px, 1fr)); gap: 6px 4px; margin: 0; padding: 0; list-style: none; }
+.review-days li { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: center; font-size: 11px; } .review-days small { color: var(--ink-muted); font-size: 11px; }
+.review-days li span { flex: 1; display: grid; place-items: center; min-height: 28px; padding: 3px 2px; border-radius: 9px; background: var(--ground-soft); font-weight: 600; } .review-days li.day-visit span { background: var(--accent); color: #fff; }
+.medical-review .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.sheet-options { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.sheet-options button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); text-align: start; }
+.sheet-options button[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--accent-soft); }
+.sheet-body h3 { margin: 12px 0 8px; font-size: 15px; }

@@ -13,11 +13,13 @@ const CITIES = [
   ['raqqa', 210.1, 109.8, 2.7, 9.5, 500, 'end'], ['daraa', 78.9, 292.7, 2.7, 9.5, 500, 'end'],
 ]
 
-export default function SyriaMap() {
+/** `pin` ({ city, label }) marks a city while someone types in the search box, and the rest of the map steps back. */
+export default function SyriaMap({ pin, quiet = false }) {
   const { t } = useLang()
   const m = t.pf.map
+  const at = pin && CITIES.find(([key]) => key === pin.city)
   return (
-    <div className="syria-map" aria-hidden="true" dir="ltr">
+    <div className={`syria-map${quiet ? ' quiet' : ''}`} aria-hidden="true" dir="ltr">
       <img src={art} alt="" width="390" height="349" />
       <svg viewBox="0 0 390 349" direction="ltr">
         <text className="map-country" x="340.4" y="238.8" textAnchor="middle">{m.iraq}</text>
@@ -35,6 +37,7 @@ export default function SyriaMap() {
         })}
         <text className="map-north" x="360" y="287" textAnchor="middle">{m.north}</text>
       </svg>
+      {at && <span className={`map-pin${at[1] > 200 ? ' left' : ''}`} style={{ left: `${(at[1] / 390) * 100}%`, top: `${(at[2] / 349) * 100}%` }}><i /><b>{pin.label}</b></span>}
     </div>
   )
 }

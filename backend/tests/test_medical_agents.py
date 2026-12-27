@@ -56,6 +56,7 @@ def test_words_are_read_without_the_ai():
     assert read == {"procedure": "dental_veneers", "city": "damascus", "start": None, "guests": 2, "budget": 1500}
     assert medical_agents.read("زراعة الأسنان بحلب أقل من 1500 دولار")["procedure"] == "dental_implants"
     assert medical_agents.read("زراعة الشعر بالشام")["city"] == "damascus"
+    assert medical_agents.read("قشور أسنان بدمشق لشخصين بأقل من 1500 دولار")["guests"] == 2
     for words, key in {"hair implants": "hair_transplant", "implants": "dental_implants", "LASIK in Aleppo": "lasik", "greffe de cheveux": "hair_transplant",
                        "Zahnimplantate": "dental_implants", "تبييض الأسنان": "teeth_whitening", "health check-up": "health_checkup"}.items():
         assert medical_agents.named_treatment(words) == key, words
@@ -100,6 +101,8 @@ def test_the_trip_is_the_planners_own_with_its_prices_and_nothing_is_saved(clien
     real = client.get("/api/medical/plan", params=params).json()
     budget = last(events, "budget")
     assert budget["total"] == real["cost"]["total"] and budget["left"] == round(5000 - real["cost"]["total"], 2) and budget["over"] == 0
+    first = real["schedule"][0]["date"]
+    assert [real["schedule"][i]["kind"] for i in clinic["visits"]] == ["visit"] * 3, first  # the days it says are the days of the plan
     rides = last(events, "rides")
     assert rides["airport_price"] == real["cost"]["arrival"] + real["cost"]["departure"] and rides["clinic_price"] == real["cost"]["shuttle"]
     assert last(events, "stay")["stay"]["distance_km"] == min(p["distance_km"] for p in real["stays"])

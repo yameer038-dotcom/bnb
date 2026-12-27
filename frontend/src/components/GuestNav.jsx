@@ -6,7 +6,7 @@ import TabBar from './TabBar.jsx'
 // Treatments, Plan, My trips, Messages and Profile.
 
 export function guestTab(page, id) {
-  if (page === 'medical') return id === 'plan' ? 'medplan' : id === 'trips' ? 'medtrips' : 'treatments'
+  if (page === 'medical') return ['plan', 'agents', 'trip'].includes(id) ? 'medplan' : id === 'trips' ? 'medtrips' : 'treatments'
   if (page === '' || page === 'journey' || page === 'plan') return 'plan'
   if (page === 'browse') return 'map'
   if (page === 'family' || page === 'trips' || page === 'bookings') return 'family'

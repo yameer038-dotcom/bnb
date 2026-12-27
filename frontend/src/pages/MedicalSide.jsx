@@ -20,6 +20,8 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { DriverCard, usePointName } from '../components/ServiceParts.jsx'
 import { SideSwitch } from '../components/SideSwitch.jsx'
 import { MedicalTrips } from './MedicalTrip.jsx'
+import MedicalAgents from './MedicalAgents.jsx'
+import MedicalReview from './MedicalReview.jsx'
 
 // The medical side (docs/medical-trips.md): its home, a page per specialty and per clinic, and My trips. A clinic's page
 // shows the usual stays near it and the usual drivers, for the dates of the treatment; the trip builder
@@ -132,6 +134,7 @@ function Home({ meta }) {
             </ol>
             <div className="offer-actions">
               <Button href="#/medical/plan">{m.planWhole}</Button>
+              <Button kind="secondary" href="#/medical/agents"><ServiceIcon name="spark" size={18} />{t.hs.plan}</Button>
               {user && <Button kind="secondary" href="#/medical/trips">{t.med.myTrips}</Button>}
             </div>
           </Card>
@@ -332,7 +335,7 @@ function DemoNote() {
   )
 }
 
-/** `view` is the part of the address after #/medical/: none for the home, "specialty", "clinic" or "trips". */
+/** `view` is the part of the address after #/medical/: none for the home, "specialty", "clinic", "agents", "trip" or "trips". */
 export default function MedicalSide({ view, id, meta }) {
   const { t } = useLang()
   const { user } = useUser()
@@ -340,6 +343,8 @@ export default function MedicalSide({ view, id, meta }) {
   if (!view) return <Home meta={meta} />
   if (view === 'specialty' && id) return <Specialty id={id} meta={meta} />
   if (view === 'clinic' && id) return <ClinicPage id={decodeURIComponent(id)} meta={meta} />
+  if (view === 'agents') return <MedicalAgents meta={meta} />
+  if (view === 'trip') return <MedicalReview meta={meta} />
   if (view === 'trips') {
     if (user === undefined) return <p>{t.loading}</p>
     if (!user) return <p className="narrow note">{t.errors.sign_in} <a href={signInHref()}>{t.signIn}</a></p>

@@ -89,6 +89,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/welcome (How are you coming to Syria? Medical tours or Traveler)
 //   #/medical (the medical side's home)  #/medical/specialty/:key  #/medical/clinic/:id  #/medical/plan  #/medical/trips
+//   #/medical/agents?q=… (the agents put a medical trip together)  #/medical/trip?… (that trip, to change and send)
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
@@ -263,7 +264,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
-  else if (page === 'welcome') content = <Welcome />
+  else if (page === 'welcome') content = <Welcome meta={meta} />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
   else if (page === 'event' && id) content = <Event key={id} id={id} />

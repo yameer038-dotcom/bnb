@@ -20,7 +20,7 @@ test.describe('English', () => {
     await expect.poll(() => map.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
     const [medical, traveler, drawn] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox(), map.boundingBox()])
     expect(medical.y).toBe(traveler.y)
-    expect(Math.abs(medical.y - (drawn.y + drawn.height))).toBeLessThan(24)
+    expect(medical.y - (drawn.y + drawn.height)).toBeLessThan(90) // the search box is between them
     await expect(page.locator('.arrive-note')).toContainText('places near your clinic and its taxis')
     await cards.filter({ hasText: 'Medical tours' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Treatment in Syria, with your stay and rides' })).toBeVisible()

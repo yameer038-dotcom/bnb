@@ -43,4 +43,6 @@ export const FEATURES = [
   'platforms',
   'medical-side',
   'compact',
+  'home-search',
+  'medical-agents',
 ]
