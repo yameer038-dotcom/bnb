@@ -42,4 +42,5 @@ export const FEATURES = [
   'medical-doctor',
   'platforms',
   'medical-side',
+  'compact',
 ]

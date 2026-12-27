@@ -1,8 +1,5 @@
 export const en = {
   assistant: {
-    title: 'Where are you going in Syria?',
-    subtitle: 'Write it the way you would say it, in any language. The assistant finds places to stay and rental cars, checks dates and prices, and prepares the booking for you to confirm.',
-    placeholder: 'For example: a chalet in Latakia for 6 people next weekend, under $60',
     followUp: 'Ask a follow-up, or pick a place…',
     label: 'Tell the assistant what you are looking for',
     send: 'Send',
@@ -13,10 +10,7 @@ export const en = {
     ],
     servicesLabel: 'Services',
     services: { stays: 'Stays' },
-    soon: 'soon',
     browse: 'Browse on the map instead',
-    heroCities: 'Show a city',
-    photoBy: 'Photo: {author}, {licence}',
     thinking: 'Looking…',
     newChat: 'New conversation',
     fallback: 'The assistant is not available right now, so here are places that match your words.',
@@ -33,9 +27,6 @@ export const en = {
 }
 export const ar = {
   assistant: {
-    title: 'لوين رايح بسوريا؟',
-    subtitle: 'اكتب طلبك متل ما بتحكيه، بأي لغة. المساعد بيلاقيلك أماكن إقامة وسيارات للإيجار، بيتأكد من التواريخ والأسعار، وبيجهّز الحجز لتأكده أنت.',
-    placeholder: 'مثلاً: بدي شاليه باللاذقية لستة أشخاص الويكند الجاي بأقل من 60$',
     followUp: 'اسأل سؤال تاني، أو اختار مكان…',
     label: 'احكِ للمساعد شو عم تدوّر',
     send: 'إرسال',
@@ -46,10 +37,7 @@ export const ar = {
     ],
     servicesLabel: 'الخدمات',
     services: { stays: 'إقامة' },
-    soon: 'قريبًا',
     browse: 'تصفّح على الخريطة بدلاً من ذلك',
-    heroCities: 'اعرض مدينة',
-    photoBy: 'الصورة: {author}، {licence}',
     thinking: 'عم دوّر…',
     newChat: 'محادثة جديدة',
     fallback: 'المساعد غير متاح حاليًا، وهذه أماكن تطابق كلماتك.',
@@ -66,9 +54,6 @@ export const ar = {
 }
 export const fr = {
   assistant: {
-    title: 'Où allez-vous en Syrie ?',
-    subtitle: "Écrivez comme vous le diriez, dans n'importe quelle langue. L'assistant trouve des logements et des voitures de location, vérifie les dates et les prix, et prépare la réservation que vous confirmez.",
-    placeholder: 'Par exemple : un chalet à Lattaquié pour 6 personnes le week-end prochain, moins de 60 $',
     followUp: 'Posez une autre question ou choisissez un logement…',
     label: "Dites à l'assistant ce que vous cherchez",
     send: 'Envoyer',
@@ -79,10 +64,7 @@ export const fr = {
     ],
     servicesLabel: 'Services',
     services: { stays: 'Logements' },
-    soon: 'bientôt',
     browse: 'Parcourir la carte à la place',
-    heroCities: 'Voir une ville',
-    photoBy: 'Photo : {author}, {licence}',
     thinking: 'Recherche…',
     newChat: 'Nouvelle conversation',
     fallback: "L'assistant n'est pas disponible pour le moment ; voici des logements qui correspondent à vos mots.",
@@ -99,9 +81,6 @@ export const fr = {
 }
 export const de = {
   assistant: {
-    title: 'Wohin reisen Sie in Syrien?',
-    subtitle: 'Schreiben Sie es so, wie Sie es sagen würden, in jeder Sprache. Der Assistent findet Unterkünfte und Mietwagen, prüft Daten und Preise und bereitet die Buchung vor, die Sie bestätigen.',
-    placeholder: 'Zum Beispiel: ein Chalet in Latakia für 6 Personen nächstes Wochenende, unter 60 $',
     followUp: 'Stellen Sie eine weitere Frage oder wählen Sie eine Unterkunft…',
     label: 'Sagen Sie dem Assistenten, was Sie suchen',
     send: 'Senden',
@@ -112,10 +91,7 @@ export const de = {
     ],
     servicesLabel: 'Dienste',
     services: { stays: 'Unterkünfte' },
-    soon: 'bald',
     browse: 'Stattdessen auf der Karte suchen',
-    heroCities: 'Eine Stadt zeigen',
-    photoBy: 'Foto: {author}, {licence}',
     thinking: 'Wird gesucht…',
     newChat: 'Neues Gespräch',
     fallback: 'Der Assistent ist gerade nicht verfügbar, hier sind Unterkünfte, die zu Ihren Worten passen.',

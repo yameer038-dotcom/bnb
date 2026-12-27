@@ -1,13 +1,16 @@
 import { useLang } from '../i18n/index.js'
+import { today } from '../stayDates.js'
+import { fill } from '../talkApi.js'
+import { freeCancellation } from '../trustFormat.js'
 
-const Icon = ({ children }) => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Icon = ({ children, size = 24 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 )
-const BoltIcon = () => <Icon><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z" /></Icon>
-const BackupIcon = () => <Icon><rect x="3" y="7" width="16" height="11" rx="2" /><path d="M19 11h2v3h-2M9 9.5l-2 3.5h4l-2 3.5" /></Icon>
-const TankIcon = () => <Icon><ellipse cx="12" cy="6" rx="7" ry="2.5" /><path d="M5 6v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6" /><path d="M12 11s-2 2.2-2 3.4a2 2 0 0 0 4 0c0-1.2-2-3.4-2-3.4z" /></Icon>
+const BoltIcon = (p) => <Icon {...p}><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z" /></Icon>
+const BackupIcon = (p) => <Icon {...p}><rect x="3" y="7" width="16" height="11" rx="2" /><path d="M19 11h2v3h-2M9 9.5l-2 3.5h4l-2 3.5" /></Icon>
+const TankIcon = (p) => <Icon {...p}><ellipse cx="12" cy="6" rx="7" ry="2.5" /><path d="M5 6v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6" /><path d="M12 11s-2 2.2-2 3.4a2 2 0 0 0 4 0c0-1.2-2-3.4-2-3.4z" /></Icon>
 const HeatIcon = () => <Icon><path d="M12 21c-3.3 0-6-2.4-6-5.6 0-3.6 3.4-5.6 3.4-9.4 2.6 1.4 4.4 4 4.4 6.2.9-.6 1.5-1.7 1.6-2.9 1.6 1.4 2.6 3.6 2.6 5.9 0 3.4-2.7 5.8-6 5.8z" /></Icon>
 const FamilyIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -45,10 +48,34 @@ export default function PowerWater({ place }) {
   return (
     <section>
       <h2>{t.powerTitle}</h2>
+      {/* How many hours, not which ones: the host only says the number. */}
+      {place.power_hours != null && (
+        <div className="power-day" aria-hidden="true">
+          <span>{Array.from({ length: 24 }, (_, i) => <i key={i} className={i < place.power_hours ? 'on' : ''} />)}</span>
+          <small className="muted">{fill(t.hc.powerBar, { n: place.power_hours })}</small>
+        </div>
+      )}
       <ul className="amenities power-list">
         {lines.map(({ key, Icon, text }) => <li key={key}><Icon />{text}</li>)}
       </ul>
     </section>
+  )
+}
+
+/** The first things people here ask about, as small tags under the name: power, water, free cancellation, families only. */
+export function PlaceTags({ place, checkIn }) {
+  const { t } = useLang()
+  const w = t.hc.tags
+  const backup = [place.amenities?.includes('solar') && w.solar, place.generator === true && w.generator].filter(Boolean)
+  const hours = place.power_hours == null || place.power_hours === 0 ? '' : place.power_hours >= 24 ? w.allDay : fill(w.power, { n: place.power_hours })
+  const power = [hours, ...backup].filter(Boolean).join(' + ')
+  return (
+    <div className="place-tags">
+      {power && <span className="place-tag"><BoltIcon size={16} />{power}</span>}
+      {place.water_tank && <span className="place-tag"><TankIcon size={16} />{w.tank}</span>}
+      {freeCancellation(place.cancel_rule, checkIn, today()) && <span className="place-tag"><span aria-hidden="true">✓</span>{t.hr.free}</span>}
+      <FamiliesBadge place={place} />
+    </div>
   )
 }
 

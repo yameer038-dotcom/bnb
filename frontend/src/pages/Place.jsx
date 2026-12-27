@@ -15,7 +15,7 @@ import { amenityIcons } from '../components/Icons.jsx'
 import Rating from '../components/Rating.jsx'
 import PlaceReviews from '../components/PlaceReviews.jsx'
 import SaveButton from '../components/SaveButton.jsx'
-import PowerWater, { FamiliesBadge } from '../components/PowerWater.jsx'
+import PowerWater, { PlaceTags } from '../components/PowerWater.jsx'
 import { useDataSaver } from '../dataSaver.js'
 import CarsForStay from '../components/CarsForStay.jsx'
 
@@ -43,8 +43,8 @@ export default function Place({ place, meta }) {
     <article className="place">
       <a className="back" href="#/browse">{t.back}</a>
       <h1>{tr(place.name)}</h1>
-      <p className="muted"><Rating place={place} /> {tr(place.where)}</p>
-      <FamiliesBadge place={place} />
+      <p className="muted place-facts"><Rating place={place} /> {tr(place.where)} · {t.guests}: {place.max_guests} · {t.bedrooms}: {place.bedrooms}</p>
+      <PlaceTags place={place} checkIn={dates.check_in} />
 
       <div className="gallery-wrap">
         <div className={`gallery-grid count-${extra.length}`}>
@@ -67,9 +67,6 @@ export default function Place({ place, meta }) {
 
       <div className="place-body">
         <div className="place-main">
-          <section>
-            <h2>{t.guests}: {place.max_guests} · {t.bedrooms}: {place.bedrooms}</h2>
-          </section>
           <section>
             <h2>{t.aboutPlace}</h2>
             <p>{tr(place.about)}</p>

@@ -4,14 +4,10 @@ import { money, useLang } from '../i18n/index.js'
 import PlaceCard from '../components/PlaceCard.jsx'
 import CarCard from '../components/CarCard.jsx'
 import { daysText, rentalQuery } from '../components/CarParts.jsx'
-import { servicesApi } from '../servicesApi.js'
 import { ServiceListingCard, usePointName } from '../components/ServiceParts.jsx'
 import { openJourney } from '../journeyLink.js'
-import { fill } from '../talkApi.js'
-import { useDataSaver } from '../dataSaver.js'
-import homePhotos from '../homePhotos.json'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
-import { PAGES, travelServices } from './Services.jsx'
+import { SearchCard, ServiceTiles, WeekendStays } from '../components/TravelHome.jsx'
 import { SideSwitch } from '../components/SideSwitch.jsx'
 import { Mark } from '../components/Icons.jsx'
 import { UserContext } from '../auth.js'
@@ -122,48 +118,10 @@ function DraftCard({ draft }) {
   )
 }
 
-/** Stays, then every service from the registry: open ones link to their page. */
-function ServiceChips() {
-  const { t, tr } = useLang()
-  const a = t.assistant
-  const [services, setServices] = useState([])
-  useEffect(() => { servicesApi.services().then((all) => setServices(travelServices(all))).catch(() => setServices([])) }, [])
-  return (
-    <div className="assistant-services" aria-label={a.servicesLabel}>
-      <span className="service on">{a.services.stays}</span>
-      {services.map((s) => (s.status === 'live' && PAGES[s.key]
-        ? <a key={s.key} className="service on" href={PAGES[s.key]}>{tr(s.name)}</a>
-        : <span key={s.key} className="service">{tr(s.name)} <small>{a.soon}</small></span>))}
-    </div>
-  )
-}
-
-// The home page's photo, one per city. Each city's example is one of the examples
-// already on the page (by index), so every language keeps its own wording.
 const ASSISTANT_WAIT_MS = 25000  // after this the page stops waiting and offers the typed text back
-const HERO_CITIES = ['damascus', 'hama', 'latakia']
-const HERO_EXAMPLE = { latakia: 0, hama: 1, damascus: 2 }
-
-/** Behind the headline and the box: a blurred tiny preview first, then the photo, under a dark shade. */
-function HeroPhoto({ city }) {
-  const [dataSaver] = useDataSaver()
-  const photo = homePhotos[city]
-  const base = `${import.meta.env.BASE_URL}home/${city}`
-  return (
-    <>
-      <div className="hero-preview" style={{ backgroundImage: `url(${photo.preview})` }} aria-hidden="true" />
-      {!dataSaver && (
-        <img key={city} className="hero-photo" alt="" decoding="async" fetchPriority="high"
-          src={`${base}-1280.webp`} srcSet={`${base}-800.webp 800w, ${base}-1280.webp 1280w`} sizes="100vw"
-          onLoad={(e) => e.currentTarget.classList.add('loaded')} />
-      )}
-      <div className="hero-shade" aria-hidden="true" />
-    </>
-  )
-}
 
 export default function Assistant({ meta }) {
-  const { t, tr, lang } = useLang()
+  const { t, lang } = useLang()
   const { user } = useContext(UserContext)
   const hideBrowse = user !== null  // undefined while the app is still checking: show neither link until it knows
   const a = t.assistant
@@ -172,7 +130,6 @@ export default function Assistant({ meta }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(saved.busy)
   const [hover, setHover] = useState(null)
-  const [heroCity, setHeroCity] = useState('hama')
   const end = useRef(null)
   const input = useRef(null)
 
@@ -233,21 +190,15 @@ export default function Assistant({ meta }) {
     input.current?.focus()
   }
 
-  const example = a.examples[HERO_EXAMPLE[heroCity]]
-  const lead = a.placeholder.slice(0, a.placeholder.indexOf(':') + 1)
-  // "For example: a farm…": the example starts lower case after the colon (Arabic has no case).
-  const heroPlaceholder = `${lead} ${example.charAt(0).toLocaleLowerCase(lang)}${example.slice(1)}`
-  const photo = homePhotos[heroCity]
-
   const box = (
     <form className="assistant-box" onSubmit={(e) => { e.preventDefault(); ask(text) }}>
       <textarea
         ref={input}
-        rows={messages.length ? 1 : 3}
+        rows={1}
         dir="auto"
         value={text}
         maxLength={500}
-        placeholder={messages.length ? a.followUp : heroPlaceholder}
+        placeholder={messages.length ? a.followUp : t.hc.describe}
         aria-label={a.label}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
@@ -260,35 +211,22 @@ export default function Assistant({ meta }) {
 
   if (!messages.length) {
     return (
-      <section className="assistant-landing">
-        <div className="home-hero">
-          <HeroPhoto city={heroCity} />
-          <div className="hero-inner">
-            <SideSwitch current="traverse" />
-            <h1>{a.title}</h1>
-            <p>{a.subtitle}</p>
-            {box}
-            <div className="hero-cities" role="group" aria-label={a.heroCities}>
-              {HERO_CITIES.map((c) => (
-                <button key={c} type="button" aria-pressed={heroCity === c} onClick={() => setHeroCity(c)}>
-                  {meta?.cities?.[c] ? tr(meta.cities[c].name) : c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="hero-credit">
-            <a href={photo.page} target="_blank" rel="noreferrer">{fill(a.photoBy, { author: `\u2068${photo.author}\u2069`, licence: `\u2068${photo.licence}\u2069` })}</a>
-          </p>
-        </div>
+      <section className="assistant-landing travel-home">
+        <SideSwitch current="traverse" />
+        <h1>{t.hc.title}</h1>
+        <SearchCard>{box}</SearchCard>
         <div className="assistant-examples">
           {a.examples.map((example) => (
             <button type="button" key={example} className="chip" dir="auto" onClick={() => ask(example)}>{example}</button>
           ))}
         </div>
-        <ServiceChips />
-        {/* Signed-in guests have the Map tab; visitors keep this link. */}
-        {!hideBrowse && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
-        <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
+        <ServiceTiles />
+        <WeekendStays meta={meta} />
+        <p className="home-links">
+          {/* Signed-in guests have the Map tab; visitors keep this link. */}
+          {!hideBrowse && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
+          <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
+        </p>
       </section>
     )
   }

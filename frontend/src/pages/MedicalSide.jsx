@@ -14,6 +14,7 @@ import Button from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
 import PlaceCard from '../components/PlaceCard.jsx'
 import { Approx } from '../components/Price.jsx'
+import { SearchIcon } from '../components/Icons.jsx'
 import { GuestStepper } from '../components/SearchBar.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { DriverCard, usePointName } from '../components/ServiceParts.jsx'
@@ -61,64 +62,72 @@ function ClinicCard({ clinic, procedures, meta, only }) {
   const { t, tr } = useLang()
   const name = usePointName(meta)
   const offers = clinic.procedures.filter((p) => !only || only.includes(p.key))
+  const specialty = specialtyOf(offers[0]?.key)
   const names = offers.map((p) => tr(procedures.find((x) => x.key === p.key)?.name ?? {})).filter(Boolean)
   return (
     <li>
       <Card as="article" className="clinic-card">
-        <span className="service-icon"><ServiceIcon name={specialtyOf(offers[0]?.key)?.icon ?? 'medical'} size={28} /></span>
+        <span className="service-icon"><ServiceIcon name={specialty?.icon ?? 'medical'} size={22} /></span>
         <span className="stack-tight">
           <a className="clinic-name" href={`#/medical/clinic/${encodeURIComponent(clinic.id)}${only && offers[0] ? `?procedure=${offers[0].key}` : ''}`}><bdi>{tr(clinic.name)}</bdi></a>
           <span className="muted">{tr(clinic.area)} · {name(clinic.city)}</span>
           <span className="muted">{names.join(' · ')}</span>
-          {offers.length > 0 && <span><strong>{fill(t.med.fromPrice, { price: money(Math.min(...offers.map((p) => p.price))) })}</strong></span>}
+          {offers.length > 0 && <strong>{fill(t.med.fromPrice, { price: money(Math.min(...offers.map((p) => p.price))) })}</strong>}
         </span>
+        {specialty && <span className="clinic-tag">{t.ms.short[specialty.key]}</span>}
       </Card>
     </li>
   )
 }
+
+// "implants" finds "Dental implants", in any language of the listing; every word typed has to be there.
+const plain = (text) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f]/g, '')
+const everyWord = (text, typed) => plain(typed).split(/\s+/).every((word) => plain(text).includes(word))
 
 function Home({ meta }) {
   const { t } = useLang()
   const { user } = useUser()
   const m = t.ms
   const { data, error, retry } = useCatalogue()
-  const priceOf = (s) => {
-    const offered = data?.procedures.filter((p) => s.procedures.includes(p.key)) ?? []
-    return offered.length ? Math.min(...offered.map((p) => p.from_price)) : null
-  }
+  const [typed, setTyped] = useState('')
+  const live = (s) => data?.procedures.some((p) => s.procedures.includes(p.key))
+  const wordsOf = (clinic) => [
+    ...[clinic.name, clinic.area, meta?.cities?.[clinic.city]?.name, ...clinic.procedures.map((p) => data.procedures.find((x) => x.key === p.key)?.name)]
+      .flatMap((texts) => Object.values(texts ?? {})),
+    ...clinic.procedures.map((p) => m.names[specialtyOf(p.key)?.key]),
+  ].filter(Boolean).join(' ')
+  const clinics = data?.clinics.filter((c) => !typed.trim() || everyWord(wordsOf(c), typed.trim())) ?? []
   return (
-    <section className="medical-side">
+    <section className="medical-side medical-home">
       <SideSwitch current="medical" />
-      <h1>{m.title}</h1>
-      <p className="muted">{m.intro}</p>
-      <MadeUp />
-      <h2>{m.specialties}</h2>
+      <h1>{t.hc.medTitle}</h1>
+      <label className="home-search medical-search">
+        <SearchIcon size={20} />
+        <input type="search" value={typed} placeholder={t.hc.medSearch} aria-label={t.hc.medSearch} onChange={(e) => setTyped(e.target.value)} />
+      </label>
       {!data ? <Loading error={error} retry={retry} /> : (
         <>
-          <ul className="specialties">
+          <ul className="tiles specialties" aria-label={m.specialties}>
             {SPECIALTIES.map((s) => {
-              const price = priceOf(s)
-              const inside = (
-                <>
-                  <span className="service-icon"><ServiceIcon name={s.icon} size={28} /></span>
-                  <strong>{m.names[s.key]}</strong>
-                  {price == null ? <span className="soon-tag">{t.svc.soon}</span> : <span className="muted">{fill(t.med.fromPrice, { price: money(price) })}</span>}
-                </>
-              )
+              const inside = <><span className="tile-icon"><ServiceIcon name={s.icon} size={22} /></span>{m.short[s.key]}</>
               return (
                 <li key={s.key}>
-                  {price == null
-                    ? <div className="specialty box soon">{inside}</div>
-                    : <a className="specialty box" href={`#/medical/specialty/${s.key}`}>{inside}</a>}
+                  {live(s)
+                    ? <a className="tile specialty" href={`#/medical/specialty/${s.key}`}>{inside}</a>
+                    : <div className="tile specialty soon">{inside}<small>{t.svc.soon}</small></div>}
                 </li>
               )
             })}
           </ul>
+          <h2>{m.clinics}</h2>
+          <div role="status">{clinics.length === 0 && <p className="note">{data.clinics.length ? t.hc.medNone : t.med.noClinics}</p>}</div>
+          <ul className="clinic-list">{clinics.map((c) => <ClinicCard key={c.id} clinic={c} procedures={data.procedures} meta={meta} />)}</ul>
+          <MadeUp />
           <Card className="medical-steps">
             <h2>{m.howTitle}</h2>
             <ol>
-              {['clinic', 'stay', 'ride'].map((step, i) => (
-                <li key={step}><ServiceIcon name={['medical', 'home', 'transport'][i]} size={22} /><span>{m.how[step]}</span></li>
+              {t.hc.steps.map((step, i) => (
+                <li key={step}><span className="step-icon"><ServiceIcon name={['medical', 'home', 'car', 'cash'][i]} size={20} /></span>{i + 1}. {step}</li>
               ))}
             </ol>
             <div className="offer-actions">
@@ -126,9 +135,6 @@ function Home({ meta }) {
               {user && <Button kind="secondary" href="#/medical/trips">{t.med.myTrips}</Button>}
             </div>
           </Card>
-          <h2>{m.clinics}</h2>
-          {data.clinics.length === 0 && <p className="note">{t.med.noClinics}</p>}
-          <ul className="clinic-list">{data.clinics.map((c) => <ClinicCard key={c.id} clinic={c} procedures={data.procedures} meta={meta} />)}</ul>
         </>
       )}
       {user?.role === 'admin' && <p><a href="#/medical-admin">{t.med.adminLink}</a></p>}
