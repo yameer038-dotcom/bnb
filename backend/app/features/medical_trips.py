@@ -170,8 +170,9 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
-def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: int, chosen: str) -> list[dict]:
-    """Up to three places near the clinic that can be booked for these dates; the chosen one is always among them."""
+def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: int, chosen: str, prefer: str = "near") -> list[dict]:
+    """Up to three places in the clinic's city that can be booked for these dates, the nearest first, or the cheapest with
+    prefer="price"; the chosen one is always among them."""
     from ..locations import approx_location
     from ..main import with_totals  # here: main imports the features
 
@@ -192,8 +193,14 @@ def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: i
             return None
         return {**PlaceOut.model_validate(place).model_dump(), "distance_km": round(distance, 1)}
 
+    if prefer == "price":  # every free place in the city has to be priced to know the cheapest
+        rows = [row for distance, place in near if (row := priced(distance, place))]
+        near = [(row["distance_km"], next(p for _, p in near if p.id == row["id"]))
+                for row in sorted(rows, key=lambda row: (row["stay_total"], row["distance_km"], row["id"]))[:CHOICES]] + near
     found = []
     for distance, place in near:
+        if place.id in [p["id"] for p in found]:
+            continue
         row = priced(distance, place)
         if row:
             found.append(row)
@@ -203,7 +210,7 @@ def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: i
         row = next((priced(d, p) for d, p in near if p.id == chosen), None)
         if row is None:
             raise HTTPException(409, "stay_not_available")
-        found = sorted(found[:CHOICES - 1] + [row], key=lambda p: p["distance_km"])
+        found = sorted(found[:CHOICES - 1] + [row], key=lambda p: p["stay_total" if prefer == "price" else "distance_km"])
     return found
 
 
@@ -224,8 +231,9 @@ def _rides(db: Session, start: str, end: str, guests: int, chosen: str) -> tuple
 
 
 def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int = 1, airport: str = "", stay_id: str = "",
-         arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "") -> dict:
-    """The whole trip with its price. Raises HTTPException with a short code."""
+         arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: str = "near") -> dict:
+    """The whole trip with its price. `prefer`: the stays nearest to the clinic, or the cheapest ("price"). Raises HTTPException
+    with a short code."""
     clinic = db.get(MedicalClinic, clinic_id)
     if clinic is None or clinic.status != "live":
         raise HTTPException(404, "clinic_not_found")
@@ -251,7 +259,7 @@ def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int =
         schedule.append({"date": day, "kind": kind})
 
     missing = []
-    stays = _stays(db, clinic, start, end, guests, stay_id)
+    stays = _stays(db, clinic, start, end, guests, stay_id, prefer)
     stay = None if stay_id == NONE else next((p for p in stays if p["id"] == stay_id), stays[0] if stays else None)
     if stay is None and stay_id != NONE:
         missing.append("stay")
@@ -307,9 +315,10 @@ def clinics(procedure: str | None = None, city: str | None = None, db: Session =
 
 @guest_router.get("/plan")
 def get_plan(clinic_id: str, procedure: str, start: date, guests: int = 1, airport: Airport = "", stay_id: str = "",
-             arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", db: Session = Depends(get_db)):
+             arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: Literal["near", "price"] = "near",
+             db: Session = Depends(get_db)):
     require("medical_plan", per_ip=600)  # open to everyone; the assistant and request_trip call plan() without it
-    return plan(db, clinic_id, procedure, start, guests, airport, stay_id, arrival_driver, departure_driver, shuttle_driver)
+    return plan(db, clinic_id, procedure, start, guests, airport, stay_id, arrival_driver, departure_driver, shuttle_driver, prefer)
 
 
 # Requests

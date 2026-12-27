@@ -241,7 +241,9 @@ def meta():
     cities = public(CITIES)
     for key, row in cities.items():
         row["centre"] = CITY_CENTRES.get(key)  # [lat, lng], for "about 2 km from the centre"
-    return {"cities": cities, "types": public(TYPES)}
+    # The other names people type for each ("sham", "beach"), for the search box on the choice page.
+    aliases = {"cities": {k: row["aliases"] for k, row in CITIES.items()}, "types": {k: row["aliases"] for k, row in TYPES.items()}}
+    return {"cities": cities, "types": public(TYPES), "aliases": aliases}
 
 
 @app.get("/api/places", response_model=list[PlaceOut])

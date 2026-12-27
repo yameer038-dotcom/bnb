@@ -1,0 +1,8 @@
+{
+  "hair_transplant": ["hair transplant", "hair transplantation", "hair implant", "hair implants", "fue", "greffe de cheveux", "greffe capillaire", "haartransplantation", "haarverpflanzung", "haare transplantieren", "زراعة الشعر", "زراعة شعر", "زرع الشعر", "زرع شعر", "ازرع شعر"],
+  "dental_implants": ["dental implant", "dental implants", "tooth implant", "teeth implants", "implant", "implants", "implant dentaire", "implants dentaires", "zahnimplantat", "zahnimplantate", "implantat", "implantate", "زراعة الأسنان", "زراعة أسنان", "زراعة سنان", "زرع أسنان"],
+  "dental_veneers": ["veneer", "veneers", "crown", "crowns", "dental crowns", "facette", "facettes", "couronne dentaire", "couronnes dentaires", "facettes et couronnes", "zahnkrone", "zahnkronen", "قشور", "قشور أسنان", "فينير", "تيجان الأسنان", "تلبيس أسنان"],
+  "teeth_whitening": ["whitening", "teeth whitening", "teeth cleaning", "bleaching", "blanchiment", "détartrage", "zahnreinigung", "zahnaufhellung", "تبييض", "تبييض الأسنان", "تنظيف الأسنان"],
+  "lasik": ["lasik", "laser eye", "laser eye surgery", "eye laser", "correction de la vue", "laser des yeux", "augenlasern", "augen lasern", "ليزك", "الليزك", "تصحيح النظر", "ليزر عيون"],
+  "health_checkup": ["checkup", "check-up", "check up", "health check", "health check-up", "bilan de santé", "bilan médical", "gesundheitscheck", "vorsorgeuntersuchung", "فحص صحي", "فحص شامل", "فحوصات", "تحاليل"]
+}
