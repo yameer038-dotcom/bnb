@@ -1,6 +1,7 @@
 // The three platforms and the switch between them (src/platform.js), and the "What brings you here?" page (#/welcome).
 export const en = {
   pf: {
+    ui: { step: 'Step {n} of {total}', close: 'Close', nightsN: '{n} nights', nightsOne: '1 night', booked: 'booked', weekend: 'weekend' },
     switchLabel: 'Switch platform',
     names: { traverse: 'Travel', hostlers: 'Hosting', medical: 'Medical trips' },
     hints: {
@@ -15,6 +16,7 @@ export const en = {
 
 export const ar = {
   pf: {
+    ui: { step: 'الخطوة {n} من {total}', close: 'سكّر', nightsN: '{n} ليالي', nightsOne: 'ليلة وحدة', booked: 'محجوز', weekend: 'عطلة' },
     switchLabel: 'بدّل المنصة',
     names: { traverse: 'سفر', hostlers: 'استضافة', medical: 'رحلات علاجية' },
     hints: {
@@ -29,6 +31,7 @@ export const ar = {
 
 export const fr = {
   pf: {
+    ui: { step: 'Étape {n} sur {total}', close: 'Fermer', nightsN: '{n} nuits', nightsOne: '1 nuit', booked: 'réservé', weekend: 'week-end' },
     switchLabel: 'Changer d’espace',
     names: { traverse: 'Voyager', hostlers: 'Accueillir', medical: 'Séjours médicaux' },
     hints: {
@@ -43,6 +46,7 @@ export const fr = {
 
 export const de = {
   pf: {
+    ui: { step: 'Schritt {n} von {total}', close: 'Schließen', nightsN: '{n} Nächte', nightsOne: '1 Nacht', booked: 'gebucht', weekend: 'Wochenende' },
     switchLabel: 'Bereich wechseln',
     names: { traverse: 'Reisen', hostlers: 'Gastgeben', medical: 'Medizinreisen' },
     hints: {

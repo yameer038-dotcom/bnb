@@ -1183,3 +1183,26 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 .platform-cards .platform-text { display: flex; flex-direction: column; gap: 2px; }
 .platform-cards b { font-size: 17px; }
 .platform-cards small { color: var(--ink-muted); font-size: 14px; }
+.step-bar { display: flex; flex-direction: column; gap: 6px; }
+.step-bar-track { display: flex; gap: 6px; }
+.step-bar-track span { flex: 1; height: 4px; border-radius: 2px; background: #e5e0d5; }
+.step-bar-track span.done { background: var(--accent); }
+.step-bar-text { margin: 0; font-size: 13px; }
+.sheet-shade { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(20, 26, 22, 0.45); }
+.sheet { width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--surface); box-shadow: var(--shadow-2); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); border-bottom: 1px solid var(--line); }
+.sheet-head h2 { margin: 0; font-size: 18px; }
+.sheet-close { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: none; font-size: 26px; line-height: 1; }
+.sheet-close:hover { background: var(--ground-soft); }
+.sheet-body { padding: var(--space-4); overflow-y: auto; }
+.sheet-foot { padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); }
+@media (min-width: 720px) { .sheet-shade { align-items: center; } .sheet { border-radius: var(--radius-xl); } }
+.range-cal-nav h3 { margin: 0; font-size: 17px; }
+.range-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; margin-top: var(--space-2); }
+.range-day { min-height: var(--tap); border: 0; background: none; font-weight: 500; }
+.range-day.weekend { background: #fbf3ea; }
+.range-day.in-range { background: var(--accent-soft); color: var(--accent-deep); }
+.range-day.edge { border-radius: 50%; background: var(--accent-deep); color: #fff; font-weight: 700; }
+.range-day.booked { color: #a8ada9; text-decoration: line-through; }
+.range-day:disabled:not(.booked) { opacity: 0.4; }
+.range-cal-nights { margin: var(--space-2) 0 0; color: var(--accent-deep); }
