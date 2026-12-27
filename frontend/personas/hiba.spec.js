@@ -153,14 +153,14 @@ test('hiba hosts her house', async ({ page, playwright, baseURL }) => {
     })
     await d.task('tick: try uploading an ID before agreeing', async () => {
       L('VERIFY TOP: ' + await text(900))
-      const lbl = page.locator('label.pill').first()
+      const lbl = page.locator('label.upload').first()
       L('first upload pill class: ' + await lbl.getAttribute('class'))
     })
     await d.task('tick: agree to the consent', async () => {
       await page.getByRole('checkbox').first().click(); await page.waitForTimeout(2500); await shot('29-consent')
     })
     await d.task('tick: ID front, back, selfie', async () => {
-      const pills = page.locator('label.pill')
+      const pills = page.locator('label.upload')
       L('upload pills: ' + await pills.count())
       for (let i = 0; i < 3; i++) {
         const fc = page.waitForEvent('filechooser'); await pills.nth(i).click(); await (await fc).setFiles(PHOTO); await page.waitForTimeout(5000)
@@ -170,7 +170,7 @@ test('hiba hosts her house', async ({ page, playwright, baseURL }) => {
     })
     await d.task('tick: proof of the house', async () => {
       await page.getByText('فاتورة كهرباء أو مياه حديثة').click(); await page.waitForTimeout(2500)
-      const pills = page.locator('label.pill'); const n = await pills.count()
+      const pills = page.locator('label.upload'); const n = await pills.count()
       const fc = page.waitForEvent('filechooser'); await pills.nth(n - 1).click(); await (await fc).setFiles(PHOTO); await page.waitForTimeout(5000)
       await shot('31-proof'); L('AFTER PROOF: ' + await text(1800))
     })

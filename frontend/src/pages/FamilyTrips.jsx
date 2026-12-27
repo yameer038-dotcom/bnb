@@ -14,6 +14,7 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { Chip, firstName, isoToday, waDigits } from './HostingHome.jsx'
 import { initials } from '../names.js'
 import { openJourneyFor } from '../journeyLink.js'
+import Button from '../components/Button.jsx'
 import BackLink from '../components/BackLink.jsx'
 
 // #/family: the guest's "Family trips", for people abroad who book for family in Syria.
@@ -169,9 +170,9 @@ function TripCard({ trip, meta }) {
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       <div className="dash-actions trip-actions">
         {own
-          ? <a className="pill primary" href={`https://wa.me/?text=${encodeURIComponent(summary)}`} target="_blank" rel="noreferrer">{g.shareDetails}</a>
-          : digits && <a className="pill primary" href={`https://wa.me/${digits}?text=${encodeURIComponent(summary)}`} target="_blank" rel="noreferrer">{fill(g.sendDetails, { name: trip.name })}</a>}
-        {stayToMessage && <button type="button" className="pill" onClick={messageHost}>{g.messageHost}</button>}
+          ? <Button href={`https://wa.me/?text=${encodeURIComponent(summary)}`} target="_blank" rel="noreferrer">{g.shareDetails}</Button>
+          : digits && <Button href={`https://wa.me/${digits}?text=${encodeURIComponent(summary)}`} target="_blank" rel="noreferrer">{fill(g.sendDetails, { name: trip.name })}</Button>}
+        {stayToMessage && <Button kind="secondary" onClick={messageHost}>{g.messageHost}</Button>}
       </div>
     </section>
   )
@@ -195,8 +196,8 @@ function AddPerson({ meta, onSave, onCancel }) {
         </label>
       </div>
       <div className="dash-actions">
-        <button className="pill primary">{t.gd.save}</button>
-        <button type="button" className="pill" onClick={() => { clearDraft('family-add'); onCancel() }}>{t.gd.cancel}</button>
+        <Button type="submit">{t.gd.save}</Button>
+        <Button kind="secondary" onClick={() => { clearDraft('family-add'); onCancel() }}>{t.gd.cancel}</Button>
       </div>
     </form>
   )

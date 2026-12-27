@@ -3,6 +3,7 @@ import { intlLocale } from '../intlLocale.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
+import { PhotoCard } from './Card.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 
 // Shared pieces of the event pages: the drawn picture per kind of event, the card,
@@ -102,21 +103,22 @@ export function EventCard({ event, query = '' }) {
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${iso}T00:00:00`))
   const next = event.upcoming?.[0]
   return (
-    <article className="card car-card event-card">
-      <a className="card-link" href={`#/event/${event.id}${query}`}>
-        <span className="card-photo">
+    <PhotoCard
+      className="car-card event-card"
+      href={`#/event/${event.id}${query}`}
+      title={<bdi className="wrap">{tr(event.title)}</bdi>}
+      area={tr(event.area)}
+      photo={(
+        <>
           <EventPicture category={event.category} />
           <span className="badge">{t.ev.categories[event.category]}</span>
           {next && <span className="event-date-chip"><bdi>{day(next.date)}</bdi> · <bdi dir="ltr">{event.time}</bdi></span>}
-        </span>
-        <span className="card-head">
-          <span className="card-title"><bdi className="wrap">{tr(event.title)}</bdi></span>
-          <span className="card-area">{tr(event.area)}</span>
-        </span>
+        </>
+      )}
+    >
         <span className="muted">{weeklyText(t, lang, event.weekdays) || event.upcoming?.slice(0, 3).map((d) => day(d.date)).join(' · ')}</span>
         <span className="card-price"><strong>{priceText(t, event)}</strong>{!event.family && <span className="muted"> · {t.ev.adultsOnly}</span>}</span>
-      </a>
-    </article>
+    </PhotoCard>
   )
 }
 

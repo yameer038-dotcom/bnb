@@ -4,7 +4,7 @@ import { servicesApi } from '../servicesApi.js'
 import { useLang } from '../i18n/index.js'
 import { talkApi } from '../talkApi.js'
 import { Mark } from './Icons.jsx'
-import { ServiceIcon } from './ServiceIcons.jsx'
+import TabBar from './TabBar.jsx'
 
 // The hosting side's own top bar (and tab bar on phones), in order of urgency:
 // Today, Calendar, Inbox (with unread messages), Homes, Earnings (Menu on phones).
@@ -65,14 +65,12 @@ export default function HostingBar({ tab, refresh, children }) {
           </nav>
         </div>
       </header>
-      <nav className="hosting-bottom" aria-label={t.hm.badge}>
-        {bottom.map(([key, href, icon]) => (
-          <a key={key} href={href} aria-current={current === key ? 'page' : undefined}>
-            <span className="tab-icon"><ServiceIcon name={key === 'calendar' ? 'today' : icon} size={22} />{count(key)}</span>
-            <span>{t.hd.nav[key]}</span>
-          </a>
-        ))}
-      </nav>
+      <TabBar
+        className="hosting-bottom"
+        label={t.hm.badge}
+        current={current}
+        tabs={bottom.map(([key, href, icon]) => ({ key, href, icon, label: t.hd.nav[key], count: key === 'inbox' ? unread : 0 }))}
+      />
     </>
   )
 }

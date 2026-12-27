@@ -12,6 +12,7 @@ import { servicesApi } from '../servicesApi.js'
 import { fill } from '../talkApi.js'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { VerifyCard } from './Verification.jsx'
+import Button from '../components/Button.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { firstName, initials } from '../names.js'
 import { ServiceDetails } from '../components/ServiceRequest.jsx'
@@ -48,8 +49,8 @@ export function OfferCards({ counts = {} }) {
             <span className="muted">{text.about}</span>
             <span className="muted">{n ? fill(t.prov.listed, { n }) : t.prov.noneYet}</span>
             <span className="offer-actions">
-              {n > 0 && <a className="outline" href={list}>{t.prov.manage}</a>}
-              <a className={n ? 'outline' : 'button'} href={add}>{n ? t.hm.add : t.prov.start}</a>
+              {n > 0 && <Button kind="secondary" href={list}>{t.prov.manage}</Button>}
+              <Button kind={n ? 'secondary' : 'primary'} href={add}>{n ? t.hm.add : t.prov.start}</Button>
             </span>
           </div>
         )
@@ -176,8 +177,8 @@ export default function HostingHome() {
       <h1 className="dash-hello">{fill(greeting, { name: firstName(user?.name) })}</h1>
       <p className="dash-sub">{todo === 0 ? h.todoNone : todo === 1 ? h.todoOne : fill(h.todoN, { n: todo })}{arrivalLine}</p>
       <div className="dash-quick">
-        <a className="pill" href="#/provider"><ServiceIcon name="car" size={20} /> {h.addService}</a>
-        <a className="pill" href="#/provider/events/new"><ServiceIcon name="ticket" size={20} /> {h.addEvent}</a>
+        <Button kind="secondary" href="#/provider"><ServiceIcon name="car" size={20} /> {h.addService}</Button>
+        <Button kind="secondary" href="#/provider/events/new"><ServiceIcon name="ticket" size={20} /> {h.addEvent}</Button>
       </div>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
 
@@ -212,10 +213,10 @@ export default function HostingHome() {
                     {!paid && <div className="muted-line">{h.waitingPayment}</div>}
                   </div>
                   <div className="dash-actions">
-                    <button type="button" className="pill primary" disabled={!paid || busy.includes(r.reference)} onClick={() => accept(r)}>{h.accept}</button>
+                    <Button disabled={!paid || busy.includes(r.reference)} onClick={() => accept(r)}>{h.accept}</Button>
                     {conversation
-                      ? <a className="pill" href={`#/messages/${conversation.id}`}>{h.message}</a>
-                      : <a className="pill" href="#/host/requests">{h.allRequests}</a>}
+                      ? <Button kind="secondary" href={`#/messages/${conversation.id}`}>{h.message}</Button>
+                      : <Button kind="secondary" href="#/host/requests">{h.allRequests}</Button>}
                   </div>
                 </article>
               )
@@ -227,7 +228,7 @@ export default function HostingHome() {
                   <strong>{fill(h.question, { name: firstName(c.other_name) })}</strong>
                   <div className="muted-line"><bdi>{tr(c.place_name)}</bdi>{c.last_text && <> · “<bdi className="wrap">{c.last_text.length > 90 ? `${c.last_text.slice(0, 90)}…` : c.last_text}</bdi>”</>}</div>
                 </div>
-                <div className="dash-actions"><a className="pill primary" href={`#/messages/${c.id}`}>{h.reply}</a></div>
+                <div className="dash-actions"><Button href={`#/messages/${c.id}`}>{h.reply}</Button></div>
               </article>
             ))}
           </section>
@@ -261,7 +262,7 @@ export default function HostingHome() {
                       <strong>{tab === 'arriving' ? h.checkIn : tab === 'leaving' ? h.checkOut : fill(h.until, { date: fmt(r.check_out, { day: 'numeric', month: 'short' }) })}</strong>
                     </div>
                     {tab === 'arriving' && digits && (
-                      <a className="pill" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{h.sendDirections}</a>
+                      <Button kind="secondary" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{h.sendDirections}</Button>
                     )}
                   </div>
                 )
@@ -319,8 +320,8 @@ export default function HostingHome() {
                 )
               })}
             </ul>
-            {places.length === 0 && <a className="pill primary" href="#/provider">{h.manageServices}</a>}
-            <a className={places.length === 0 ? 'link' : 'pill'} href="#/host/new">{h.addHome}</a>
+            {places.length === 0 && <Button href="#/provider">{h.manageServices}</Button>}
+            <Button kind={places.length === 0 ? 'text' : 'secondary'} href="#/host/new">{h.addHome}</Button>
           </div>
           <div className="tip-card">
             <span aria-hidden="true"><ServiceIcon name="bolt" size={22} /></span>

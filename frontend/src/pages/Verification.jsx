@@ -1,3 +1,4 @@
+import Button from '../components/Button.jsx'
 import { waDigits } from '../phone.js'
 import { useEffect, useState } from 'react'
 import { intlLocale } from '../intlLocale.js'
@@ -68,7 +69,7 @@ export function VerifyCard() {
         ))}
       </ol>
       <StatusNote v={v} />
-      {editable && <a className="pill primary" href="#/hosting/verify">{next === 'call' ? vf.pickTime : vf.continue}</a>}
+      {editable && <Button href="#/hosting/verify">{next === 'call' ? vf.pickTime : vf.continue}</Button>}
     </section>
   )
 }
@@ -94,7 +95,7 @@ function Upload({ slot, have, disabled, why, onDone }) {
   return (
     <div className={`upload-slot${have ? ' have' : ''}`}>
       <span className="upload-name">{have && <Tick size={18} />}{t.vf.slots[slot]}</span>
-      <label className={`pill upload${have ? '' : ' primary'}${disabled || busy ? ' disabled' : ''}`}>
+      <label className={`${have ? 'outline' : 'button'} upload${disabled || busy ? ' disabled' : ''}`}>
         {busy ? t.loading : have ? t.vf.replace : t.vf.upload}
         {/* Not `hidden`: a hidden input cannot be reached with the keyboard. It lies, transparent, over its label (.upload). */}
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture={slot === 'selfie' ? 'user' : undefined} aria-label={`${t.vf.slots[slot]}: ${have ? t.vf.replace : t.vf.upload}`} disabled={disabled || busy} onChange={pick} />
@@ -149,7 +150,7 @@ export default function Verification() {
         <li className={done('phone') ? 'done' : ''}>
           <h2><span className="verify-dot">{done('phone') ? '✓' : num(1, lang)}</span>{vf.steps.phone}</h2>
           {done('phone') ? <p className="muted-line">{vf.phoneDone}</p> : (
-            <><p>{vf.phoneHelp}</p><a className="pill primary" href="#/account">{vf.phoneButton}</a></>
+            <><p>{vf.phoneHelp}</p><Button href="#/account">{vf.phoneButton}</Button></>
           )}
         </li>
         <li className={done('id') ? 'done' : ''}>
@@ -204,7 +205,7 @@ export default function Verification() {
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {editable && (
         <>
-          <button type="button" className="pill primary verify-send" disabled={v.done < 4} onClick={() => run(trustApi.send)}>{vf.send}</button>
+          <Button className="verify-send" disabled={v.done < 4} onClick={() => run(trustApi.send)}>{vf.send}</Button>
           {v.done < 4 && <p className="muted-line">{fill(vf.sendNeeds, { n: 4 - v.done })}</p>}
         </>
       )}
@@ -306,14 +307,14 @@ function AdminDetail({ userId, onDecided }) {
           </fieldset>
           <label>{a.reason}<textarea className="field" rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
           <div className="dash-actions">
-            <button type="button" className="pill primary" disabled={!complete} onClick={() => decide('approve')}>{a.approve}</button>
-            <button type="button" className="pill" disabled={!reason.trim()} onClick={() => decide('fix')}>{a.fix}</button>
-            <button type="button" className="pill danger-pill" disabled={!reason.trim()} onClick={() => decide('reject')}>{a.reject}</button>
+            <Button disabled={!complete} onClick={() => decide('approve')}>{a.approve}</Button>
+            <Button kind="secondary" disabled={!reason.trim()} onClick={() => decide('fix')}>{a.fix}</Button>
+            <Button kind="secondary" className="danger-pill" disabled={!reason.trim()} onClick={() => decide('reject')}>{a.reject}</Button>
           </div>
         </>
       )}
       {d.status === 'removed' && !result && (
-        <button type="button" className="pill" onClick={reopen}>{a.reopen}</button>
+        <Button kind="secondary" onClick={reopen}>{a.reopen}</Button>
       )}
       {d.status === 'verified' && !result && (
         <div className="remove-tick">
@@ -323,7 +324,7 @@ function AdminDetail({ userId, onDecided }) {
             </select>
           </label>
           <textarea className="field" rows={2} maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} aria-label={a.reason} />
-          <button type="button" className="pill danger-pill" disabled={removeWhy === 'other' && reason.trim().length < 3} onClick={remove}>{a.removeTick}</button>
+          <Button kind="secondary" className="danger-pill" disabled={removeWhy === 'other' && reason.trim().length < 3} onClick={remove}>{a.removeTick}</Button>
         </div>
       )}
       {result && (

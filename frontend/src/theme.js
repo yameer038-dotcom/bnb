@@ -22,3 +22,17 @@ export function themeFor(type, city) {
   const [main, deep, sky, bg] = types[type] ?? cities[city] ?? base
   return { '--main': main, '--deep': deep, '--sky': sky, '--bg': bg }
 }
+
+// Hosting and medical trips keep one set of colours (the accents in styles.css), whatever city was searched last.
+const platforms = {
+  hostlers: ['#1f3d2e', '#14291f', '#e3ebe5', '#fbf8f2'],
+  medical: ['#1f6f7a', '#10454c', '#d3ece9', '#f2f9f8'],
+}
+
+/** The page colours of a platform, or null for Travel, which takes them from the city or the kind of place. */
+export function platformTheme(platform) {
+  const colours = platforms[platform]
+  if (!colours) return null
+  const [main, deep, sky, bg] = colours
+  return { '--main': main, '--deep': deep, '--sky': sky, '--bg': bg }
+}

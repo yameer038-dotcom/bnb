@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { LANGUAGES, money, useLang } from '../i18n/index.js'
+import { Card } from '../components/Card.jsx'
 import Cover from '../components/Cover.jsx'
 import { trustApi } from '../trustApi.js'
 
@@ -47,14 +48,14 @@ export default function HostReview({ placeId }) {
       <a className="back" href={`#/host/edit/${place.id}`}>{t.editDetails}</a>
       <span className="muted">{t.stepReview}</span>
       <h1>{t.reviewTitle}</h1>
-      <div className="card boxed">
+      <Card className="stack">
         <Cover place={place} area={false} full />
         <span className="between">
           <strong>{tr(place.name) || t.untitled}</strong>
           {place.price && <span><strong>{money(place.price)}</strong> <span className="muted">{t.night}</span></span>}
         </span>
         <span className="muted">{tr(place.where)} · {t.guests}: {place.max_guests} · {t.bedrooms}: {place.bedrooms}</span>
-      </div>
+      </Card>
       <h2>{t.beforePublish}</h2>
       <ul className="checklist">
         {checks.map(([label, ok, href, fix]) => (

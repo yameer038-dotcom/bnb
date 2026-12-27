@@ -1,5 +1,5 @@
 import { useLang } from '../i18n/index.js'
-import { ServiceIcon } from './ServiceIcons.jsx'
+import TabBar from './TabBar.jsx'
 
 // A signed-in guest's tabs: Plan (the assistant), Map (the map search), Family trips, Saved, Messages,
 // in the header on wide screens, and with Profile in a bar at the bottom on phones.
@@ -30,13 +30,11 @@ export function GuestNav({ tab }) {
 export function GuestTabs({ tab }) {
   const { t } = useLang()
   return (
-    <nav className="guest-bottom" aria-label={t.gd.nav.label}>
-      {TABS.map(([key, href, icon]) => (
-        <a key={key} href={href} aria-current={tab === key ? 'page' : undefined}>
-          <ServiceIcon name={icon} size={22} />
-          <span>{key === 'family' ? t.gd.nav.familyShort : t.gd.nav[key]}</span>
-        </a>
-      ))}
-    </nav>
+    <TabBar
+      className="guest-bottom"
+      label={t.gd.nav.label}
+      current={tab}
+      tabs={TABS.map(([key, href, icon]) => ({ key, href, icon, label: key === 'family' ? t.gd.nav.familyShort : t.gd.nav[key] }))}
+    />
   )
 }

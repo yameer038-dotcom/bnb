@@ -120,8 +120,8 @@ test('abu samer offers airport rides', async ({ page, playwright, baseURL }) => 
     })
     await d.task('tick: consent, ID, selfie, papers, call, send', async () => {
       await page.getByRole('checkbox').first().click(); await page.waitForTimeout(2500)
-      const pills = page.locator('label.pill'); const n = await pills.count(); L('upload pills: ' + n)
-      for (let i = 0; i < n; i++) { const fc = page.waitForEvent('filechooser'); await page.locator('label.pill', { hasText: 'أضف صورة' }).first().click(); await (await fc).setFiles(PHOTO); await page.waitForTimeout(4500) ; }
+      const pills = page.locator('label.upload'); const n = await pills.count(); L('upload pills: ' + n)
+      for (let i = 0; i < n; i++) { const fc = page.waitForEvent('filechooser'); await page.locator('label.upload', { hasText: 'أضف صورة' }).first().click(); await (await fc).setFiles(PHOTO); await page.waitForTimeout(4500) ; }
       await page.screenshot({ path: `${OUT}/16-verify-filled.png`, fullPage: true }); L('AFTER UPLOADS: ' + await text(1500))
       await page.locator('.dash-tabs button').first().click(); await page.locator('.slot').first().click(); await page.waitForTimeout(2000)
       await page.locator('.verify-send').click(); await page.waitForTimeout(3000); await shot('17-sent'); L('SENT: ' + await text(900))

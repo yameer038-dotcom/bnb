@@ -3,7 +3,7 @@ import { signInHref } from './signInLink.js'
 import { api } from './api.js'
 import { UserContext } from './auth.js'
 import { LANGUAGES, LangContext, loadStrings, pickLang } from './i18n/index.js'
-import { themeFor } from './theme.js'
+import { platformTheme, themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Assistant, { resetAssistant } from './pages/Assistant.jsx'
 import { clearPrivateData } from './privacy.js'
@@ -14,6 +14,7 @@ import HostingBar, { hostingTab } from './components/HostingBar.jsx'
 import SearchBar from './components/SearchBar.jsx'
 import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
+import Button from './components/Button.jsx'
 import { Mark } from './components/Icons.jsx'
 import { PageSkeleton } from './components/Skeleton.jsx'
 import { platformFor } from './platform.js'
@@ -202,7 +203,6 @@ function Shell({ lang, wanted, setLang }) {
 
   const onPlacePage = page === 'place' || page === 'book'
   const current = onPlacePage && place?.id === id ? place : null
-  const theme = current ? themeFor(current.type) : themeFor(search.filters.type, search.city)
 
   let content = <p>{t.loading}</p>
   const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
@@ -212,6 +212,7 @@ function Shell({ lang, wanted, setLang }) {
   const dashboard = (hosting && page === 'hosting') || page === 'family'
   // Travel, hosting or medical trips (src/platform.js): sets the accent colour through data-platform.
   const platform = platformFor(page, { hosting })
+  const theme = platformTheme(platform) ?? (current ? themeFor(current.type) : themeFor(search.filters.type, search.city))
   if (page === 'feedback') content = <Feedback />
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
@@ -270,7 +271,7 @@ function Shell({ lang, wanted, setLang }) {
   else content = ( // an address the app does not know (E2E-01), or a place address with no place in it (FE4-16)
     <section className="narrow stack">
       <h1>{t.pageNotFound}</h1>
-      <a className="button" href="#/">{t.goHome}</a>
+      <Button href="#/">{t.goHome}</Button>
     </section>
   )
 

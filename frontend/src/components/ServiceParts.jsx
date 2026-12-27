@@ -1,3 +1,4 @@
+import { PhotoCard } from './Card.jsx'
 import { useEffect, useState } from 'react'
 import { clearDraft, useDraft } from '../drafts.js'
 import { useUser } from '../auth.js'
@@ -48,20 +49,19 @@ export function GuidePicture({ name = '' }) {
 export function DriverCard({ driver, query = '' }) {
   const { t, tr } = useLang()
   return (
-    <article className="card car-card">
-      <a className="card-link" href={`#/ride/${driver.id}${query}`}>
-        <span className="card-photo"><DriverPicture vehicle={driver.vehicle} />{driver.verified && <VerifiedPill />}</span>
-        <span className="card-head">
-          <span className="card-title"><bdi className="wrap">{tr(driver.title)}</bdi></span>
-          <span className="card-area">{tr(driver.area)}</span>
-        </span>
+    <PhotoCard
+      className="car-card"
+      href={`#/ride/${driver.id}${query}`}
+      title={<bdi className="wrap">{tr(driver.title)}</bdi>}
+      area={tr(driver.area)}
+      photo={<><DriverPicture vehicle={driver.vehicle} />{driver.verified && <VerifiedPill />}</>}
+    >
         <span className="muted">{t.more.vehicles[driver.vehicle]} · {fill(t.more.seatsUpTo, { n: driver.seats })}</span>
         {driver.ride_price != null && (
           <span className="card-price"><strong>{money(driver.ride_price)}</strong> {t.more.forTheRide}</span>
         )}
         {driver.provider_name && <span className="muted">{t.more.company}: <bdi>{driver.provider_name}</bdi></span>}
-      </a>
-    </article>
+    </PhotoCard>
   )
 }
 
@@ -69,24 +69,25 @@ export function DriverCard({ driver, query = '' }) {
 export function GuideCard({ guide, query = '' }) {
   const { t, tr } = useLang()
   return (
-    <article className="card car-card">
-      <a className="card-link" href={`#/guide/${guide.id}${query}`}>
-        <span className="card-photo">
+    <PhotoCard
+      className="car-card"
+      href={`#/guide/${guide.id}${query}`}
+      title={<bdi className="wrap">{tr(guide.title)}</bdi>}
+      area={tr(guide.area)}
+      photo={(
+        <>
           <GuidePicture name={tr(guide.title)} />
           {guide.verified && <VerifiedPill />}
           {guide.licensed && <span className={`badge${guide.verified ? ' badge-bottom' : ''}`}>{t.more.licensed}</span>}
-        </span>
-        <span className="card-head">
-          <span className="card-title"><bdi className="wrap">{tr(guide.title)}</bdi></span>
-          <span className="card-area">{tr(guide.area)}</span>
-        </span>
+        </>
+      )}
+    >
         <span className="muted">{guide.specialties.slice(0, 3).map((s) => t.more.specialties[s]).join(' · ')}</span>
         <span className="muted">{guide.languages.map((l) => l.toUpperCase()).join(' · ')}</span>
         <span className="card-price">
           <strong>{money(guide.tour_price ?? guide.price)}</strong> {guide.tour_price != null && guide.tour_price !== guide.price ? t.more.halfDay : t.more.fullDay} · {t.more.perGroup}
         </span>
-      </a>
-    </article>
+    </PhotoCard>
   )
 }
 
