@@ -41,3 +41,11 @@ test('a long trip across many cities keeps going', () => {
   assert.equal(end, '2027-06-10')
   assert.equal(routePoints(legs).length, 11)
 })
+
+test('the same dates as the trip agents on the server (backend/tests/test_trip_agents.py)', async () => {
+  const { readFileSync } = await import('node:fs')
+  for (const c of JSON.parse(readFileSync(new URL('./tripSchedule.cases.json', import.meta.url)))) {
+    const out = schedule(c.legs, c.start)
+    assert.deepEqual(out.legs.map((leg, i) => Object.fromEntries(Object.keys(c.dates[i]).map((k) => [k, leg[k]]))), c.dates)
+  }
+})

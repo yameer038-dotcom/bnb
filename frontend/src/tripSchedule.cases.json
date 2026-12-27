@@ -1,0 +1,13 @@
+[
+  {"start": "2030-03-30",
+   "legs": [{"kind": "ride", "from_place": "airport_damascus", "to_place": "tartus"}, {"kind": "stay", "city": "tartus", "nights": 2},
+            {"kind": "guide", "city": "tartus"}, {"kind": "ride", "from_place": "tartus", "to_place": "aleppo"}, {"kind": "car", "city": "aleppo", "days": 2},
+            {"kind": "stay", "city": "aleppo", "nights": 3}],
+   "dates": [{"date": "2030-03-30"}, {"check_in": "2030-03-30", "check_out": "2030-04-01"}, {"date": "2030-03-31"}, {"date": "2030-04-01"},
+             {"start": "2030-04-01", "end": "2030-04-03"}, {"check_in": "2030-04-01", "check_out": "2030-04-04"}],
+   "end": "2030-04-04"},
+  {"start": "2030-12-31",
+   "legs": [{"kind": "car", "city": "homs", "days": 1}, {"kind": "guide", "city": "hama"}, {"kind": "stay", "city": "hama", "nights": 1}, {"kind": "guide", "city": "hama"}],
+   "dates": [{"start": "2030-12-31", "end": "2031-01-01"}, {"date": "2031-01-01"}, {"check_in": "2031-01-01", "check_out": "2031-01-02"}, {"date": "2031-01-01"}],
+   "end": "2031-01-02"}
+]

@@ -1429,3 +1429,16 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .card-photo, .saved-photo > a, .gallery-grid { border-radius: 14px; background: #eeeae2; }
 @media (max-width: 719px) { .car-search input[type='date'], .two input[type='date'] { padding-inline: 8px 6px; letter-spacing: -0.3px; } }
 @media (max-width: 719px) { .place-phone-extras { gap: 8px; } .place-phone-extras p { margin: 0; } .card .event-date-chip { font-size: 10px; white-space: nowrap; letter-spacing: -0.2px; } }
+
+/* The trip agents */
+.journey-agents-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.journey-agents-row label { display: flex; flex-direction: column; gap: 4px; max-width: 200px; }
+.agents { max-width: 720px; margin-inline: auto; }
+.agent-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.agent { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid #e6e2d8; border-radius: 14px; background: #fff; }
+.agent > .stack-tight { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.agent-why { font-size: 14px; color: #3d5c4a; }
+.agent-mark { font-weight: 700; color: #2f5d46; }
+.agent.working .agent-mark { animation: agent-wait 1s ease-in-out infinite; }
+@keyframes agent-wait { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .agent.working .agent-mark { animation: none; } }

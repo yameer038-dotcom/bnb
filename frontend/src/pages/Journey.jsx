@@ -20,6 +20,9 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { EventsDuring } from '../components/EventParts.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
+import { DEMO } from '../demo.js'
+import { picksOf } from '../agentRun.js'
+import TripAgents from '../components/TripAgents.jsx'
 
 // #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
 // legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
@@ -331,6 +334,8 @@ export default function Journey({ meta }) {
   const [other, setOther] = useState(() => (journey.forPerson?.name ? { on: true, ...journey.forPerson } : { on: false, name: '', phone: '' }))
   const [sending, setSending] = useState(false)
   const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
+  const [budget, setBudget] = useState('')
+  const [agents, setAgents] = useState(null) // what the agents were asked, while they work
 
   useEffect(() => {
     try {
@@ -375,6 +380,15 @@ export default function Journey({ meta }) {
     setLegs([...journey.legs, fresh])
   }
 
+  const askAgents = (givenLegs) => setAgents({
+    message: journey.text, legs: givenLegs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: Number(budget) || null,
+  })
+  const takeTrip = (run) => {
+    update({ legs: run.legs, start: run.start, travellers: run.travellers, picks: picksOf(run), results: {}, step: 'review' })
+    setAgents(null)
+  }
+  if (agents) return <TripAgents meta={meta} request={agents} onDone={takeTrip} onClose={() => setAgents(null)} />
+
   const goStep = (step) => update({ step })
   const next = (index) => goStep(index + 1 < legs.length ? index + 1 : 'review')
 
@@ -390,9 +404,19 @@ export default function Journey({ meta }) {
         <div className="journey-ask">
           <textarea className="field" rows={3} dir="auto" maxLength={2000} aria-label={t.jr.describe} placeholder={t.jr.placeholder}
             value={journey.text} onChange={(e) => update({ text: e.target.value })} />
-          <button type="button" className="button" disabled={reading || journey.text.trim().length < 3} onClick={layOut}>
-            {reading ? t.jr.reading : t.jr.layOut}
-          </button>
+          <div className="journey-agents-row">
+            {!DEMO && (
+              <>
+                <label>{t.jr.agents.budget}
+                  <input className="field" type="number" min={1} inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} />
+                </label>
+                <button type="button" className="button" disabled={journey.text.trim().length < 3} onClick={() => askAgents([])}>{t.jr.agents.go}</button>
+              </>
+            )}
+            <button type="button" className={DEMO ? 'button' : 'outline'} disabled={reading || journey.text.trim().length < 3} onClick={layOut}>
+              {reading ? t.jr.reading : t.jr.layOut}
+            </button>
+          </div>
         </div>
         {note && <p className="note">{note}</p>}
 
@@ -411,6 +435,7 @@ export default function Journey({ meta }) {
               {Object.entries(t.jr.add).map(([kind, label]) => <button type="button" key={kind} className="chip" onClick={() => addLeg(kind)}>{label}</button>)}
             </div>
             <button type="button" className="button journey-begin" disabled={!legs.length} onClick={() => goStep(0)}>{t.jr.begin} {arrow}</button>
+            {!DEMO && legs.length > 0 && <button type="button" className="outline journey-begin" onClick={() => askAgents(journey.legs)}>{t.jr.agents.choose}</button>}
             <p><a href="#/plan">{t.jr.oneCity}</a></p>
           </section>
           <aside className="journey-side">
@@ -564,6 +589,7 @@ function ReviewLine({ meta, leg, pick }) {
       <strong>{legTitle(t, leg, name)}</strong>
       <span className="muted">{legWhen(t, leg, day)}</span>
       {pick && <span><bdi>{tr(pick.item.title ?? pick.item.name)}</bdi></span>}
+      {pick?.reason && <span className="agent-why" dir="auto">{pick.reason}</span>}
     </>
   )
 }
