@@ -18,18 +18,17 @@ export function SideSwitch({ current }) {
   )
 }
 
-/** The same choice as two large cards (the welcome page). */
-export function SideCards() {
-  const { t } = useLang()
+/** The same choice as two squares, under the map of the choice page. */
+export function SideSquares() {
+  const { t, arrow } = useLang()
   return (
-    <nav className="platform-cards" aria-label={t.pf.switchLabel}>
-      {SIDES.map((side) => (
-        <a key={side} href={SIDE_HOME[side]} data-platform-link={side}>
-          <span className="platform-icon"><ServiceIcon name={ICON[side]} size={30} /></span>
-          <span className="platform-text">
-            <b>{t.pf.names[side]}</b>
-            <small>{t.pf.hints[side]}</small>
-          </span>
+    <nav className="arrive-squares" aria-label={t.pf.welcomeTitle}>
+      {['medical', 'traverse'].map((side) => (
+        <a key={side} href={SIDE_HOME[side]} data-side={side}>
+          <span className="square-icon"><ServiceIcon name={side === 'medical' ? 'medical' : 'case'} size={30} /></span>
+          <b>{t.pf.squares[side].title}</b>
+          <ul>{t.pf.squares[side].lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          <span className="square-open">{t.pf.open} <span aria-hidden="true">{arrow === '→' ? '›' : '‹'}</span></span>
         </a>
       ))}
     </nav>

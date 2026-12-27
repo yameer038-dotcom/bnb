@@ -1,6 +1,6 @@
 # The medical side: what is built, and what needs new backend work
 
-A traveller picks Travel or Medical tourism after signing in, and the first time the app is opened (`#/welcome`). The pick is kept in
+A traveller picks Travel or Medical tours after signing in, and the first time the app is opened (`#/welcome`). The pick is kept in
 the browser until sign-out (`frontend/src/platform.js`).
 
 | Address | Page |

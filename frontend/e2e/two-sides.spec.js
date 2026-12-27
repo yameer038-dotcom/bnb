@@ -1,4 +1,4 @@
-// The two sides of a traveller: Travel and Medical tourism. The question on the first visit and after signing in, what each side
+// The two sides of a traveller: Travel and Medical tours. The question on the first visit and after signing in, what each side
 // shows, the way from a clinic to stays and rides, and that the pick is forgotten on sign-out.
 import { expect, test } from './fixtures.js'
 import { GUEST, HOST, english, inDays, signIn } from './helpers.js'
@@ -12,11 +12,18 @@ test.describe('English', () => {
 
   test('the first visit asks once, and the pick is remembered', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'What are you travelling for?' })).toBeVisible()
-    const cards = page.locator('.platform-cards a')
+    await expect(page.getByRole('heading', { name: 'How are you coming to Syria?' })).toBeVisible()
+    const cards = page.locator('.arrive-squares a')
     await expect(cards).toHaveCount(2)
-    await cards.filter({ hasText: 'Medical tourism' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Medical tourism' })).toBeVisible()
+    // just under the map, side by side, over a map that did load, with the line about what the two sides share
+    const map = page.locator('.syria-map img')
+    await expect.poll(() => map.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
+    const [medical, traveler, drawn] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox(), map.boundingBox()])
+    expect(medical.y).toBe(traveler.y)
+    expect(Math.abs(medical.y - (drawn.y + drawn.height))).toBeLessThan(24)
+    await expect(page.locator('.arrive-note')).toContainText('places near your clinic and its taxis')
+    await cards.filter({ hasText: 'Medical tours' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Medical tours' })).toBeVisible()
     await page.goto('/')
     await expect(page).toHaveURL(/#\/medical$/)
     await page.locator('.side-switch').getByRole('link', { name: 'Travel' }).click()
@@ -66,18 +73,18 @@ test.describe('English', () => {
     await expect(page.locator('a.service-card').first()).toBeVisible()
     await expect(page.locator('main')).not.toContainText(/medical|clinic/i)
     await page.goto('/#/welcome')
-    await page.locator('.platform-cards a').first().click()
+    await page.locator('.arrive-squares').getByRole('link', { name: /Traveler/ }).click()
     await expect(page.locator('.assistant-services a.service').first()).toBeVisible()
     await expect(page.locator('.assistant-services')).not.toContainText(/medical|clinic/i)
   })
 
   test('a medical question on the Travel side gets a way to the medical side, no clinic', async ({ page }) => {
     await page.goto('/')
-    await page.locator('.platform-cards a').first().click()
+    await page.locator('.arrive-squares').getByRole('link', { name: /Traveler/ }).click()
     await page.locator('.assistant-box textarea').fill('I need a dentist in Damascus')
     await page.locator('.assistant-box textarea').press('Enter')
-    await expect(page.getByText('Clinics and treatments are on the Medical tourism side.')).toBeVisible()
-    await page.getByRole('link', { name: 'Open Medical tourism' }).click()
+    await expect(page.getByText('Clinics and treatments are on the Medical tours side.')).toBeVisible()
+    await page.getByRole('link', { name: 'Open Medical tours' }).click()
     await expect(page.locator('.specialties')).toBeVisible()
   })
 
@@ -127,9 +134,12 @@ test.describe('English', () => {
     await expect(page.locator('#stays')).toContainText('No place near the clinic is free')
   })
 
-  test('an old link to the trip builder still opens it; unknown medical addresses say so', async ({ page }) => {
+  test('an old link to the trip builder still opens it, also when the account answers late; unknown medical addresses say so', async ({ page }) => {
+    await page.route('**/api/auth/me', async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue() })
     await page.goto(`/#/medical?clinic_id=clinic-demo-1&procedure=dental_implants&start=${inDays(200)}&guests=2&airport=damascus`)
+    await page.waitForResponse('**/api/auth/me')
     await expect(page.locator('.plan-summary .total dd')).toBeVisible()
+    await expect(page).toHaveURL(/#\/medical\/plan\?/)
     await page.goto('/#/medical/clinic/nope')
     await expect(page.getByRole('heading', { name: 'This clinic is no longer available.' })).toBeVisible()
     await page.goto('/#/medical/specialty/nope')
@@ -145,7 +155,7 @@ test('in Arabic the medical side is all in Arabic, right to left, and fits a sma
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(page.locator('main h1')).toHaveText(/[\u0600-\u06FF]/)
     if (path.includes('clinic-demo')) await expect(page.locator('.clinic-total')).toBeVisible()
-    await expect(page.locator('main')).not.toContainText(/Clinic|Treatment|Stays|Travel|undefined|\{/)
+    await expect(page.locator('main')).not.toContainText(/Clinic|Treatment|Stays|Travel|Damascus|undefined|\{/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0)
   }
 })

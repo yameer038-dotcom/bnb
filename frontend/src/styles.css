@@ -1171,7 +1171,7 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 .medfile-answered { font-weight: 600; text-align: start; }
 .medfile h4 { scroll-margin-top: 90px; }
 
-/* Phase 1 building blocks: screen-reader-only text, loading skeletons, and the welcome cards. */
+/* Phase 1 building blocks: screen-reader-only text, loading skeletons, step bar, sheet and calendar. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skeleton-page { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; }
 .skeleton { border-radius: var(--radius-m); background: linear-gradient(90deg, #eeeae2 25%, #f6f3ec 50%, #eeeae2 75%); background-size: 200% 100%; animation: skeleton-shine 1.4s ease-in-out infinite; }
@@ -1181,15 +1181,6 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 .skeleton-line.short { width: 35%; }
 @keyframes skeleton-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; background: #eeeae2; } }
-.platform-cards { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
-.platform-cards a { display: flex; align-items: center; gap: var(--space-4); min-height: 72px; padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-l); background: var(--surface); color: var(--ink); text-decoration: none; }
-.platform-cards a:hover { border-color: var(--ink); box-shadow: var(--shadow-1); }
-.platform-cards .platform-icon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: var(--radius-m); background: var(--accent-soft); color: var(--accent-deep); }
-.platform-cards a[data-platform-link='medical'] .platform-icon { background: #d3ece9; color: #10454c; }
-.platform-cards a[data-platform-link='traverse'] .platform-icon { background: #e7efe4; color: #1f4231; }
-.platform-cards .platform-text { display: flex; flex-direction: column; gap: 2px; }
-.platform-cards b { font-size: 17px; }
-.platform-cards small { color: var(--ink-muted); font-size: 14px; }
 .step-bar { display: flex; flex-direction: column; gap: 6px; }
 .step-bar-track { display: flex; gap: 6px; }
 .step-bar-track span { flex: 1; height: 4px; border-radius: 2px; background: #e5e0d5; }
@@ -1215,12 +1206,10 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 .range-day:disabled:not(.booked) { opacity: 0.4; }
 .range-cal-nights { margin: var(--space-2) 0 0; color: var(--accent-deep); }
 
-/* The two sides (components/SideSwitch.jsx): Travel | Medical tourism on top of both home pages. */
+/* The two sides (components/SideSwitch.jsx): Travel | Medical tours on top of both home pages. */
 .side-switch { display: inline-flex; max-width: 100%; padding: 4px; border-radius: 999px; background: var(--ground-soft); }
 .side-switch a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 var(--space-4); border-radius: 999px; color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; }
 .side-switch a[aria-current='page'] { background: var(--surface); color: var(--accent-deep); box-shadow: var(--shadow-1); }
-.welcome { padding-top: var(--space-5); }
-.welcome-hello { font-size: 18px; font-weight: 600; color: var(--accent-deep); }
 
 /* The medical side (pages/MedicalSide.jsx) */
 .medical-side { max-width: 960px; margin: 0 auto; padding-top: var(--space-3); }
@@ -1282,3 +1271,43 @@ a.specialty:hover, .clinic-card:hover { border-color: var(--accent); box-shadow:
 .trip-progress li.done { color: var(--ink); }
 .trip-progress li.done::after { border-color: var(--accent); background: var(--accent); }
 .trip-progress li[aria-current='step'] { font-weight: 700; }
+
+/* The choice page (pages/Welcome.jsx): the title over a map of Syria, and two squares just under it. */
+.arrive-bg { background: var(--ground); }
+.arrive { position: relative; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding-bottom: var(--space-4); }
+.arrive-title { position: relative; z-index: 1; padding-top: var(--space-4); }
+.arrive-title::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gutter)) -8px; background: linear-gradient(to bottom, var(--ground) 55%, rgba(251, 248, 242, 0)); }
+.arrive-title p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.arrive-title h1 { margin: 2px 0 0; font-size: 24px; }
+.syria-map { position: relative; aspect-ratio: 390 / 349; margin: -34px calc(-1 * var(--gutter)) -8px; }
+.syria-map img, .syria-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.syria-map text { font-family: 'Readex Pro', system-ui, sans-serif; }
+.map-city { fill: #1f3a2c; stroke: rgba(251, 248, 242, 0.92); stroke-width: 3.2px; stroke-linejoin: round; paint-order: stroke; }
+.map-country { fill: #9c927e; font-size: 8px; font-weight: 500; letter-spacing: 2.5px; }
+.map-country.small { font-size: 6.5px; letter-spacing: 1.5px; }
+.syria-map .map-water { fill: #3f8a9b; font: italic 8.5px Georgia, serif; }
+.syria-map .map-water.sea { fill: #5e9aa3; font-size: 9.5px; letter-spacing: 1.5px; }
+.map-syria { fill: var(--accent); opacity: 0.28; font-size: 17px; font-weight: 600; letter-spacing: 9px; }
+.map-syria.other { opacity: 0.32; font-size: 10px; font-weight: 400; letter-spacing: 3px; }
+.map-north { fill: #7a6e58; opacity: 0.7; font-size: 7px; font-weight: 600; }
+[lang='ar'] .syria-map text { letter-spacing: 0; font-family: 'Readex Pro', system-ui, sans-serif; font-style: normal; } /* Arabic letters join */
+.arrive-squares { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.arrive-squares a { --side: #2f5d46; --side-soft: #e7efe4; min-height: 200px; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) 14px; border: 2px solid var(--side-soft); border-radius: var(--radius-xl); background: rgba(255, 255, 255, 0.94); box-shadow: 0 6px 22px rgba(29, 36, 32, 0.12); color: var(--ink); text-decoration: none; transition: border-color 0.15s; }
+.arrive-squares a[data-side='medical'] { --side: #1f6f7a; --side-soft: #d3ece9; }
+.arrive-squares a:hover { border-color: var(--side); }
+.square-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--side); color: #fff; }
+.arrive-squares b { font-size: 18px; line-height: 1.2; }
+.arrive-squares ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #3d4540; }
+.arrive-squares li { display: flex; align-items: baseline; gap: 6px; }
+.arrive-squares li::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--side); transform: translateY(-2px); }
+.square-open { margin-top: auto; color: var(--side); font-size: 13px; font-weight: 600; }
+.arrive-note { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.92); font-size: 12px; color: #3d4540; }
+.arrive-note svg { flex: none; color: #1f6f7a; }
+/* A wide screen: the map keeps to a height that leaves the squares in view, and its sides fade like its top and bottom. */
+@media (min-width: 720px) {
+  .arrive-title { text-align: center; }
+  .arrive-title h1 { font-size: 30px; }
+  .syria-map { width: min(100%, 52vh * 390 / 349); min-width: 380px; margin: -30px auto -8px; -webkit-mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent); mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent); }
+  .arrive-squares a { padding: var(--space-4); min-height: 0; }
+  .arrive-squares ul, .arrive-note { font-size: 14px; }
+}

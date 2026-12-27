@@ -128,7 +128,7 @@ def test_without_ai_a_place_near_a_clinic_is_a_stay_search():
 def test_from_the_travel_side_the_clinics_stay_out_and_the_answer_points_to_the_medical_side(client, scripted):  # noqa: F811
     sent = scripted(
         reply(tool("search_clinics", procedure="dental_implants", city="damascus"), stop="tool_use"),
-        reply(text("That is on the Medical tourism side.")),
+        reply(text("That is on the Medical tours side.")),
     )
     body = client.post("/api/assistant", json={"message": "dental implants in Damascus", "lang": "en", "side": "travel"}).json()
     told = str(sent[1][-1])

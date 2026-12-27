@@ -9,7 +9,7 @@ let tests = 0
 
 export const test = base.extend({
   allowServerErrors: [[], { option: true }],
-  // Someone who has not picked Travel or Medical tourism is asked first (#/welcome). Most tests are about what comes after,
+  // Someone who has not picked Travel or Medical tours is asked first (#/welcome). Most tests are about what comes after,
   // so they start as a person who picked Travel; two-sides.spec.js turns this off.
   pickedTravel: [true, { option: true }],
   // Every test comes from its own address, so the per-address limits on sign-ups and bookings (SEC-06) count one

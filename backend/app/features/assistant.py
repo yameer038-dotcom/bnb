@@ -862,7 +862,7 @@ def _run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dic
         return out
     if name in ("search_clinics", "propose_medical_trip") and state.get("side") == "travel":
         state["to_medical"] = True  # the page shows a button to the medical side under the reply
-        return {"error": "medical_side_only", "note": "Clinics and treatments are on the Medical tourism side of the app, not here. Say so in "
+        return {"error": "medical_side_only", "note": "Clinics and treatments are on the Medical tours side of the app, not here. Say so in "
                                                       "one sentence and that the button under your reply opens it. Name no clinic or price."}
     if name == "search_clinics":
         return tool_search_clinics(db, args, lang)

@@ -87,7 +87,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
-//   #/welcome (Travel or Medical tourism)
+//   #/welcome (How are you coming to Syria? Medical tours or Traveler)
 //   #/medical (the medical side's home)  #/medical/specialty/:key  #/medical/clinic/:id  #/medical/plan  #/medical/trips
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
@@ -115,7 +115,12 @@ function sideFor(page) {
   return side
 }
 
-const readRoute = () => window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')
+const readRoute = () => {
+  // The trip builder was at #/medical?…: its old links (from the assistant, or kept by a person) go to its new address first,
+  // so that everything after sees one address.
+  if (window.location.hash.startsWith('#/medical?')) window.history.replaceState(null, '', window.location.hash.replace('#/medical?', '#/medical/plan?'))
+  return window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')
+}
 
 function useRoute() {
   const [route, setRoute] = useState(readRoute)
@@ -224,7 +229,7 @@ function Shell({ lang, wanted, setLang }) {
   const searchBar = !choosing && page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
   const guestTabs = !choosing && !hosting && Boolean(user) && !(user.role === 'admin' && (page === 'admin' || page === 'medical-admin'))  // the admin's page has no guest tab to mark
   const dashboard = (hosting && page === 'hosting') || page === 'family'
-  // Travel, medical tourism or hosting (src/platform.js): sets the accent colour through data-platform.
+  // Travel, medical tours or hosting (src/platform.js): sets the accent colour through data-platform.
   const side = undecided ? 'traverse' : sideOf(page)
   const platform = platformFor(page, { hosting, side })
   const theme = platformTheme(platform) ?? (current ? themeFor(current.type) : themeFor(search.filters.type, search.city))
@@ -250,8 +255,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
   else if (page === 'medical') {
-    // The trip builder was at #/medical itself: its old links (from the assistant, or kept by a person) still open it.
-    if (id === 'plan' || (!id && window.location.hash.startsWith('#/medical?'))) content = <MedicalTrip meta={meta} />
+    if (id === 'plan') content = <MedicalTrip meta={meta} />
     else content = <MedicalSide key={`${id}/${extra}`} view={id} id={extra} meta={meta} />
   }
   else if (page === 'medical-doctor') content = user === undefined ? <p>{t.loading}</p> : <MedicalDoctor />
@@ -298,7 +302,7 @@ function Shell({ lang, wanted, setLang }) {
   return (
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
-      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme} data-platform={platform}>
+      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${choosing ? ' arrive-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme} data-platform={platform}>
         <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>{t.skipToContent}</button>
         {hosting ? (
           <HostingBar tab={hostingTab(page, id)} refresh={`${page}/${id}`}>

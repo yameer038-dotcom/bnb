@@ -1,6 +1,6 @@
 // A traveller uses one of two sides of the app, and picks it after signing in (#/welcome):
 //   traverse: Travel (stays, cars, rides, guides, events, trips), with nothing medical in it
-//   medical:  Medical tourism (clinics and treatments, with stays near the clinic and rides to it)
+//   medical:  Medical tours (clinics and treatments, with stays near the clinic and rides to it)
 // Hosting ("hostlers") is not a choice next to them: hosts reach it as before, from the header and the menu.
 // The side sets the tabs and, through data-platform on the page's root, the accent colour.
 // The admin pages stay outside: they keep the travelling look.
@@ -10,7 +10,7 @@ export const SIDES = ['traverse', 'medical']
 // Where each side starts.
 export const SIDE_HOME = { traverse: '#/', medical: '#/medical' }
 
-// Pages that belong to Medical tourism. The medical admin is an admin page, so it is not one of them.
+// Pages that belong to Medical tours. The medical admin is an admin page, so it is not one of them.
 export const MEDICAL_PAGES = ['medical', 'medical-doctor', 'medical-invite']
 
 // Pages both sides lead to (a stay near the clinic, a ride from the airport, messages…): they keep the side the person is on.

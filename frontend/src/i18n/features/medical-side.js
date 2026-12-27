@@ -1,7 +1,7 @@
 // The medical side's home, specialty and clinic pages, its tabs, and the steps of the trip builder (pages/MedicalSide.jsx).
 export const en = {
   ms: {
-    title: 'Medical tourism',
+    title: 'Medical tours',
     intro: 'Choose a specialty or a clinic. We show stays near it and rides from the airport and from your stay.',
     specialties: 'Specialties',
     clinics: 'Clinics',
@@ -151,7 +151,7 @@ export const fr = {
 
 export const de = {
   ms: {
-    title: 'Medizintourismus',
+    title: 'Medizinreisen',
     intro: 'Wählen Sie ein Fachgebiet oder eine Klinik. Wir zeigen Unterkünfte in der Nähe und Fahrten vom Flughafen und von Ihrer Unterkunft.',
     specialties: 'Fachgebiete',
     clinics: 'Kliniken',

@@ -191,10 +191,10 @@ const ASKS = {
 }
 
 const ANSWER = {
-  en: ['Clinics and treatments are on the Medical tourism side.', 'Open Medical tourism'],
+  en: ['Clinics and treatments are on the Medical tours side.', 'Open Medical tours'],
   ar: ['العيادات والعلاجات موجودة بقسم السياحة العلاجية.', 'افتح السياحة العلاجية'],
   fr: ['Les cliniques et les soins se trouvent dans la partie Tourisme médical.', 'Ouvrir le tourisme médical'],
-  de: ['Kliniken und Behandlungen finden Sie im Bereich Medizintourismus.', 'Medizintourismus öffnen'],
+  de: ['Kliniken und Behandlungen finden Sie im Bereich Medizinreisen.', 'Medizinreisen öffnen'],
 }
 
 test.describe('the assistant with the AI off', () => {

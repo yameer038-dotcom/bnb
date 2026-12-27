@@ -102,7 +102,7 @@ test('an address outside the app in "next" is not followed', async ({ page }) =>
     await page.getByLabel('Email').fill(GUEST)
     await page.locator('input[type="password"]').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/#\/$/)
+    await expect(page).toHaveURL(/#\/welcome$/) // where a traveller lands with nothing to go back to
     expect(new URL(page.url()).host).toBe(new URL(page.url()).host)
     await page.request.post('/api/auth/logout')
     await page.evaluate(() => { window.location.hash = '#/' })
