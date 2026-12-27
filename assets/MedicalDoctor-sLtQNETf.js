@@ -1,0 +1,1 @@
+import{u as s,y as o,j as e}from"./index-DzoeGITC.js";import"./digits-DsNf_6_I.js";function u(){const{t:r}=s(),{user:t}=o();return e.jsx("p",{className:"narrow note",children:r.errors.demo_only})}export{u as default};

@@ -1,0 +1,1 @@
+import{u as t,j as e,aA as a}from"./index-DzoeGITC.js";function r(){const{t:s}=t();return e.jsxs("section",{className:"narrow stack welcome",children:[e.jsx("h1",{children:s.pf.welcomeTitle}),e.jsx("p",{className:"muted",children:s.pf.welcomeIntro}),e.jsx(a,{cards:!0})]})}export{r as default};
