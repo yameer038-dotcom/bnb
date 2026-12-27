@@ -24,6 +24,7 @@ def no_real_model(monkeypatch):
 
     monkeypatch.setattr(trip_agents, "ask_pick", refuse)
     monkeypatch.setattr(trip_builder, "ask_model", refuse)
+    monkeypatch.setattr(trip_agents, "suggest_trip", refuse)
 
 
 @pytest.fixture
@@ -116,6 +117,17 @@ def test_the_planner_reads_words(client, monkeypatch):
     planned = next(e for e in events if e["type"] == "planner" and e["status"] == "done")
     assert (planned["start"], planned["travellers"], len(planned["legs"])) == (start, 3, 1)
     assert results(events)[0][0]["item"]["city"] == "hama"
+
+
+def test_with_no_place_named_the_planner_suggests_a_trip(client, monkeypatch):
+    nothing = {"start_date": None, "travellers": None, "legs": []}
+    monkeypatch.setattr(trip_builder, "ask_model", lambda text: nothing)
+    monkeypatch.setattr(trip_agents, "suggest_trip", lambda text: {**nothing, "legs": [{"kind": "stay", "city": "hama", "nights": 4}]})
+    events = run(client, message="a family trip for a few days")
+    planned = next(e for e in events if e["type"] == "planner" and e["status"] == "done")
+    assert planned["suggested"] is True and events[-1]["type"] == "done"
+    monkeypatch.setattr(trip_agents, "suggest_trip", lambda text: nothing)  # not about travelling at all
+    assert run(client, message="what is two plus two")[-1] == {"type": "error", "code": "trip_not_understood"}
 
 
 def test_no_ai_to_read_words_and_bad_requests(client, monkeypatch):

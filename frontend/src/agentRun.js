@@ -3,7 +3,7 @@
 export const emptyRun = () => ({ legs: null, start: '', travellers: 0, steps: {}, check: null, finished: false, error: '' })
 
 export function applyEvent(run, e) {
-  if (e.type === 'planner') return e.status === 'done' ? { ...run, legs: e.legs, start: e.start, travellers: e.travellers } : run
+  if (e.type === 'planner') return e.status === 'done' ? { ...run, legs: e.legs, start: e.start, travellers: e.travellers, suggested: Boolean(e.suggested) } : run
   if (e.type === 'step') return { ...run, steps: { ...run.steps, [e.index]: e } }
   if (e.type === 'checker') {
     if (e.status !== 'done') return run

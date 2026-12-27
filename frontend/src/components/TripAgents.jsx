@@ -44,7 +44,8 @@ export default function TripAgents({ meta, request, onDone, onClose }) {
       <p className="muted">{a.intro}</p>
       <ol className="agent-list" aria-live="polite">
         {row('planner', 'trip', a.planner, run.legs ? 'done' : 'working',
-          run.legs ? fill(a.plannerDone, { n: run.legs.length }) : a.plannerWorking)}
+          run.legs ? fill(a.plannerDone, { n: run.legs.length }) : a.plannerWorking,
+          run.suggested && <span className="agent-why">{a.suggested}</span>)}
         {run.legs?.map((leg, i) => {
           const step = run.steps[i]
           const state = step?.status === 'done' ? 'done' : step?.status === 'nothing' ? 'nothing' : 'working'
