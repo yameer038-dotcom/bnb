@@ -75,6 +75,7 @@ test('the skip link comes first, and the guest tab bar is reachable with Tab and
   await signIn(page, GUEST)
   await page.goto('/#/saved')
   await page.reload()
+  await expect(page.locator('nav.guest-nav')).toBeVisible() // the text loads first: before that the page is empty and Tab goes nowhere
   await page.evaluate(() => document.activeElement?.blur())
   await page.keyboard.press('Tab')
   expect(await focusedName(page)).toBe('button|Skip to the content')

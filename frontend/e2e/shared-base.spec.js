@@ -99,3 +99,16 @@ for (const lang of ['en', 'ar']) {
     }
   })
 }
+
+test('"Sign out", the last line of the account menu, can be reached in a low window', async ({ page }, testInfo) => {
+  await english(page)
+  await signIn(page, GUEST)
+  // the menu grew when the platform switch was added, and its end was below the screen of a small laptop
+  await page.setViewportSize(testInfo.project.name === 'phone' ? { width: 360, height: 640 } : { width: 1280, height: 600 })
+  await page.goto('/#/saved')
+  await expect(page.locator('main h1')).toBeVisible()
+  await page.locator('summary[aria-label="Account menu"]').click()
+  await page.getByRole('button', { name: 'Sign out' }).click({ timeout: 5000 })
+  await expect(page).toHaveURL(/#\/$/)
+  await expect(page.locator('nav.tab-bar')).toHaveCount(0)
+})

@@ -68,7 +68,9 @@ h2 { font-size: 19px; line-height: 1.3; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary:hover, .menu[open] summary { box-shadow: 0 2px 8px rgba(29, 36, 32, 0.14); }
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--deep); color: #fff; font-weight: 700; font-size: 14px; }
-.menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); min-width: 230px; padding: 8px 0; border-radius: 14px; background: #fff; box-shadow: 0 8px 28px rgba(29, 36, 32, 0.18); display: flex; flex-direction: column; }
+/* never taller than the window: on a small laptop "Sign out", the last line, was below the screen and could not be reached */
+.menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); min-width: 230px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; border-radius: 14px; background: #fff; box-shadow: 0 8px 28px rgba(29, 36, 32, 0.18); display: flex; flex-direction: column; }
+.menu-panel > * { flex-shrink: 0; }
 .menu-panel a, .menu-panel button { display: block; padding: 11px 18px; border: 0; background: none; text-align: start; text-decoration: none; color: #1d2420; }
 .menu-panel a:hover, .menu-panel button:hover { background: #f5f2ec; }
 .menu-panel hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid #ebe6dc; }
