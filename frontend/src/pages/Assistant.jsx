@@ -11,7 +11,8 @@ import { fill } from '../talkApi.js'
 import { useDataSaver } from '../dataSaver.js'
 import homePhotos from '../homePhotos.json'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
-import { PAGES } from './Services.jsx'
+import { PAGES, travelServices } from './Services.jsx'
+import { SideSwitch } from '../components/SideSwitch.jsx'
 import { Mark } from '../components/Icons.jsx'
 import { UserContext } from '../auth.js'
 
@@ -126,7 +127,7 @@ function ServiceChips() {
   const { t, tr } = useLang()
   const a = t.assistant
   const [services, setServices] = useState([])
-  useEffect(() => { servicesApi.services().then(setServices).catch(() => setServices([])) }, [])
+  useEffect(() => { servicesApi.services().then((all) => setServices(travelServices(all))).catch(() => setServices([])) }, [])
   return (
     <div className="assistant-services" aria-label={a.servicesLabel}>
       <span className="service on">{a.services.stays}</span>
@@ -200,7 +201,7 @@ export default function Assistant({ meta }) {
     const timeout = new AbortController()
     const giveUp = setTimeout(() => timeout.abort(), ASSISTANT_WAIT_MS)
     try {
-      const out = await send('POST', '/assistant', { message: clean, conversation_id: saved.conversationId, lang }, timeout.signal)
+      const out = await send('POST', '/assistant', { message: clean, conversation_id: saved.conversationId, lang, side: 'travel' }, timeout.signal)
       reply = { role: 'assistant', ...out }
       if (saved.request === mine && out.conversation_id) saved.conversationId = out.conversation_id
     } catch (e) {
@@ -263,6 +264,7 @@ export default function Assistant({ meta }) {
         <div className="home-hero">
           <HeroPhoto city={heroCity} />
           <div className="hero-inner">
+            <SideSwitch current="traverse" />
             <h1>{a.title}</h1>
             <p>{a.subtitle}</p>
             {box}
@@ -302,7 +304,7 @@ export default function Assistant({ meta }) {
               <span className="bot-mark" aria-hidden="true"><Mark /></span>
               <div className="bot-body">
                 {m.error && <p className="note error" role="alert">{t.errors[m.error] ?? t.errors.server}</p>}
-                {m.fallback && <p className="muted">{m.service === 'medical' ? t.medAsk.fallback : m.service === 'other' ? t.otherService : m.cars?.length || m.services?.length ? a.fallbackOther : a.fallback}</p>}
+                {m.fallback && <p className="muted">{m.service === 'medical' ? t.pf.onMedicalSide : m.service === 'other' ? t.otherService : m.cars?.length || m.services?.length ? a.fallbackOther : a.fallback}</p>}
                 {m.relaxed?.length > 0 && <p className="note" role="status">{a.relaxedNote.replace('{what}', m.relaxed.map((k) => a.relaxedNames[k]).join(', '))}</p>}
                 {m.reply && <p dir="auto" className="bot-text">{m.reply}</p>}
                 {m.places?.length > 0 && (
@@ -326,7 +328,7 @@ export default function Assistant({ meta }) {
                 {m.drafts?.map((d) => <DraftCard key={d.listing_id} draft={d} />)}
                 {m.trip && <TripCard trip={m.trip} meta={meta} />}
                 {m.medical && <MedicalCard trip={m.medical} />}
-                {m.fallback && m.service === 'medical' && <a className="button" href="#/medical">{t.medAsk.open}</a>}
+                {m.service === 'medical' && <a className="button" href="#/medical">{t.pf.openMedical}</a>}
               </div>
             </div>
           )

@@ -12,7 +12,7 @@ const TRIPS = /\/api\/medical\/trips$/
 test.use({ allowServerErrors: [/\/api\/medical\/(plan\?|trips$)/] })
 test.beforeEach(async ({ page }) => english(page))
 
-const address = (testInfo, base) => '/#/medical?' + new URLSearchParams({
+const address = (testInfo, base) => '/#/medical/plan?' + new URLSearchParams({
   procedure: 'dental_implants', clinic_id: 'clinic-demo-1', start: inDays(freshStart(testInfo, base)), guests: '2', airport: 'damascus',
 })
 

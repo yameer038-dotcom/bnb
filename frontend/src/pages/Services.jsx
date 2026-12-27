@@ -5,7 +5,10 @@ import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import BackLink from '../components/BackLink.jsx'
 
 // Where each live service opens.
-export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', events: '#/events', trip_planner: '#/journey', medical: '#/medical' }
+export const PAGES = { car_rental: '#/cars', transport: '#/transport', guides: '#/guides', events: '#/events', trip_planner: '#/journey' }
+
+/** The services of the Travel side: medical trips are a side of their own (platform.js). */
+export const travelServices = (services) => services.filter((s) => s.key !== 'medical')
 
 /** All services besides stays: live ones open, the others say "Coming soon". */
 export default function Services() {
@@ -13,7 +16,7 @@ export default function Services() {
   const [services, setServices] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
-    servicesApi.services().then(setServices).catch((e) => setError(e.message))
+    servicesApi.services().then((all) => setServices(travelServices(all))).catch((e) => setError(e.message))
   }, [])
 
   return (

@@ -17,7 +17,7 @@ import AccountMenu from './components/AccountMenu.jsx'
 import Button from './components/Button.jsx'
 import { Mark } from './components/Icons.jsx'
 import { PageSkeleton } from './components/Skeleton.jsx'
-import { platformFor } from './platform.js'
+import { platformFor, readSide, sideOf } from './platform.js'
 
 // Pages load when they are first visited, so the first screen does not download the whole app (PERF-01).
 const lazyNamed = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })))
@@ -54,6 +54,7 @@ const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
 const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
 const Verification = lazy(() => import('./pages/Verification.jsx'))
 const MedicalTrip = lazy(() => import('./pages/MedicalTrip.jsx'))
+const MedicalSide = lazy(() => import('./pages/MedicalSide.jsx'))
 const MedicalAdmin = lazy(() => import('./pages/MedicalAdmin.jsx'))
 const MedicalDoctor = lazy(() => import('./pages/MedicalDoctor.jsx'))
 const MedicalInvite = lazy(() => import('./pages/MedicalInvite.jsx'))
@@ -86,7 +87,8 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
-//   #/welcome ("What brings you to SYRIAbnb?": the three platforms)
+//   #/welcome (Travel or Medical tourism)
+//   #/medical (the medical side's home)  #/medical/specialty/:key  #/medical/clinic/:id  #/medical/plan  #/medical/trips
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
@@ -149,6 +151,17 @@ function Shell({ lang, wanted, setLang }) {
   // The landing page (#/) is the assistant; the map search is #/browse.
   const onHome = page === 'browse'
   const search = useSearch(onHome, meta)
+  // The app opened at its own address, not at a page: someone who has not picked a side yet is asked, someone who uses the
+  // medical side goes there. A host or an admin is not asked. Going to #/ later is the Travel home, nothing else.
+  const [opening, setOpening] = useState(() => readRoute().join('/') === '' && readSide() !== 'traverse')
+  const undecided = opening && page === ''
+  useEffect(() => {
+    if (!opening) return
+    if (page !== '') setOpening(false)
+    else if (readSide() === 'medical') window.location.replace('#/medical')
+    else if (user === null || user?.role === 'guest') window.location.replace('#/welcome')
+    else if (user) setOpening(false)
+  }, [opening, page, user])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -207,13 +220,16 @@ function Shell({ lang, wanted, setLang }) {
   let content = <p>{t.loading}</p>
   const hosting = sideFor(page) === 'hosting' && user?.role === 'host'
   // The guest's own pages: no stay search in the header there, their tabs instead.
-  const searchBar = page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
-  const guestTabs = !hosting && Boolean(user) && !(user.role === 'admin' && (page === 'admin' || page === 'medical-admin'))  // the admin's page has no guest tab to mark
+  const choosing = undecided || page === 'welcome'  // the one question of that page: no search and no tabs beside it
+  const searchBar = !choosing && page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
+  const guestTabs = !choosing && !hosting && Boolean(user) && !(user.role === 'admin' && (page === 'admin' || page === 'medical-admin'))  // the admin's page has no guest tab to mark
   const dashboard = (hosting && page === 'hosting') || page === 'family'
-  // Travel, hosting or medical trips (src/platform.js): sets the accent colour through data-platform.
-  const platform = platformFor(page, { hosting })
+  // Travel, medical tourism or hosting (src/platform.js): sets the accent colour through data-platform.
+  const side = undecided ? 'traverse' : sideOf(page)
+  const platform = platformFor(page, { hosting, side })
   const theme = platformTheme(platform) ?? (current ? themeFor(current.type) : themeFor(search.filters.type, search.city))
-  if (page === 'feedback') content = <Feedback />
+  if (undecided) content = <PageSkeleton />
+  else if (page === 'feedback') content = <Feedback />
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
   else if (page === 'credits') content = <Credits />
@@ -233,7 +249,11 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'guides') content = <Guides meta={meta} />
   else if (page === 'guide' && id) content = <Guide key={id} id={id} meta={meta} />
   else if (page === 'plan') content = <TripPlanner meta={meta} />
-  else if (page === 'medical') content = <MedicalTrip meta={meta} />
+  else if (page === 'medical') {
+    // The trip builder was at #/medical itself: its old links (from the assistant, or kept by a person) still open it.
+    if (id === 'plan' || (!id && window.location.hash.startsWith('#/medical?'))) content = <MedicalTrip meta={meta} />
+    else content = <MedicalSide key={`${id}/${extra}`} view={id} id={extra} meta={meta} />
+  }
   else if (page === 'medical-doctor') content = user === undefined ? <p>{t.loading}</p> : <MedicalDoctor />
   else if (page === 'medical-invite') content = <MedicalInvite />
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
@@ -292,12 +312,12 @@ function Shell({ lang, wanted, setLang }) {
         ) : (
         <header className="topbar">
           <div className="topbar-inner">
-            <a className="logo" href="#/" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
+            <a className="logo" href={platform === 'medical' ? '#/medical' : '#/'} dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
             <span className="tag">{t.demo}</span>
             {searchBar && <SearchBar meta={meta} search={search} />}
-            {!searchBar && user && page !== 'medical-admin' && <GuestNav tab={guestTab(page)} />}
+            {!searchBar && !choosing && user && page !== 'medical-admin' && <GuestNav tab={guestTab(page, id)} side={platform} />}
             <nav className="topbar-end">
-              <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>
+              {platform !== 'medical' && <a className="host-link services-link" href="#/services" aria-current={SERVICE_PAGES.includes(page) && page !== 'provider' ? 'page' : undefined}>{t.svc.menu}</a>}
               {user?.role === 'host'
                 ? <a className="host-link side-link" href="#/hosting">{t.hm.switchToHosting}</a>
                 : user?.role !== 'admin' && <a className="host-link side-link" href={user ? '#/become-host' : '#/signup?as=host'}>{t.hm.becomeHost}</a>}
@@ -312,10 +332,10 @@ function Shell({ lang, wanted, setLang }) {
         </header>
         )}
         {/* On the map page the search bar takes the header's place, so a signed-in guest gets their tabs in a thin row (wide screens; phones have the bottom bar). */}
-        {!hosting && user && page === 'browse' && <div className="guest-nav-row"><GuestNav tab={guestTab(page)} /></div>}
+        {!hosting && user && page === 'browse' && <div className="guest-nav-row"><GuestNav tab={guestTab(page)} side={platform} /></div>}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
         <main id="main" tabIndex={-1} ref={mainRef}><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<PageSkeleton />}>{content}</Suspense></ErrorBoundary></main>
-        {guestTabs && <GuestTabs tab={guestTab(page)} />}
+        {guestTabs && <GuestTabs tab={guestTab(page, id)} side={platform} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a> · <a href="#/privacy">{t.legal.footerPrivacy}</a> · <a href="#/terms">{t.legal.footerTerms}</a></p>
         </footer>

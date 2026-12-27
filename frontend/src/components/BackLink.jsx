@@ -2,7 +2,7 @@ import { useLang } from '../i18n/index.js'
 
 /**
  * "← Back": to the page the person came from. Opened directly (nothing to go back to),
- * to the start of the side they are on: Today for hosting, the home page for travelling.
+ * to the start of the side they are on: Today for hosting, the medical home, or the home page for travelling.
  */
 export default function BackLink() {
   const { t, arrow } = useLang()
@@ -12,7 +12,7 @@ export default function BackLink() {
   } catch {
     // Storage can be blocked: the home page.
   }
-  const home = side === 'hosting' ? '#/hosting' : '#/'
+  const home = side === 'hosting' ? '#/hosting' : window.location.hash.startsWith('#/medical/') ? '#/medical' : '#/'
   const back = (e) => {
     if (window.history.length > 1) {
       e.preventDefault()

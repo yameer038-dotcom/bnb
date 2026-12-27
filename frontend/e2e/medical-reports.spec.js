@@ -100,7 +100,7 @@ test('admin assigns a doctor, the patient uploads, the doctor answers, the patie
 
   // The patient sends a trip.
   await signIn(page, patientEmail)
-  await page.goto('/#/medical')
+  await page.goto('/#/medical/plan')
   await page.getByRole('button', { name: /Dental implants/ }).click()
   await page.getByRole('combobox', { name: 'Clinic', exact: true }).selectOption(CLINIC)
   await page.getByLabel('Arrival date').fill(inDays(freshStart(testInfo, 130)))
@@ -278,7 +278,7 @@ test('in Arabic on a small phone: upload, the doctor answers, the patient reads 
   expect(login.ok()).toBeTruthy()
   await page.addInitScript(() => localStorage.setItem('lang', 'ar'))
   await page.setViewportSize(small)
-  await page.goto('/#/medical')
+  await page.goto('/#/medical/plan')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   const reports = page.locator('article.med-trip', { hasText: trip.reference }).locator('section.medfile')
   await expect(reports).toContainText('التقارير والصور للطبيب')

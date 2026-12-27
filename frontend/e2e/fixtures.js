@@ -9,6 +9,9 @@ let tests = 0
 
 export const test = base.extend({
   allowServerErrors: [[], { option: true }],
+  // Someone who has not picked Travel or Medical tourism is asked first (#/welcome). Most tests are about what comes after,
+  // so they start as a person who picked Travel; two-sides.spec.js turns this off.
+  pickedTravel: [true, { option: true }],
   // Every test comes from its own address, so the per-address limits on sign-ups and bookings (SEC-06) count one
   // test, not the whole run. See helpers.js `net`.
   forwardedFor: [async ({}, use) => {
@@ -17,7 +20,12 @@ export const test = base.extend({
     await use(net.forwardedFor)
   }, { auto: true }],
   extraHTTPHeaders: async ({ forwardedFor }, use) => use({ 'X-Forwarded-For': forwardedFor }),
-  page: async ({ page, allowServerErrors }, use, testInfo) => {
+  page: async ({ page, allowServerErrors, pickedTravel }, use, testInfo) => {
+    if (pickedTravel) {
+      await page.addInitScript(() => {
+        try { if (!localStorage.getItem('traveller-side')) localStorage.setItem('traveller-side', 'traverse') } catch { /* no storage on this page */ }
+      })
+    }
     const problems = []
     page.on('pageerror', (error) => problems.push(`JavaScript error: ${error.message}\n${(error.stack ?? '').split('\n').slice(1, 7).join('\n')}`))
     page.on('response', (response) => {

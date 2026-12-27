@@ -1,15 +1,20 @@
+import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
-import PlatformSwitch from '../components/PlatformSwitch.jsx'
+import { SideCards } from '../components/SideSwitch.jsx'
+import { firstName } from '../names.js'
 
-// #/welcome: "What brings you to SYRIAbnb?", the three platforms as cards. For now it is reached by its address
-// only; whether the app opens on it for first-time visitors is a decision left for later (redesign plan, phase 1).
+// #/welcome: Travel or Medical tourism. Shown when a traveller signs in, and the first time the app is opened in a browser
+// (App.jsx); the pick is remembered (platform.js) and can be changed on either home page.
 export default function Welcome() {
   const { t } = useLang()
+  const { user } = useUser()
+  const name = firstName(user?.name)
   return (
     <section className="narrow stack welcome">
+      {name && <p className="welcome-hello"><bdi>{t.pf.hello.replace('{name}', name)}</bdi></p>}
       <h1>{t.pf.welcomeTitle}</h1>
       <p className="muted">{t.pf.welcomeIntro}</p>
-      <PlatformSwitch cards />
+      <SideCards />
     </section>
   )
 }

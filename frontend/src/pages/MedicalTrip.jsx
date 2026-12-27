@@ -14,9 +14,10 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import { DriverCard, usePointName } from '../components/ServiceParts.jsx'
 import SignInToBook from '../components/SignInToBook.jsx'
 import BackLink from '../components/BackLink.jsx'
+import StepBar from '../components/StepBar.jsx'
 import MedicalReports, { goToReports } from '../components/MedicalReports.jsx'
 
-// #/medical: a trip for a treatment (docs/medical-trips.md). Procedure and clinic, then the server's plan:
+// #/medical/plan: a trip for a treatment (docs/medical-trips.md). Procedure and clinic, then the server's plan:
 // days, a day-by-day schedule, places near the clinic, rides and one total. The choices live in the address,
 // so going to a place or a driver and back keeps them.
 
@@ -123,7 +124,36 @@ function Schedule({ rows }) {
   )
 }
 
-function MyTrips({ version, onCancelled }) {
+/** Where a request has got to: sent, confirmed, arrived, done. A declined or cancelled one has no line. */
+function TripProgress({ trip }) {
+  const p = useLang().t.ms.progress
+  const confirmed = trip.status === 'confirmed'
+  if (!confirmed && trip.status !== 'requested') return null
+  const steps = [['sent', true], ['answer', confirmed], ['arrive', confirmed && trip.start <= today()], ['done', confirmed && trip.end < today()]]
+  const now = steps.filter(([, done]) => done).length - 1
+  return (
+    <ol className="trip-progress" aria-label={p.label}>
+      {steps.map(([key, done], i) => <li key={key} className={done ? 'done' : ''} aria-current={i === now ? 'step' : undefined}>{p[key]}</li>)}
+    </ol>
+  )
+}
+
+/** #/medical/trips: the person's own medical trips, with their reports. */
+export function MedicalTrips({ meta }) {
+  const { t } = useLang()
+  const [version, setVersion] = useState(0)
+  return (
+    <Meta.Provider value={meta}>
+      <section className="medical-page medical-side">
+        <BackLink />
+        <MyTrips version={version} onCancelled={() => setVersion((v) => v + 1)} level="h1" />
+        <p><a href="#/medical/plan">{t.ms.planWhole}</a></p>
+      </section>
+    </Meta.Provider>
+  )
+}
+
+function MyTrips({ version, onCancelled, level: Heading = 'h2' }) {
   const { t, tr } = useLang()
   const m = t.med
   const day = useDay()
@@ -161,7 +191,7 @@ function MyTrips({ version, onCancelled }) {
 
   return (
     <section className="med-trips">
-      <h2 tabIndex={-1}>{m.myTrips}</h2>
+      <Heading tabIndex={-1}>{m.myTrips}</Heading>
       {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
       {trips === null && !error && <p>{t.loading}</p>}
       {trips?.length === 0 && <p className="muted">{m.noTrips}</p>}
@@ -174,6 +204,7 @@ function MyTrips({ version, onCancelled }) {
               <h3>{tr(trip.procedure_name)} · <bdi>{tr(trip.clinic_name)}</bdi></h3>
               <span className={`tag med-status ${trip.status}`}>{m.statuses[trip.status]}</span>
             </div>
+            <TripProgress trip={trip} />
             {answers[trip.reference] && (
               <button type="button" className="link medfile-answered" onClick={() => goToReports(trip.reference)}>
                 {t.medFiles.answered}: {t.medFiles.decisions[answers[trip.reference]]}
@@ -307,7 +338,7 @@ function Builder({ meta }) {
   useEffect(() => {
     // "No airport" is empty on purpose: keep it in the address, or a reload would bring the default back.
     const shown = Object.entries(form).filter(([k, v]) => v || k === 'airport')
-    window.history.replaceState(null, '', `#/medical?${new URLSearchParams(shown)}`)
+    window.history.replaceState(null, '', `#/medical/plan?${new URLSearchParams(shown)}`)
     setSent(null)
     setSendError('')
     setError('')
@@ -470,6 +501,7 @@ function Builder({ meta }) {
       <h1>{m.title}</h1>
       <p className="muted">{m.intro}</p>
       <p className="note warn" role="note">{m.disclaimer}</p>
+      <StepBar step={shownRequest ? 4 : plan ? 3 : form.procedure ? 2 : 1} total={4} labels={['treatment', 'clinic', 'parts', 'request'].map((k) => t.ms.steps[k])} />
       {user?.role === 'admin' && <p><a href="#/medical-admin">{m.adminLink}</a></p>}
 
       <fieldset className="med-procedures">

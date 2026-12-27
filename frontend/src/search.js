@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import { hashParams } from './stayDates.js'
 
 // Short searches ("Damascus", "chalet latakia") update as you type, for free.
 // Longer ones wait for Enter and go to smart search, which may ask Claude Haiku.
@@ -61,6 +62,18 @@ export function useSearch(active, meta) {
   const params = queryParams(filters)
   const smartQuery = filters.smart?.query ?? ''
   const key = JSON.stringify(params) + smartQuery
+
+  // Opened from a clinic's page with its city, dates and people in the address (#/browse?city=…&check_in=…&check_out=…&guests=…).
+  // The names of the cities come with `meta`, so it waits for that.
+  useEffect(() => {
+    if (!active || !meta) return
+    const { city, check_in = '', check_out = '', guests } = hashParams()
+    if (!meta.cities?.[city]) return
+    const names = meta.cities[city].name
+    const said = names[document.documentElement.lang] ?? names.en ?? city
+    setText(said)
+    setFilters({ ...START, q: said, check_in, check_out, guests: Math.min(MAX_GUESTS, Number(guests) || 0) })
+  }, [active, Boolean(meta)])
 
   useEffect(() => {
     if (!active) return

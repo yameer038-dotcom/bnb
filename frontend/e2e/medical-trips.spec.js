@@ -17,7 +17,7 @@ function monday(n) {
 
 /** Choose a treatment and a date by hand; returns once the price is on screen. */
 async function buildPlan(page, start, procedure = /Dental implants/) {
-  await page.goto('/#/medical')
+  await page.goto('/#/medical/plan')
   await page.getByRole('button', { name: procedure }).click()
   await page.getByLabel('Arrival date').fill(inDays(start))
   await expect(page.locator('.plan-summary .total dd')).toBeVisible()
@@ -142,9 +142,9 @@ test.describe('in English', () => {
     await expect(page.locator('main a[href*="signin"]')).toBeVisible()
   })
 
-  test('the Services page leads to medical trips', async ({ page }) => {
-    await page.goto('/#/services')
-    await page.locator('a.service-card[href="#/medical"]').click()
+  test('the medical home leads to the trip builder', async ({ page }) => {
+    await page.goto('/#/medical')
+    await page.locator('.medical-steps').getByRole('link', { name: 'Plan the whole trip' }).click()
     await expect(page.getByRole('heading', { name: 'Medical trips', level: 1 })).toBeVisible()
   })
 
@@ -164,7 +164,7 @@ test.describe('in English', () => {
     await admin.close()
 
     await signIn(page, email)
-    await page.goto('/#/medical')
+    await page.goto('/#/medical/plan')
     await expect(page.locator('article.med-trip', { hasText: trip.reference })).toContainText('Confirmed')
   })
 
@@ -197,7 +197,7 @@ test.describe('in English', () => {
 
 test('in Arabic the builder reads right to left, in Arabic, and fits the screen', async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('lang', 'ar'))
-  await page.goto(`/#/medical?procedure=dental_implants&clinic_id=clinic-demo-1&start=${inDays(monday(freshStart(testInfo, 120)))}&guests=2&airport=damascus`)
+  await page.goto(`/#/medical/plan?procedure=dental_implants&clinic_id=clinic-demo-1&start=${inDays(monday(freshStart(testInfo, 120)))}&guests=2&airport=damascus`)
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('.plan-summary .total dd')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/[\u0600-\u06FF]/)

@@ -123,3 +123,20 @@ def test_without_ai_a_place_near_a_clinic_is_a_stay_search():
     for words in ("dental implants and a hotel", "بدي زراعة أسنان وفندق", "implants dentaires et un logement",
                   "Zahnimplantate mit Unterkunft", "a clinic near Mezzeh"):
         assert wanted_service(words) == "medical", words
+
+
+def test_from_the_travel_side_the_clinics_stay_out_and_the_answer_points_to_the_medical_side(client, scripted):  # noqa: F811
+    sent = scripted(
+        reply(tool("search_clinics", procedure="dental_implants", city="damascus"), stop="tool_use"),
+        reply(text("That is on the Medical tourism side.")),
+    )
+    body = client.post("/api/assistant", json={"message": "dental implants in Damascus", "lang": "en", "side": "travel"}).json()
+    told = str(sent[1][-1])
+    assert "medical_side_only" in told and "clinic-demo" not in told
+    assert body["service"] == "medical" and body["medical"] is None
+
+
+def test_an_ordinary_travel_question_does_not_point_to_the_medical_side(client, scripted):  # noqa: F811
+    scripted(reply(text("Which dates?")))
+    body = client.post("/api/assistant", json={"message": "a house in Hama", "lang": "en", "side": "travel"}).json()
+    assert body["reply"] == "Which dates?" and body["service"] is None

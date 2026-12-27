@@ -9,7 +9,7 @@ import { CURRENCIES, setCurrency } from '../price.js'
 import { useCurrency } from './Price.jsx'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
-import PlatformSwitch from './PlatformSwitch.jsx'
+import { SIDE_HOME } from '../platform.js'
 
 // User id -> is a doctor. Asked when the menu is first opened, not on every page, and kept until the app is reloaded.
 const doctors = new Map()
@@ -75,8 +75,8 @@ export default function AccountMenu({ onSignOut, hosting = false, platform }) {
           </>
         )}
         <hr />
-        <PlatformSwitch current={platform ?? (hosting ? 'hostlers' : 'traverse')} />
-        <hr />
+        {/* A traveller's way over to the other side of the app. */}
+        {!hosting && <a href={SIDE_HOME[platform === 'medical' ? 'traverse' : 'medical']}>{platform === 'medical' ? t.pf.toTravel : t.pf.toMedical}</a>}
         <a className="menu-services" href="#/services">{t.svc.menu}</a>
         <a href="#/first-time">{t.ft.link}</a>
         <label className="menu-currency">

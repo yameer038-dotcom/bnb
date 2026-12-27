@@ -16,7 +16,7 @@ function weekday(n, wanted) {
 const SUNDAY = 0
 const MONDAY = 1
 
-const address = (start, extra = {}) => '/#/medical?' + new URLSearchParams({
+const address = (start, extra = {}) => '/#/medical/plan?' + new URLSearchParams({
   procedure: 'dental_implants', clinic_id: 'clinic-demo-1', start: inDays(start), guests: '2', airport: 'damascus', ...extra,
 })
 

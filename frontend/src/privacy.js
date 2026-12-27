@@ -1,10 +1,11 @@
 // What the browser keeps about other people (PRIV-02): relatives the user books for, and the trip being
-// planned. It is removed when the user signs out, so the next person on a shared phone or an internet
+// planned, and which side of the app they use ("medical" says something about a person). It is removed when the user signs out, so the next person on a shared phone or an internet
 // café computer does not see it. Language, currency and the data saver are not personal and stay.
 
 import { clearAllDrafts } from './drafts.js'
+import { SIDE_KEY } from './platform.js'
 
-export const PRIVATE_LOCAL_KEYS = ['family-people', 'journey']
+export const PRIVATE_LOCAL_KEYS = ['family-people', 'journey', SIDE_KEY]
 export const PRIVATE_SESSION_KEYS = ['assistant-ask']
 
 export function clearPrivateData(local = globalThis.localStorage, session = globalThis.sessionStorage) {

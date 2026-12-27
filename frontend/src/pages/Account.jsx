@@ -59,7 +59,7 @@ export default function Account({ mode }) {
       const user = signup ? await api.signup({ ...form, role, accept_terms: accepted }) : await api.login({ email: form.email, password: form.password })
       setUser(user)
       const back = hashParams().next  // a page inside the app, e.g. the booking the guest came from
-      window.location.hash = back?.startsWith('#/') ? back : user.role === 'host' ? '#/hosting' : '#/'
+      window.location.hash = back?.startsWith('#/') ? back : user.role === 'host' ? '#/hosting' : user.role === 'admin' ? '#/' : '#/welcome'  // a traveller picks Travel or Medical tourism
     } catch (e) {
       setError(e.message)
     } finally {

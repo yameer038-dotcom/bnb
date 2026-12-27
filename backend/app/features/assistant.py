@@ -19,6 +19,7 @@ import secrets
 import threading
 import time
 from datetime import date, datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -60,6 +61,7 @@ class Ask(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     conversation_id: str | None = Field(None, max_length=48)
     lang: str = "ar"
+    side: Literal["travel", "medical"] | None = None  # the side of the app it is asked from; travel shows nothing medical
 
 
 # ---- tools ----
@@ -858,6 +860,10 @@ def _run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dic
             state["booking"] = {**{k: args.get(k) for k in ("place_id", "check_in", "check_out", "guests", "kind")}, **out}
             out = {**out, "ready": True}
         return out
+    if name in ("search_clinics", "propose_medical_trip") and state.get("side") == "travel":
+        state["to_medical"] = True  # the page shows a button to the medical side under the reply
+        return {"error": "medical_side_only", "note": "Clinics and treatments are on the Medical tourism side of the app, not here. Say so in "
+                                                      "one sentence and that the button under your reply opens it. Name no clinic or price."}
     if name == "search_clinics":
         return tool_search_clinics(db, args, lang)
     if name == "propose_medical_trip":
@@ -877,8 +883,8 @@ def _intro(message: str, lang: str) -> str:
     return f"[Today is {today.isoformat()} ({today.strftime('%A')}). Site language: {lang}]\n{message}"
 
 
-def _new_state() -> dict:
-    return {"shown": [], "booking": None, "cars": [], "car_booking": None, "extras": [], "drafts": [], "trip": None, "medical": None}
+def _new_state(side: str | None = None) -> dict:
+    return {"side": side, "to_medical": False, "shown": [], "booking": None, "cars": [], "car_booking": None, "extras": [], "drafts": [], "trip": None, "medical": None}
 
 
 def _result(db: Session, state: dict, reply: str) -> dict:
@@ -902,13 +908,14 @@ def _result(db: Session, state: dict, reply: str) -> dict:
             out = guide_out(db, find_guide(db, lid))
         extras.append(out.model_dump())
     return {"reply": reply, "places": places, "booking": state["booking"], "cars": cars, "car_booking": state["car_booking"],
-            "services": extras, "drafts": state["drafts"], "trip": state["trip"], "medical": state["medical"]}
+            "services": extras, "drafts": state["drafts"], "trip": state["trip"], "medical": state["medical"],
+            "service": "medical" if state["to_medical"] else None}
 
 
-def run_turn(db: Session, history: list, message: str, lang: str) -> dict:
+def run_turn(db: Session, history: list, message: str, lang: str, side: str | None = None) -> dict:
     """Claude: add the person's message, run the model and its tools, and return what to show."""
     history.append({"role": "user", "content": _intro(message, lang)})
-    state = _new_state()
+    state = _new_state(side)
     reply = ""
     started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
@@ -959,10 +966,10 @@ def ask_gemini(history: list) -> object:
     return gemini.generate(contents, _gemini_config)
 
 
-def run_turn_gemini(db: Session, history: list, message: str, lang: str) -> dict:
+def run_turn_gemini(db: Session, history: list, message: str, lang: str, side: str | None = None) -> dict:
     """Gemini: the same loop. The model's turns are kept whole (with their thought signatures)."""
     history.append({"role": "user", "parts": [{"text": _intro(message, lang)}]})
-    state = _new_state()
+    state = _new_state(side)
     reply = ""
     started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
@@ -1111,7 +1118,8 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
     if stored_provider != provider:
         history = []  # the AI was switched: its old history can't be read by the other one
     try:
-        out = (run_turn_gemini if provider == "gemini" else run_turn)(db, history, body.message, lang)
+        extra = {"side": body.side} if body.side else {}
+        out = (run_turn_gemini if provider == "gemini" else run_turn)(db, history, body.message, lang, **extra)
     except Exception as error:  # no key, network, a bad answer: the free search answers instead
         log.warning("assistant failed, using search rules: %s", error)
         gemini.note_failure()  # the one memory of AI failures, whichever AI it was (BE4-17)

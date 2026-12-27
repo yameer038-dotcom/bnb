@@ -1,60 +1,77 @@
-// The three platforms and the switch between them (src/platform.js), and the "What brings you here?" page (#/welcome).
+// The two sides a traveller picks from (src/platform.js), the page that asks (#/welcome), and the texts of the shared
+// bottom sheet, step bar and calendar (t.ui).
 export const en = {
   ui: { step: 'Step {n} of {total}', close: 'Close', nightsN: '{n} nights', nightsOne: '1 night', booked: 'booked', weekend: 'weekend' },
   pf: {
-    switchLabel: 'Switch platform',
-    names: { traverse: 'Travel', hostlers: 'Hosting', medical: 'Medical trips' },
+    switchLabel: 'Travel or medical tourism',
+    names: { traverse: 'Travel', medical: 'Medical tourism' },
     hints: {
-      traverse: 'Stays, cars, rides, guides and events',
-      hostlers: 'Offer a home, a car, rides, tours or events',
-      medical: 'Treatment in Syria, with your stay and rides',
+      traverse: 'Places to stay, cars, rides, guides and events',
+      medical: 'Clinics for teeth, hair, eyes and check-ups, with a stay nearby and your rides',
     },
-    welcomeTitle: 'What brings you to SYRIAbnb?',
-    welcomeIntro: 'Pick one to start. You can switch any time from the menu.',
+    hello: 'Welcome, {name}',
+    welcomeTitle: 'What are you travelling for?',
+    welcomeIntro: 'Pick one to start. You can switch any time at the top of the home page.',
+    toMedical: 'Go to Medical tourism',
+    toTravel: 'Go to Travel',
+    onMedicalSide: 'Clinics and treatments are on the Medical tourism side.',
+    openMedical: 'Open Medical tourism',
   },
 }
 
 export const ar = {
   ui: { step: 'الخطوة {n} من {total}', close: 'سكّر', nightsN: '{n} ليالي', nightsOne: 'ليلة وحدة', booked: 'محجوز', weekend: 'عطلة' },
   pf: {
-    switchLabel: 'بدّل المنصة',
-    names: { traverse: 'سفر', hostlers: 'استضافة', medical: 'رحلات علاجية' },
+    switchLabel: 'سفر أو سياحة علاجية',
+    names: { traverse: 'سفر', medical: 'سياحة علاجية' },
     hints: {
-      traverse: 'إقامات وسيارات وتوصيلات وأدلاء وفعاليات',
-      hostlers: 'قدّم بيت أو سيارة أو توصيلات أو جولات أو فعاليات',
-      medical: 'علاج بسوريا، مع الإقامة والتوصيلات',
+      traverse: 'أماكن إقامة وسيارات وتوصيلات وأدلاء وفعاليات',
+      medical: 'عيادات للأسنان والشعر والعيون والفحوصات، مع إقامة قريبة وتوصيلاتك',
     },
-    welcomeTitle: 'شو اللي جابك لهون؟',
-    welcomeIntro: 'اختار وحدة لتبلّش. فيك تبدّل بأي وقت من القائمة.',
+    hello: 'أهلاً {name}',
+    welcomeTitle: 'لشو مسافر؟',
+    welcomeIntro: 'اختار وحدة لتبلّش. فيك تبدّل بأي وقت من أعلى الصفحة الرئيسية.',
+    toMedical: 'روح على السياحة العلاجية',
+    toTravel: 'روح على السفر',
+    onMedicalSide: 'العيادات والعلاجات موجودة بقسم السياحة العلاجية.',
+    openMedical: 'افتح السياحة العلاجية',
   },
 }
 
 export const fr = {
   ui: { step: 'Étape {n} sur {total}', close: 'Fermer', nightsN: '{n} nuits', nightsOne: '1 nuit', booked: 'réservé', weekend: 'week-end' },
   pf: {
-    switchLabel: 'Changer d’espace',
-    names: { traverse: 'Voyager', hostlers: 'Accueillir', medical: 'Séjours médicaux' },
+    switchLabel: 'Voyage ou tourisme médical',
+    names: { traverse: 'Voyager', medical: 'Tourisme médical' },
     hints: {
       traverse: 'Logements, voitures, trajets, guides et événements',
-      hostlers: 'Proposez un logement, une voiture, des trajets, des visites ou des événements',
-      medical: 'Des soins en Syrie, avec votre logement et vos trajets',
+      medical: 'Cliniques pour les dents, les cheveux, les yeux et les bilans, avec un logement proche et vos trajets',
     },
-    welcomeTitle: 'Qu’est-ce qui vous amène sur SYRIAbnb ?',
-    welcomeIntro: 'Choisissez pour commencer. Vous pourrez changer à tout moment depuis le menu.',
+    hello: 'Bienvenue, {name}',
+    welcomeTitle: 'Pourquoi voyagez-vous ?',
+    welcomeIntro: 'Choisissez pour commencer. Vous pouvez changer à tout moment en haut de la page d’accueil.',
+    toMedical: 'Aller au tourisme médical',
+    toTravel: 'Aller au voyage',
+    onMedicalSide: 'Les cliniques et les soins se trouvent dans la partie Tourisme médical.',
+    openMedical: 'Ouvrir le tourisme médical',
   },
 }
 
 export const de = {
   ui: { step: 'Schritt {n} von {total}', close: 'Schließen', nightsN: '{n} Nächte', nightsOne: '1 Nacht', booked: 'gebucht', weekend: 'Wochenende' },
   pf: {
-    switchLabel: 'Bereich wechseln',
-    names: { traverse: 'Reisen', hostlers: 'Gastgeben', medical: 'Medizinreisen' },
+    switchLabel: 'Reisen oder Medizintourismus',
+    names: { traverse: 'Reisen', medical: 'Medizintourismus' },
     hints: {
       traverse: 'Unterkünfte, Autos, Fahrten, Guides und Events',
-      hostlers: 'Bieten Sie eine Unterkunft, ein Auto, Fahrten, Touren oder Events an',
-      medical: 'Behandlung in Syrien, mit Unterkunft und Fahrten',
+      medical: 'Kliniken für Zähne, Haare, Augen und Check-ups, mit Unterkunft in der Nähe und Ihren Fahrten',
     },
-    welcomeTitle: 'Was führt Sie zu SYRIAbnb?',
-    welcomeIntro: 'Wählen Sie einen Bereich. Sie können jederzeit im Menü wechseln.',
+    hello: 'Willkommen, {name}',
+    welcomeTitle: 'Wofür reisen Sie?',
+    welcomeIntro: 'Wählen Sie einen Bereich. Sie können oben auf der Startseite jederzeit wechseln.',
+    toMedical: 'Zum Medizintourismus',
+    toTravel: 'Zum Reisen',
+    onMedicalSide: 'Kliniken und Behandlungen finden Sie im Bereich Medizintourismus.',
+    openMedical: 'Medizintourismus öffnen',
   },
 }

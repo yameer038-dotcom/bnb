@@ -13,7 +13,7 @@ const amount = (text) => Number(text.replace(/[^0-9,.]/g, '').replace(/[.,](?=\d
 
 const inLanguage = (page, lang) => page.addInitScript((l) => localStorage.setItem('lang', l), lang)
 
-const link = (params) => `/#/medical?${new URLSearchParams(params)}`
+const link = (params) => `/#/medical/plan?${new URLSearchParams(params)}`
 
 async function fitsTheScreen(page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -54,7 +54,7 @@ for (const [lang, w] of Object.entries(WORDS)) {
     test.beforeEach(async ({ page }) => inLanguage(page, lang))
 
     test(`a trip built by hand is in ${lang}, adds up and fits the screen`, async ({ page }, testInfo) => {
-      await page.goto('/#/medical')
+      await page.goto('/#/medical/plan')
       await expect(page.locator('html')).toHaveAttribute('lang', lang)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(w.title)
       await page.getByRole('button', { name: w.procedure }).click()
@@ -191,10 +191,10 @@ const ASKS = {
 }
 
 const ANSWER = {
-  en: ['The assistant is not available right now. You can plan your medical trip here.', 'Open the trip plan'],
-  ar: ['المساعد غير متاح حالياً. يمكنك التخطيط لرحلتك العلاجية من هنا.', 'افتح خطة الرحلة'],
-  fr: ["L'assistant est indisponible pour le moment. Vous pouvez planifier votre voyage médical ici.", 'Ouvrir le plan du voyage'],
-  de: ['Der Assistent ist gerade nicht verfügbar. Hier können Sie Ihre Medizinreise planen.', 'Reiseplan öffnen'],
+  en: ['Clinics and treatments are on the Medical tourism side.', 'Open Medical tourism'],
+  ar: ['العيادات والعلاجات موجودة بقسم السياحة العلاجية.', 'افتح السياحة العلاجية'],
+  fr: ['Les cliniques et les soins se trouvent dans la partie Tourisme médical.', 'Ouvrir le tourisme médical'],
+  de: ['Kliniken und Behandlungen finden Sie im Bereich Medizintourismus.', 'Medizintourismus öffnen'],
 }
 
 test.describe('the assistant with the AI off', () => {
@@ -209,7 +209,7 @@ test.describe('the assistant with the AI off', () => {
       await fitsTheScreen(page)
       await page.locator('.bot-body').getByRole('link', { name: ANSWER[lang][1] }).click()
       await expect(page).toHaveURL(/#\/medical/)
-      await expect(page.locator('.medical-page h1')).toBeVisible()
+      await expect(page.locator('.specialties')).toBeVisible()
     })
 
     test(`${lang}: each procedure's name is taken as a medical question`, async ({ playwright, baseURL }) => {
