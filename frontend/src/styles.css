@@ -1,4 +1,20 @@
 /* Base: white surfaces, our olive and clay accents (set per type or city in theme.js). */
+
+/* Design tokens (redesign plan, phase 1). One set for the whole app; each platform sets its accent through
+   data-platform on .app (src/platform.js): Travel olive, Hosting dark green, Medical trips teal. The per-city and
+   per-type colours of theme.js (--main, --deep, --sky, --bg) still tint pages, art and buttons as before. */
+:root {
+  --ink: #1d2420; --ink-muted: #5c645e; --line: #ebe6dc; --line-strong: #ddd5c4;
+  --surface: #fff; --ground: #fbf8f2; --ground-soft: #f5f2ec;
+  --radius-s: 8px; --radius-m: 12px; --radius-l: 16px; --radius-xl: 22px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --shadow-1: 0 2px 8px rgba(29, 36, 32, 0.12); --shadow-2: 0 8px 28px rgba(29, 36, 32, 0.18);
+  --tap: 44px;
+  --accent: #2f5d46; --accent-deep: #1f4231; --accent-soft: #e7efe4;
+}
+[data-platform='traverse'] { --accent: #2f5d46; --accent-deep: #1f4231; --accent-soft: #e7efe4; }
+[data-platform='hostlers'] { --accent: #1f3d2e; --accent-deep: #14291f; --accent-soft: #e3ebe5; }
+[data-platform='medical'] { --accent: #1f6f7a; --accent-deep: #10454c; --accent-soft: #d3ece9; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.55 'Readex Pro', system-ui, sans-serif; color: #1d2420; background: #fff; }
 .app { min-height: 100vh; display: flex; flex-direction: column; background: #fff; }
@@ -1141,3 +1157,29 @@ html:has(.medical-page), html:has(.medical-admin) { scroll-padding-top: 90px; sc
 .medfile-status:empty { margin: 0; }
 .medfile-answered { font-weight: 600; text-align: start; }
 .medfile h4 { scroll-margin-top: 90px; }
+
+/* Phase 1 building blocks: screen-reader-only text, loading skeletons, the platform switch and the welcome cards. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skeleton-page { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; }
+.skeleton { border-radius: var(--radius-m); background: linear-gradient(90deg, #eeeae2 25%, #f6f3ec 50%, #eeeae2 75%); background-size: 200% 100%; animation: skeleton-shine 1.4s ease-in-out infinite; }
+.skeleton-photo { height: 220px; border-radius: var(--radius-l); }
+.skeleton-line { height: 16px; width: 60%; }
+.skeleton-line.wide { height: 24px; width: 80%; }
+.skeleton-line.short { width: 35%; }
+@keyframes skeleton-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; background: #eeeae2; } }
+.platform-switch { display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-3); }
+.platform-switch a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: var(--tap); padding: 6px 4px; border-radius: var(--radius-m); text-align: center; font-size: 12px; color: var(--ink); text-decoration: none; }
+.menu-panel .platform-switch a { padding: 6px 4px; }
+.platform-switch a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-deep); }
+.platform-switch b { font-weight: 600; }
+.platform-cards { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
+.platform-cards a { display: flex; align-items: center; gap: var(--space-4); min-height: 72px; padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-l); background: var(--surface); color: var(--ink); text-decoration: none; }
+.platform-cards a:hover { border-color: var(--ink); box-shadow: var(--shadow-1); }
+.platform-cards .platform-icon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: var(--radius-m); background: var(--accent-soft); color: var(--accent-deep); }
+.platform-cards a[data-platform-link='hostlers'] .platform-icon { background: #e3ebe5; color: #14291f; }
+.platform-cards a[data-platform-link='medical'] .platform-icon { background: #d3ece9; color: #10454c; }
+.platform-cards a[data-platform-link='traverse'] .platform-icon { background: #e7efe4; color: #1f4231; }
+.platform-cards .platform-text { display: flex; flex-direction: column; gap: 2px; }
+.platform-cards b { font-size: 17px; }
+.platform-cards small { color: var(--ink-muted); font-size: 14px; }

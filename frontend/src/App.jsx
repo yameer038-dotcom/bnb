@@ -15,6 +15,8 @@ import SearchBar from './components/SearchBar.jsx'
 import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
 import { Mark } from './components/Icons.jsx'
+import { PageSkeleton } from './components/Skeleton.jsx'
+import { platformFor } from './platform.js'
 
 // Pages load when they are first visited, so the first screen does not download the whole app (PERF-01).
 const lazyNamed = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })))
@@ -55,6 +57,7 @@ const MedicalAdmin = lazy(() => import('./pages/MedicalAdmin.jsx'))
 const MedicalDoctor = lazy(() => import('./pages/MedicalDoctor.jsx'))
 const MedicalInvite = lazy(() => import('./pages/MedicalInvite.jsx'))
 const Car = lazy(() => import('./pages/Car.jsx'))
+const Welcome = lazy(() => import('./pages/Welcome.jsx'))
 const CarBooking = lazy(() => import('./pages/CarBooking.jsx'))
 const ProviderForm = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderForm')
 const ProviderHub = lazyNamed(() => import('./pages/ProviderServices.jsx'), 'ProviderHub')
@@ -82,6 +85,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
+//   #/welcome ("What brings you to SYRIAbnb?": the three platforms)
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
@@ -206,6 +210,8 @@ function Shell({ lang, wanted, setLang }) {
   const searchBar = page !== '' && !SERVICE_PAGES.includes(page) && !GUEST_PAGES.includes(page)
   const guestTabs = !hosting && Boolean(user) && !(user.role === 'admin' && (page === 'admin' || page === 'medical-admin'))  // the admin's page has no guest tab to mark
   const dashboard = (hosting && page === 'hosting') || page === 'family'
+  // Travel, hosting or medical trips (src/platform.js): sets the accent colour through data-platform.
+  const platform = platformFor(page, { hosting })
   if (page === 'feedback') content = <Feedback />
   else if (page === 'hosting') content = <HostGate>{id === 'earnings' ? <HostEarnings /> : id === 'verify' ? <Verification /> : id === 'menu' ? <HostingMenu onSignOut={signOut} /> : <HostingHome />}</HostGate>
   else if (page === 'become-host') content = <BecomeHost />
@@ -232,6 +238,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
+  else if (page === 'welcome') content = <Welcome />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
   else if (page === 'event' && id) content = <Event key={id} id={id} />
@@ -270,7 +277,7 @@ function Shell({ lang, wanted, setLang }) {
   return (
     <LangContext.Provider value={lang}>
       <UserContext.Provider value={{ user, setUser }}>
-      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme}>
+      <div className={`app${onHome ? ' on-home' : ''}${hosting ? ' hosting-side' : ''}${dashboard ? ' dash-bg' : ''}${guestTabs ? ' guest-tabs-on' : ''}`} style={theme} data-platform={platform}>
         <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>{t.skipToContent}</button>
         {hosting ? (
           <HostingBar tab={hostingTab(page, id)} refresh={`${page}/${id}`}>
@@ -279,7 +286,7 @@ function Shell({ lang, wanted, setLang }) {
                 <option key={code} value={code} lang={code}>{label}</option>
               ))}
             </select>
-            <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} hosting />
+            <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} hosting platform={platform} />
           </HostingBar>
         ) : (
         <header className="topbar">
@@ -298,7 +305,7 @@ function Shell({ lang, wanted, setLang }) {
                   <option key={code} value={code} lang={code}>{label}</option>
                 ))}
               </select>
-              <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} />
+              <AccountMenu key={`${page}/${id}/${user?.id}`} onSignOut={signOut} platform={platform} />
             </nav>
           </div>
         </header>
@@ -306,7 +313,7 @@ function Shell({ lang, wanted, setLang }) {
         {/* On the map page the search bar takes the header's place, so a signed-in guest gets their tabs in a thin row (wide screens; phones have the bottom bar). */}
         {!hosting && user && page === 'browse' && <div className="guest-nav-row"><GuestNav tab={guestTab(page)} /></div>}
         {DEMO && <p className="demo-banner" role="note">{t.demoBanner}</p>}
-        <main id="main" tabIndex={-1} ref={mainRef}><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<p>{t.loading}</p>}>{content}</Suspense></ErrorBoundary></main>
+        <main id="main" tabIndex={-1} ref={mainRef}><ErrorBoundary key={`${page}/${id}`}><Suspense fallback={<PageSkeleton />}>{content}</Suspense></ErrorBoundary></main>
         {guestTabs && <GuestTabs tab={guestTab(page)} />}
         <footer>
           <p className="muted"><a href="#/first-time">{t.ft.link}</a> · {t.disclaimer} <a href="#/credits">{t.photoCredits}</a> · <a href="#/privacy">{t.legal.footerPrivacy}</a> · <a href="#/terms">{t.legal.footerTerms}</a></p>

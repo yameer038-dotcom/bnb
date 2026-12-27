@@ -9,6 +9,7 @@ import { CURRENCIES, setCurrency } from '../price.js'
 import { useCurrency } from './Price.jsx'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
+import PlatformSwitch from './PlatformSwitch.jsx'
 
 // User id -> is a doctor. Asked when the menu is first opened, not on every page, and kept until the app is reloaded.
 const doctors = new Map()
@@ -17,7 +18,7 @@ const doctors = new Map()
  * The round account button and its dropdown. Its key resets it on every page change.
  * `hosting`: on the hosting side, it offers the way back to travelling instead.
  */
-export default function AccountMenu({ onSignOut, hosting = false }) {
+export default function AccountMenu({ onSignOut, hosting = false, platform }) {
   const { t } = useLang()
   const { user } = useUser()
   const [dataSaver, setDataSaver] = useDataSaver()
@@ -73,6 +74,8 @@ export default function AccountMenu({ onSignOut, hosting = false }) {
             <a href={signInHref('signup')}>{t.signUp}</a>
           </>
         )}
+        <hr />
+        <PlatformSwitch current={platform ?? (hosting ? 'hostlers' : 'traverse')} />
         <hr />
         <a className="menu-services" href="#/services">{t.svc.menu}</a>
         <a href="#/first-time">{t.ft.link}</a>
