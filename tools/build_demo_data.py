@@ -46,6 +46,7 @@ with TestClient(app) as client:
     drivers = client.get("/api/transport").json()
     guides = client.get("/api/guides").json()
     events = client.get("/api/events").json()
+    restaurants = client.get("/api/restaurants").json()
 engine.dispose()
 
 # Search words for each city and type, so the demo understands typed searches.
@@ -61,4 +62,5 @@ out.mkdir(parents=True, exist_ok=True)
 (out / "transport.json").write_text(json.dumps(drivers, ensure_ascii=False), encoding="utf-8")
 (out / "guides.json").write_text(json.dumps(guides, ensure_ascii=False), encoding="utf-8")
 (out / "events.json").write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+(out / "restaurants.json").write_text(json.dumps(restaurants, ensure_ascii=False), encoding="utf-8")
 print(f"wrote {len(places)} places, {len(cars)} cars, {len(drivers)} drivers and {len(guides)} guides to {out}")

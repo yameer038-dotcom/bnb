@@ -17,6 +17,7 @@ const KINDS = {
   rides: { path: 'rides', api: 'transport', icon: 'transport' },
   guides: { path: 'guides', api: 'guides', icon: 'guide' },
   events: { path: 'events', api: 'events', icon: 'ticket' },
+  restaurants: { path: 'restaurants', api: 'restaurants', icon: 'plate' },
 }
 
 /** #/provider: what a host can offer, with how many of each they have. */
@@ -25,7 +26,7 @@ export function ProviderHub() {
   const [counts, setCounts] = useState({})
   useEffect(() => {
     servicesApi.myCars().then((list) => setCounts((c) => ({ ...c, car: list.length }))).catch(() => {})
-    for (const kind of ['rides', 'guides', 'events']) {
+    for (const kind of ['rides', 'guides', 'events', 'restaurants']) {
       servicesApi.mine(KINDS[kind].api).then((list) => setCounts((c) => ({ ...c, [kind]: list.length }))).catch(() => {})
     }
   }, [])
@@ -40,8 +41,8 @@ export function ProviderHub() {
         {Object.entries(KINDS).sort(([a], [b]) => (counts[b] ? 1 : 0) - (counts[a] ? 1 : 0)).map(([kind, { path, icon }]) => (
           <a key={kind} className="service-card live" href={`#/provider/${path}`}>
             <span className="service-icon"><ServiceIcon name={icon} size={34} /></span>
-            <span className="service-name">{(t.prov.offers[kind] ?? t.ev.offer).title}</span>
-            <span className="muted">{(t.prov.offers[kind] ?? t.ev.offer).about}</span>
+            <span className="service-name">{(t.prov.offers[kind] ?? (kind === 'restaurants' ? t.rs.offer : t.ev.offer)).title}</span>
+            <span className="muted">{(t.prov.offers[kind] ?? (kind === 'restaurants' ? t.rs.offer : t.ev.offer)).about}</span>
             <span className="muted">{counts[kind] ? fill(t.prov.listed, { n: counts[kind] }) : t.prov.noneYet}</span>
             <span className="service-go">{counts[kind] ? t.prov.manage : t.prov.start}</span>
           </a>

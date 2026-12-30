@@ -49,6 +49,10 @@ const Guide = lazy(() => import('./pages/Guide.jsx'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner.jsx'))
 const Journey = lazy(() => import('./pages/Journey.jsx'))
 const Events = lazy(() => import('./pages/Events.jsx'))
+const Restaurants = lazy(() => import('./pages/Restaurants.jsx'))
+const Restaurant = lazyNamed(() => import('./pages/Restaurants.jsx'), 'Restaurant')
+const ProviderRestaurantList = lazyNamed(() => import('./pages/ProviderRestaurants.jsx'), 'ProviderRestaurantList')
+const RestaurantForm = lazyNamed(() => import('./pages/ProviderRestaurants.jsx'), 'RestaurantForm')
 const Event = lazy(() => import('./pages/Event.jsx'))
 const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
 const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
@@ -84,7 +88,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
 //   #/family (the guest's Family trips)
-//   #/events  #/event/:id  #/first-time (First time in Syria?)
+//   #/restaurants  #/restaurant/:id  #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/welcome (How are you coming to Syria? Medical tours or Traveler)
@@ -93,7 +97,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
-const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event', 'medical', 'medical-admin', 'medical-doctor', 'medical-invite']
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event', 'restaurants', 'restaurant', 'medical', 'medical-admin', 'medical-doctor', 'medical-invite']
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
@@ -267,6 +271,8 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'welcome') content = <Welcome meta={meta} />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
+  else if (page === 'restaurants') content = <Restaurants meta={meta} />
+  else if (page === 'restaurant' && id) content = <Restaurant key={id} id={id} />
   else if (page === 'event' && id) content = <Event key={id} id={id} />
   else if (page === 'car' && id) content = extra === 'book' ? <CarBooking key={id} id={id} /> : <Car key={id} id={id} />
   else if (page === 'provider') {
@@ -274,6 +280,7 @@ function Shell({ lang, wanted, setLang }) {
     const editing = extra === 'new' || extra === 'edit'
     let providerPage = <ProviderHub />
     if (id === 'cars') providerPage = editing ? (meta ? <CarForm key={more ?? 'new'} meta={meta} carId={more} /> : <p>{t.loading}</p>) : <ProviderCars />
+    else if (id === 'restaurants') providerPage = editing ? (meta ? <RestaurantForm key={more ?? 'new'} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderRestaurantList />
     else if (id === 'events') providerPage = editing ? (meta ? <EventForm key={more ?? 'new'} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderEventList />
     else if (id === 'rides' || id === 'guides') {
       providerPage = editing ? (meta ? <ProviderForm key={`${id}/${more ?? 'new'}`} kind={id} meta={meta} itemId={more} /> : <p>{t.loading}</p>) : <ProviderList key={id} kind={id} />

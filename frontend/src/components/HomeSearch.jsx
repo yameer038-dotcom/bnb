@@ -67,7 +67,7 @@ export function SearchBox({ value, onChange, onSubmit, big }) {
   )
 }
 
-const TRAVEL_ICONS = { stays: 'bed', car_rental: 'car', transport: 'plane', guides: 'guide', events: 'ticket' }
+const TRAVEL_ICONS = { stays: 'bed', car_rental: 'car', transport: 'plane', guides: 'guide', events: 'ticket', restaurants: 'plate' }
 
 /** Where Enter goes: the address of the best match. The words are handed to the medical agents apart (handOver), not in the address. */
 export function bestHref({ u }) {

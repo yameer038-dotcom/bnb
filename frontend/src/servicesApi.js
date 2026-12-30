@@ -33,6 +33,10 @@ export const servicesApi = {
   event: (eventId) => get(`/events/${id(eventId)}`),
   ticketQuote: (order) => post('/events/quote', order),
   bookTickets: (booking) => post('/events/bookings', booking),
+  restaurants: (params = {}) => get(`/restaurants?${query(params)}`),
+  restaurant: (restaurantId) => get(`/restaurants/${id(restaurantId)}`),
+  restaurantTimes: (restaurantId, params) => get(`/restaurants/${id(restaurantId)}/times?${query(params)}`),
+  bookTable: (booking) => post('/restaurants/bookings', booking),
 
   trips: () => get('/services/trips'),
   requests: () => get('/services/requests'),

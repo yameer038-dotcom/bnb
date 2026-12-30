@@ -33,6 +33,7 @@ const SERVICE_WORDS = {
   car_rental: ['car', 'cars', 'rent a car', 'rental', 'voiture', 'auto', 'mietwagen', 'سيارة', 'سيارات'],
   transport: ['ride', 'rides', 'taxi', 'driver', 'airport', 'transfer', 'trajet', 'chauffeur', 'aéroport', 'fahrt', 'fahrer', 'flughafen', 'تكسي', 'تاكسي', 'سائق', 'توصيلة', 'مطار'],
   guides: ['guide', 'guides', 'tour', 'tours', 'reiseführer', 'führung', 'مرشد', 'دليل', 'جولة'],
+  restaurants: ['restaurant', 'restaurants', 'dinner', 'lunch', 'table for', 'essen gehen', 'مطعم', 'مطاعم', 'عشا', 'غدا'],
   events: ['event', 'events', 'concert', 'festival', 'événement', 'sortie', 'konzert', 'veranstaltung', 'فعالية', 'فعاليات', 'حفلة', 'مهرجان'],
 }
 const STAY_WORDS = ['stay', 'stays', 'hotel', 'flat', 'apartment', 'room', 'place to stay', 'logement', 'hôtel', 'appartement', 'chambre', 'unterkunft', 'wohnung', 'zimmer', 'فندق', 'شقة', 'غرفة', 'إقامة', 'سكن']
@@ -93,6 +94,7 @@ export function travelResults(u) {
     transport: { kind: 'transport', href: link('transport', { start, end }) },
     guides: { kind: 'guides', href: link('guides', { city: u.city }) },
     events: { kind: 'events', href: link('events', { city: u.city }) },
+    restaurants: { kind: 'restaurants', href: link('restaurants', { city: u.city }) },
   }
   const best = u.service && !u.stay ? u.service : 'stays'
   return [at[best], ...Object.values(at).filter((x) => x.kind !== best)]

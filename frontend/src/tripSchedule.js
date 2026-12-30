@@ -37,7 +37,7 @@ export function schedule(legs, start) {
       out.push({ ...leg, date })
       return
     }
-    if (leg.kind === 'event') {
+    if (leg.kind === 'event' || leg.kind === 'table') {
       out.push({ ...leg, start: stay ? stay.check_in : day, end: stay ? stay.check_out : addDays(day, 1) })
       return
     }

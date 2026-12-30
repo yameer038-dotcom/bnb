@@ -10,11 +10,11 @@ let data
 const load = () => {
   const base = import.meta.env.BASE_URL
   const read = (name, fallback) => fetch(`${base}demo-data/${name}.json`).then((r) => r.json()).catch(() => fallback)
-  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', []), read('events', [])])
-    .then(([meta, places, cars, services, drivers, guides, events]) => {
+  data ??= Promise.all([read('meta'), read('places'), read('cars', []), read('services', []), read('transport', []), read('guides', []), read('events', []), read('restaurants', [])])
+    .then(([meta, places, cars, services, drivers, guides, events, restaurants]) => {
       // Without its cities and places the demo cannot work: do not keep this failure, ask again next time (FE4-15).
       if (!meta || !places) { data = null; throw new Error('server') }
-      return { meta, places, cars, services, drivers, guides, events }
+      return { meta, places, cars, services, drivers, guides, events, restaurants }
     })
   return data
 }
@@ -186,6 +186,15 @@ function planTrip({ places, cars, drivers, guides }, p) {
   return plan
 }
 
+// Table times like the server (restaurants.py): every half hour until an hour before closing, none on a closed day.
+function tableTimes(r, day) {
+  if (!day || r.closed_days.includes((new Date(`${day}T00:00:00`).getDay() + 6) % 7)) return []
+  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+  const out = []
+  for (let m = minutes(r.opens); m <= minutes(r.closes) - 60; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  return out
+}
+
 // Events, dated like the server (events.py): one-off dates and weekly days; every seat is free in the demo.
 const isoDay = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-')
 function eventDays(e, start, end) {
@@ -221,7 +230,7 @@ export async function demoRequest(path, options = {}) {
   const [route, query = ''] = path.split('?')
   const params = Object.fromEntries(new URLSearchParams(query))
   const all = await load()
-  const { meta, places, cars, services, drivers, guides, events } = all
+  const { meta, places, cars, services, drivers, guides, events, restaurants } = all
 
   if (method === 'POST' && route === '/events/quote') {
     const r = JSON.parse(options.body)
@@ -300,6 +309,15 @@ export async function demoRequest(path, options = {}) {
   if (route === '/guides') return searchGuides(guides, params)
   if (route === '/trip-plan') return planTrip(all, params)
   if (route === '/events') return searchEvents(events, params)
+  if (route === '/restaurants') {
+    const p = Object.fromEntries(new URLSearchParams(params))
+    return restaurants.filter((r) => (!p.city || r.city === p.city) && (!p.cuisine || r.cuisine === p.cuisine) && (!p.people || Number(p.people) <= r.seats))
+  }
+  const oneRestaurant = route.match(/^\/restaurants\/([^/]+)(\/times)?$/)
+  if (oneRestaurant) {
+    const r = restaurants.find((x) => x.id === decodeURIComponent(oneRestaurant[1])) ?? fail('restaurant_not_found')
+    return oneRestaurant[2] ? tableTimes(r, Object.fromEntries(new URLSearchParams(params)).day) : r
+  }
   const oneEvent = route.match(/^\/events\/([^/]+)$/)
   if (oneEvent) {
     const e = events.find((x) => x.id === decodeURIComponent(oneEvent[1])) ?? fail('event_not_found')

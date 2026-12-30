@@ -27,7 +27,7 @@ export function SearchCard({ children }) {
   )
 }
 
-const ICONS = { car_rental: 'car', transport: 'transport', guides: 'guide', events: 'ticket', trip_planner: 'trip' }
+const ICONS = { car_rental: 'car', transport: 'transport', guides: 'guide', events: 'ticket', restaurants: 'plate', trip_planner: 'trip' }
 
 /** Stays and every open service, as a row of small tiles. */
 export function ServiceTiles() {

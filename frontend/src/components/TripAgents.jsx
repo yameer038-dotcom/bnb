@@ -7,7 +7,7 @@ import { applyEvent, emptyRun, readEvents } from '../agentRun.js'
 import { ServiceIcon } from './ServiceIcons.jsx'
 import { usePointName } from './ServiceParts.jsx'
 
-const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket' }
+const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket', table: 'plate' }
 
 export default function TripAgents({ meta, request, onDone, onClose, onMedical }) {
   const { t, tr, lang, arrow } = useLang()

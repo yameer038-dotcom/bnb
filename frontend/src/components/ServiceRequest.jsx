@@ -29,6 +29,14 @@ export function ServiceDetails({ item }) {
       </span>
     )
   }
+  if (item.service === 'restaurants') {
+    return (
+      <span className="service-details">
+        <bdi dir="ltr">{d.time}</bdi> · {t.rs.atTable.replace('{n}', d.people)}
+        {d.note && <> · <bdi>{d.note}</bdi></>}
+      </span>
+    )
+  }
   if (item.service === 'events') {
     return (
       <span className="service-details">

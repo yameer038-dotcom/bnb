@@ -18,6 +18,7 @@ export const FEATURES = [
   'syria-details',
   'search-redesign',
   'assistant',
+  'restaurants',
   'demo',
   'totals',
   'place-info',

@@ -28,7 +28,7 @@ function useHostingLinks(refresh) {
     api.hostPlaces().then(async (places) => {
       if (places[0]) setCalendar(`#/host/calendar/${places[0].id}`)
       if (places.length > 0) return setNoHomes(false)
-      const lists = await Promise.all([servicesApi.myCars(), ...['transport', 'guides', 'events'].map((kind) => servicesApi.mine(kind))].map((p) => p.catch(() => [])))
+      const lists = await Promise.all([servicesApi.myCars(), ...['transport', 'guides', 'events', 'restaurants'].map((kind) => servicesApi.mine(kind))].map((p) => p.catch(() => [])))
       setNoHomes(lists.some((list) => list.length > 0))
     }).catch(() => {})
     talkApi.unread().then((r) => setUnread(r.unread)).catch(() => {})

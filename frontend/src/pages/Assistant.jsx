@@ -66,7 +66,7 @@ function CarBookingCard({ booking, cars }) {
 function TripCard({ trip, meta }) {
   const { t, arrow } = useLang()
   const name = usePointName(meta)
-  const icons = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket' }
+  const icons = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket', table: 'plate' }
   const label = (leg) => {
     if (leg.kind === 'ride') return `${name(leg.from_place)} ${arrow} ${name(leg.to_place)}`
     if (leg.kind === 'stay') return `${name(leg.city)} · ${leg.nights === 1 ? t.jr.nightOne : t.jr.nightsN.replace('{n}', leg.nights)}`

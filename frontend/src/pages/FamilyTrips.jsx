@@ -23,7 +23,7 @@ import BackLink from '../components/BackLink.jsx'
 
 const PEOPLE_KEY = 'family-people'
 const PAID = ['card', 'confirmed']
-const ICONS = { transport: 'transport', car_rental: 'car', guides: 'guide', events: 'ticket', stay: 'home' }
+const ICONS = { transport: 'transport', car_rental: 'car', guides: 'guide', events: 'ticket', restaurants: 'plate', stay: 'home' }
 const daysBetween = (a, b) => Math.round((new Date(`${b}T00:00:00`) - new Date(`${a}T00:00:00`)) / 86400000)
 // initials: names.js
 

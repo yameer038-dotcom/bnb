@@ -17,6 +17,7 @@ import CarCard from '../components/CarCard.jsx'
 import { useTiles } from '../components/MapView.jsx'
 import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
+import { RestaurantCard } from '../components/RestaurantParts.jsx'
 import { EventCard, EventsDuring } from '../components/EventParts.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
@@ -32,7 +33,7 @@ import { saveSide } from '../platform.js'
 // for its dates; then a review sends every request at once; then a goodbye.
 // The trip is kept in the browser, so it survives a look at a place and a reload.
 
-const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket' }
+const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket', table: 'plate' }
 const AIRPORT_SPOTS = { airport_damascus: [33.411, 36.516], airport_aleppo: [36.181, 37.224], airport_latakia: [35.401, 35.949] }
 
 
@@ -132,13 +133,14 @@ function legTitle(t, leg, name) {
   if (leg.kind === 'ride') return fill(t.jr.rideFromTo, { from: name(leg.from_place), to: name(leg.to_place) })
   if (leg.kind === 'car') return fill(t.jr.carIn, { city: name(leg.city) })
   if (leg.kind === 'event') return fill(t.jr.eventIn, { city: name(leg.city) })
+  if (leg.kind === 'table') return fill(t.jr.tableIn, { city: name(leg.city) })
   return fill(t.jr.guideIn, { city: name(leg.city) })
 }
 
 function legWhen(t, leg, day) {
   if (leg.kind === 'stay') return `${day(leg.check_in)} – ${day(leg.check_out)} · ${leg.nights === 1 ? t.jr.nightOne : fill(t.jr.nightsN, { n: leg.nights })}`
   if (leg.kind === 'car') return `${day(leg.start)} – ${day(leg.end)}${leg.with_driver ? ` · ${t.svc.withDriverShort}` : ''}`
-  if (leg.kind === 'event') return `${day(leg.start)} – ${day(leg.end)}`
+  if (leg.kind === 'event' || leg.kind === 'table') return `${day(leg.start)} – ${day(leg.end)}`
   if (leg.kind === 'guide') return `${day(leg.date)} · ${leg.length === 'half' ? t.more.halfDay : t.more.fullDay}`
   return day(leg.date)
 }
@@ -184,7 +186,7 @@ function LegEditor({ meta, leg, onChange, onRemove }) {
             <label className="check"><input type="checkbox" checked={Boolean(leg.with_driver)} onChange={(e) => set({ with_driver: e.target.checked })} /> {t.svc.withDriverShort}</label>
           </>
         )}
-        {leg.kind === 'event' && <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>}
+        {(leg.kind === 'event' || leg.kind === 'table') && <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>}
         {leg.kind === 'guide' && (
           <>
             <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
@@ -230,6 +232,23 @@ function useChoices(leg, travellers) {
       servicesApi.events(leg.category ? { ...params, category: leg.category } : params)
         .then((list) => (open(list).length || !leg.category ? done(open(list)) : servicesApi.events(params).then((all) => done(open(all)))))
         .catch(failed)
+    } else if (leg.kind === 'table') {
+      // Each with the first evening that has room, at the time nearest to seven.
+      const days = []
+      for (let d = leg.start; d < leg.end && days.length < 7; d = addDays(d, 1)) days.push(d)
+      const nearest = (times) => [...times].sort((a, b) => Math.abs(minutes(a) - 1140) - Math.abs(minutes(b) - 1140))[0]
+      const table = async (r) => {
+        for (const date of days) {
+          const time = nearest(await servicesApi.restaurantTimes(r.id, { day: date, people: travellers }))
+          if (time) return { ...r, date, time, table_price: 0, estimate: r.price_per_person * travellers }
+        }
+        return null
+      }
+      const search = (params) => servicesApi.restaurants(params).then((list) => Promise.all(list.slice(0, 6).map(table))).then((list) => list.filter(Boolean))
+      const params = { city: leg.city, people: Math.min(20, travellers) }
+      search(leg.cuisine ? { ...params, cuisine: leg.cuisine } : params)
+        .then((list) => (list.length || !leg.cuisine ? done(list) : search(params).then(done)))
+        .catch(failed)
     } else {
       servicesApi.guides({ city: leg.city, day: leg.date, people: travellers }).then((list) => done(list.slice(0, 6))).catch(failed)
     }
@@ -238,6 +257,7 @@ function useChoices(leg, travellers) {
   return state
 }
 
+const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 const rankStays = (list) => [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.stay_total - b.stay_total).slice(0, 6)
 
 function priceOf(leg, item) {
@@ -245,6 +265,7 @@ function priceOf(leg, item) {
   if (leg.kind === 'ride') return item.ride_price
   if (leg.kind === 'car') return item.rental_total
   if (leg.kind === 'event') return item.ticket_total
+  if (leg.kind === 'table') return item.table_price
   return leg.length === 'half' ? item.half_day_price : item.price
 }
 
@@ -268,6 +289,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
     car: fill(t.jr.chooseCar, { city: name(leg.city) }),
     guide: fill(t.jr.chooseGuide, { city: name(leg.city) }),
     event: fill(t.jr.chooseEvent, { city: name(leg.city) }),
+    table: fill(t.jr.chooseTable, { city: name(leg.city) }),
   }
   const { lang: language } = useLang()
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(language), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
@@ -282,6 +304,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
     if (leg.kind === 'stay') return <PlaceCard place={item} meta={meta} dates={dates} onActive={() => {}} />
     if (leg.kind === 'car') return <CarCard car={item} />
     if (leg.kind === 'event') return <><EventCard event={item} query={`?date=${item.date}`} /><p className="muted">{day(item.date)} · {item.time}</p></>
+    if (leg.kind === 'table') return <><RestaurantCard restaurant={item} query={`?date=${item.date}&time=${item.time}`} /><p className="muted">{day(item.date)} · <bdi dir="ltr">{item.time}</bdi></p></>
     if (leg.kind === 'guide') return <GuideCard guide={{ ...item, tour_price: priceOf(leg, item) }} />
     return <DriverCard driver={item} />
   }
@@ -400,6 +423,7 @@ function requestFor(leg, pick, journey, index, pay) {
   }
   if (leg.kind === 'car') return () => servicesApi.book({ car_id: item.id, start: leg.start, end: leg.end, with_driver: Boolean(leg.with_driver), delivery: 'pickup', ...pay })
   if (leg.kind === 'event') return () => servicesApi.bookTickets({ event_id: item.id, date: item.date, tickets: { standard: people }, ...pay })
+  if (leg.kind === 'table') return () => servicesApi.bookTable({ restaurant_id: item.id, date: item.date, time: item.time, people, ...pay })
   return () => servicesApi.bookTour({ guide_id: item.id, date: leg.date, length: leg.length, people, city: leg.city, ...pay })
 }
 
@@ -459,6 +483,7 @@ export default function Journey({ meta }) {
       car: { kind: 'car', city, days: 2, with_driver: false },
       guide: { kind: 'guide', city, length: 'full' },
       event: { kind: 'event', city, category: null },
+      table: { kind: 'table', city, cuisine: null },
     }[kind]
     setLegs([...journey.legs, fresh])
   }
