@@ -1520,3 +1520,7 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .sheet-options button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); text-align: start; }
 .sheet-options button[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--accent-soft); }
 .sheet-body h3 { margin: 12px 0 8px; font-size: 15px; }
+.journey-change { display: flex; flex-direction: column; gap: 8px; margin-block: 16px; }
+.journey-tracking ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.journey-tracking li { display: flex; gap: 8px; align-items: center; text-align: start; }
+.journey-tracking li > .stack-tight { flex: 1; }

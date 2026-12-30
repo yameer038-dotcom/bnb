@@ -22,6 +22,7 @@ import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { DEMO } from '../demo.js'
 import { picksOf } from '../agentRun.js'
+import { needsReplacement, replaceStep, summary, tracked } from '../tripTracking.js'
 import TripAgents, { MedicalHandover } from '../components/TripAgents.jsx'
 import { handOver } from '../medicalAsk.js'
 import { saveSide } from '../platform.js'
@@ -249,10 +250,13 @@ function priceOf(leg, item) {
 
 /** One step: the leg, its choices, and choosing moves on to the next step. */
 function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTime }) {
+  const refused = journey.declined?.[index] ?? []  // they said no to this step: not offered again
   const { t } = useLang()
   const name = usePointName(meta)
   const leg = legs[index]
-  const { items, error, fallback } = useChoices(leg, journey.travellers)
+  const choices = useChoices(leg, journey.travellers)
+  const { error, fallback } = choices
+  const items = choices.items && choices.items.filter((x) => !refused.includes(x.id))
   const [flash, setFlash] = useState('')
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -296,6 +300,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
             <input className="field" type="time" value={journey.times[index] ?? '10:00'} onChange={(e) => onTime(index, e.target.value)} />
           </label>
         )}
+        {refused.length > 0 && <p className="note">{t.jr.agents.replacing}</p>}
         {fallback && <p className="note">{t.jr.typeFallback}</p>}
         {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
         {items === null && <p>{t.loading}</p>}
@@ -325,6 +330,63 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
         <Timeline meta={meta} legs={legs} picks={journey.picks} current={index} onJump={onJump} />
       </aside>
     </div>
+  )
+}
+
+/** Where each request has got to, asked from the server when the page opens and on "Check again". */
+function Tracking({ meta, journey, legs, onReplace }) {
+  const { t } = useLang()
+  const a = t.jr.agents
+  const name = usePointName(meta)
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState('')
+  const [asked, setAsked] = useState(0)
+  useEffect(() => {
+    let stale = false
+    setError('')
+    Promise.all([api.trips(), servicesApi.trips()])
+      .then((lists) => !stale && setRows(tracked(journey.results, lists)))
+      .catch((e) => !stale && setError(e.message))
+    return () => { stale = true }
+  }, [asked, journey.results])
+  const counts = summary(rows ?? [])
+  return (
+    <section className="journey-tracking" aria-live="polite">
+      <h2>{a.trackTitle}</h2>
+      {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
+      {rows && <p className="muted">{fill(a.trackSummary, counts)}</p>}
+      <ul>
+        {rows?.map((row) => (
+          <li key={row.reference}>
+            <ServiceIcon name={ICONS[legs[row.index]?.kind]} size={16} />
+            <span className="stack-tight">
+              <span>{legs[row.index] && legTitle(t, legs[row.index], name)}</span>
+              <span className={needsReplacement(row) ? 'note error' : 'muted'}>{a.states[row.status] ?? row.status}</span>
+            </span>
+            {needsReplacement(row) && legs[row.index] && <button type="button" className="outline" onClick={() => onReplace(row.index)}>{a.replace}</button>}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="link" onClick={() => setAsked((n) => n + 1)}>{a.checkAgain}</button>
+    </section>
+  )
+}
+
+/** "Make it cheaper", "no guide", "add a concert": the agents change the plan and keep the rest. */
+function ChangePlan({ onChange }) {
+  const { t } = useLang()
+  const a = t.jr.agents
+  const [words, setWords] = useState('')
+  return (
+    <form className="journey-change" onSubmit={(e) => { e.preventDefault(); if (words.trim().length > 1) onChange(words) }}>
+      <label>{a.changeLabel}
+        <input className="field" dir="auto" maxLength={300} placeholder={a.changePlaceholder} value={words} onChange={(e) => setWords(e.target.value)} />
+      </label>
+      <div className="chips wrap">
+        <button type="submit" className="outline" disabled={words.trim().length < 2}>{a.changeGo}</button>
+        <button type="button" className="chip" onClick={() => onChange('cheaper')}>{a.cheaper}</button>
+      </div>
+    </form>
   )
 }
 
@@ -369,7 +431,7 @@ export default function Journey({ meta }) {
   const { legs, end } = schedule(journey.legs, journey.start)
 
   // Changing the plan clears picks made for other dates.
-  const setLegs = (next) => update({ legs: next, picks: {}, results: {} })
+  const setLegs = (next) => update({ legs: next, picks: {}, results: {}, declined: {} })
   const setStart = (start) => {
     if (/^\d{4}-\d\d-\d\d$/.test(start)) update({ start, picks: {}, results: {} })  // ignore a cleared date
   }
@@ -401,8 +463,13 @@ export default function Journey({ meta }) {
     setLegs([...journey.legs, fresh])
   }
 
-  const askAgents = (givenLegs) => setAgents({
-    message: journey.text, legs: givenLegs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: Number(budget) || null,
+  const askAgents = (givenLegs, more = {}) => setAgents({
+    message: journey.text, legs: givenLegs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: Number(budget) || null, ...more,
+  })
+  // A change to the plan on screen: what each step has now goes along, so that only what was asked for changes.
+  const changePlan = (words) => askAgents(journey.legs, {
+    message: '', change: words.trim().slice(0, 300), keep: journey.legs.map((_, i) => journey.picks[i]?.item.id ?? null),
+    total: journey.legs.reduce((sum, _, i) => sum + (journey.picks[i]?.price ?? 0), 0),
   })
   const takeTrip = (run) => {
     update({ legs: run.legs, start: run.start, travellers: run.travellers, picks: picksOf(run), results: {}, step: 'review' })
@@ -523,6 +590,7 @@ export default function Journey({ meta }) {
         <p className="muted">{t.jr.doneIntro}</p>
         <RouteMap meta={meta} legs={legs} done={99} />
         <Timeline meta={meta} legs={legs} picks={journey.picks} />
+        {!DEMO && user && <Tracking meta={meta} journey={journey} legs={legs} onReplace={(i) => setJourney((j) => replaceStep(j, i))} />}
         <ul className="done-refs">
           {chosen.filter(([, pick]) => pick).map(([leg, , i]) => (
             <li key={i}><ServiceIcon name={ICONS[leg.kind]} size={16} /> <bdi>{journey.results[i]?.reference}</bdi></li>
@@ -564,6 +632,7 @@ export default function Journey({ meta }) {
             )
           })}
         </ul>
+        {!DEMO && !chosen.some(([, , i]) => journey.results[i]?.reference) && <ChangePlan onChange={changePlan} />}
         <fieldset>
           <legend><h2>{t.payWith}</h2></legend>
           <div className="two">
