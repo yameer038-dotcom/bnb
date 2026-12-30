@@ -9,7 +9,7 @@ import { usePointName } from './ServiceParts.jsx'
 
 const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket' }
 
-export default function TripAgents({ meta, request, onDone, onClose }) {
+export default function TripAgents({ meta, request, onDone, onClose, onMedical }) {
   const { t, tr, lang, arrow } = useLang()
   const a = t.jr.agents
   const name = usePointName(meta)
@@ -37,6 +37,8 @@ export default function TripAgents({ meta, request, onDone, onClose }) {
       <span className="agent-mark" aria-hidden="true">{state === 'done' ? '✓' : state === 'nothing' ? '—' : '…'}</span>
     </li>
   )
+
+  if (run.route === 'medical') return <MedicalHandover onGo={onMedical} onBack={onClose} />
 
   return (
     <section className="journey agents">
@@ -69,6 +71,24 @@ export default function TripAgents({ meta, request, onDone, onClose }) {
       <div className="step-nav">
         <button type="button" className="outline" onClick={onClose}>{t.jr.back}</button>
         {run.finished && <button type="button" className="button" onClick={() => onDone(run)}>{a.see} {arrow}</button>}
+      </div>
+    </section>
+  )
+}
+
+/** The words are about health: the medical agents take over, and no AI has seen them. */
+export function MedicalHandover({ onGo, onBack }) {
+  const { t, arrow } = useLang()
+  const a = t.jr.agents
+  const button = useRef(null)
+  useEffect(() => { button.current?.focus() }, [])
+  return (
+    <section className="journey agents">
+      <h1>{a.medicalTitle}</h1>
+      <p className="note" role="status">{a.medicalText}</p>
+      <div className="step-nav">
+        <button type="button" className="outline" onClick={onBack}>{t.jr.back}</button>
+        <button type="button" className="button" ref={button} onClick={onGo}>{a.medicalGo} {arrow}</button>
       </div>
     </section>
   )

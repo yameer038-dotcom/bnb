@@ -148,6 +148,10 @@ PARSE_ALL_DAY = 500  # everybody together: one script must not use up the AI all
 
 @router.post("/parse")
 def parse(body: Parse, user: User | None = Depends(optional_user)):
+    from .medical_agents import is_medical  # here: the medical agents import this package
+
+    if is_medical(body.message):  # health words are not sent to an AI service: the medical agents read them on this server
+        raise HTTPException(422, "medical_request")
     require("trip_parse", user, per_ip=PARSE_PER_IP_HOUR)  # 429 too_many_requests
     require("trip_parse_day", user, per_user=PARSE_PER_USER_DAY, seconds=86400)
     if not allow("trip_parse_all", "all", PARSE_ALL_DAY, 86400):

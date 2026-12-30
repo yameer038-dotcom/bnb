@@ -156,6 +156,20 @@ SHARED = {normalize(w) for w in ("implant", "implants", "implantat", "implantate
 TEETH = re.compile(r"\b(?:tooth|teeth|dent\w*|zahn\w*)\b|(?:اسنان|سنان|سني|ضرس)")
 
 
+# Words about health beyond the treatments offered: a clinic, a doctor, a complaint.
+HEALTH = re.compile(
+    r"\b(?:medical|medicine|clinics?|doctors?|dentists?|dental|hospital|surgery|surgeon|treatments?|implants?|tooth|teeth|toothache|hurts?|hurting|aches?|aching|bleeding|infected|pregnan\w*|cancer|diabet\w*)\b"
+    r"|\b(?:clinique|medecin|dentiste|dentaire|hopital|chirurgie|soins?|douleurs?|enceinte)\b"
+    r"|\b(?:klinik|arzt|arztin|zahnarzt|zahn\w*|krankenhaus|behandlung|operation|schmerz\w*|schwanger)\b"
+    r"|(?:عياده|طبيب|دكتور|مستشفي|مشفي|علاج|عمليه جراح|اسنان|سنان|ضرس|وجع|يوجع|مريض)")
+
+
+def is_medical(text: str) -> bool:
+    """Whether these words are about health. Then only the medical agents handle them, and no AI is asked (see may_ask_model)."""
+    query = _letters(text)
+    return bool(HEALTH.search(query) or _treatments(query))
+
+
 def named_treatment(text: str) -> str | None:
     """The one treatment these words clearly ask for, or None: two different ones, or one that is refused, doubted or asked about,
     are for the person to pick from the list. A longer name wins over one inside it: "hair implants" is not dental implants."""

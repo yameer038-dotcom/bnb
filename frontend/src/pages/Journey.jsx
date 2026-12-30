@@ -22,7 +22,9 @@ import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { DEMO } from '../demo.js'
 import { picksOf } from '../agentRun.js'
-import TripAgents from '../components/TripAgents.jsx'
+import TripAgents, { MedicalHandover } from '../components/TripAgents.jsx'
+import { handOver } from '../medicalAsk.js'
+import { saveSide } from '../platform.js'
 
 // #/journey: the trip builder. The person writes a whole trip; the AI lays it out as
 // legs (backend/app/features/trip_builder.py); then one step per leg shows real choices
@@ -352,6 +354,7 @@ export default function Journey({ meta }) {
   const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
   const [budget, setBudget] = useState('')
   const [agents, setAgents] = useState(null) // what the agents were asked, while they work
+  const [medical, setMedical] = useState(false) // the words turned out to be about health
 
   useEffect(() => {
     try {
@@ -378,6 +381,7 @@ export default function Journey({ meta }) {
       const trip = await send('POST', '/trip-builder/parse', { message: journey.text })
       update({ legs: trip.legs, picks: {}, results: {}, ...(trip.travellers ? { travellers: trip.travellers } : {}), ...(trip.start_date ? { start: trip.start_date } : {}) })
     } catch (e) {
+      if (e.message === 'medical_request') { setMedical(true); return }
       setNote(e.message === 'trip_not_understood' ? t.jr.notUnderstood : t.jr.aiOff)
     } finally {
       setReading(false)
@@ -404,7 +408,15 @@ export default function Journey({ meta }) {
     update({ legs: run.legs, start: run.start, travellers: run.travellers, picks: picksOf(run), results: {}, step: 'review' })
     setAgents(null)
   }
-  if (agents) return <TripAgents meta={meta} request={agents} onDone={takeTrip} onClose={() => setAgents(null)} />
+  // The words go to the medical agents, and are not kept with the trip.
+  const toMedical = () => {
+    handOver(journey.text.slice(0, 500))
+    update({ text: '' })
+    saveSide('medical')
+    window.location.hash = '#/medical/agents'
+  }
+  if (medical) return <MedicalHandover onGo={toMedical} onBack={() => setMedical(false)} />
+  if (agents) return <TripAgents meta={meta} request={agents} onDone={takeTrip} onClose={() => setAgents(null)} onMedical={toMedical} />
 
   const goStep = (step) => update({ step })
   const next = (index) => goStep(index + 1 < legs.length ? index + 1 : 'review')

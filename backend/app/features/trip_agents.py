@@ -1,5 +1,6 @@
 """Agents that put a whole trip together: POST /api/trip-agents/plan.
 
+- It is the orchestrator: words about health are handed to the medical agents (medical_agents.py), everything else is planned here.
 - The planner reads the traveller's words into ordered steps (the trip builder's reader), unless the steps are given.
 - One specialist per step (stay, driver, car, guide, event) searches the real listings and picks one, saying why.
 - The checker keeps the trip inside the budget and reports what could not be found.
@@ -278,10 +279,16 @@ def run(body: Ask, user_id: int | None):
     """The agents, one event after another. Its own database session: the request's is closed by now."""
     start = body.start or syria_today() + timedelta(days=7)
     people = body.travellers
-    use_ai = has_credentials() and not gemini.cooling_down()
+    from .medical_agents import is_medical  # here: medical_agents imports from this module
+
+    health = is_medical(body.message)  # then nothing typed goes to an AI service
+    use_ai = has_credentials() and not gemini.cooling_down() and not health
     legs = trip_builder.clean_legs(body.legs)
     suggested = False
     try:
+        if not legs and health:
+            yield _event("route", to="medical")  # the page hands the words to the medical agents
+            return
         if not legs:
             yield _event("planner", status="working")
             try:

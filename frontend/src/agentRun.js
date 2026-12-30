@@ -11,6 +11,7 @@ export function applyEvent(run, e) {
     for (const swap of e.swaps) steps[swap.index] = { ...steps[swap.index], pick: swap.pick }
     return { ...run, steps, check: e }
   }
+  if (e.type === 'route') return { ...run, route: e.to, finished: true }
   if (e.type === 'done') return { ...run, finished: true }
   if (e.type === 'error') return { ...run, error: e.code }
   return run
@@ -42,7 +43,7 @@ export async function readEvents(url, body, onEvent, signal) {
     const { events, rest } = splitEvents(buffer + value)
     buffer = rest
     for (const event of events) {
-      ended ||= event.type === 'done' || event.type === 'error'
+      ended ||= event.type === 'done' || event.type === 'error' || event.type === 'route'
       onEvent(event)
     }
   }

@@ -10,6 +10,7 @@ import { hashParams, today } from '../stayDates.js'
 import { isoInDays } from '../syriaDate.js'
 import { fill } from '../talkApi.js'
 import BackLink from '../components/BackLink.jsx'
+import { EventsDuring } from '../components/EventParts.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -262,6 +263,7 @@ export default function MedicalReview({ meta }) {
             <Button type="submit" disabled={!user || !fresh || busy}>{a.send}</Button>
           </form>
         )}
+        <EventsDuring city={plan.clinic.city} start={plan.start} end={plan.end} meta={meta} />
         {sheet && <BottomSheet title={titles[sheet]} onClose={close} footer={['airport', 'dates'].includes(sheet) ? <Button onClick={close}>{t.gd.save}</Button> : null}>{sheets[sheet]()}</BottomSheet>}
       </section>
     </Meta.Provider>
