@@ -1512,6 +1512,10 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .review-lines { margin: 0; padding: 0 14px; list-style: none; }
 .review-lines li { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .review-lines li + li { border-top: 1px solid var(--line); }
 .review-lines .tile-icon { flex: none; }
+.review-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.home-fit { display: flex; flex-direction: column; font-size: 13px; }
+.review-what .trip-details dt { min-width: 0; } .review-what .trip-details dd { flex: none; max-width: 65%; }
+.travel-fit p { margin: 0; } .travel-fit p + p { margin-top: 6px; }
 .review-price { flex: none; display: flex; flex-direction: column; align-items: flex-end; } .review-price .link { min-height: 32px; font-size: 13px; }
 .review-days h2 { margin: 0 0 10px; font-size: 15px; } .review-days p { margin: 8px 0 0; }
 .review-days ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(33px, 1fr)); gap: 6px 4px; margin: 0; padding: 0; list-style: none; }

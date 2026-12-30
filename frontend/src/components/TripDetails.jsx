@@ -1,5 +1,5 @@
 // The full details of one chosen step, opened on the review before anything is sent: what it is, what is included,
-// what it costs and when it is paid, and a link to its own page.
+// what it costs and when it is paid, and a link to its own page. Also used on the medical trip review.
 import { money, useLang } from '../i18n/index.js'
 import { fill } from '../talkApi.js'
 
@@ -23,9 +23,10 @@ function facts(kind, item, t, tr, d) {
 
 /**
  * kind: stay, ride, car, guide, event, table or clinic. price: what this step costs (the server's). reason: why an agent
- * chose it. query: added to the link to its page.
+ * chose it. query: added to the link to its page. split: the server's {pay_now, pay_later} of a medical trip's part.
+ * label: which one this is, when one line has two.
  */
-export default function TripDetails({ kind, item, price, reason, query = '' }) {
+export default function TripDetails({ kind, item, price, reason, query = '', split, label }) {
   const { t, tr } = useLang()
   const d = t.td
   const about = tr(item.about ?? {})
@@ -33,7 +34,7 @@ export default function TripDetails({ kind, item, price, reason, query = '' }) {
   const payNow = price != null ? Math.round(price * 10) / 100 : null
   return (
     <details className="trip-details">
-      <summary>{d.open_}</summary>
+      <summary>{d.open_}{label && ` · ${label}`}</summary>
       {about && <p dir="auto">{about}</p>}
       <dl>
         {rows.map(([label, value]) => (
@@ -43,8 +44,10 @@ export default function TripDetails({ kind, item, price, reason, query = '' }) {
         {kind !== 'table' && price > 0 && (
           <>
             <div><dt>{d.cost}</dt><dd>{money(price)}</dd></div>
-            {kind !== 'clinic' && <div><dt>{d.payNow}</dt><dd>{money(payNow)}</dd></div>}
-            {kind !== 'clinic' && <div><dt>{d.payLater}</dt><dd>{money(Math.round((price - payNow) * 100) / 100)}</dd></div>}
+            {!split && kind !== 'clinic' && <div><dt>{d.payNow}</dt><dd>{money(payNow)}</dd></div>}
+            {!split && kind !== 'clinic' && <div><dt>{d.payLater}</dt><dd>{money(Math.round((price - payNow) * 100) / 100)}</dd></div>}
+            {split?.pay_now > 0 && <div><dt>{t.med.payNow}</dt><dd>{money(split.pay_now)}</dd></div>}
+            {split && <div><dt>{t.med.payLater}</dt><dd>{money(split.pay_later)}</dd></div>}
           </>
         )}
       </dl>

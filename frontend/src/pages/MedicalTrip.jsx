@@ -15,6 +15,7 @@ import PlaceCard from '../components/PlaceCard.jsx'
 import { DriverCard, usePointName } from '../components/ServiceParts.jsx'
 import SignInToBook from '../components/SignInToBook.jsx'
 import BackLink from '../components/BackLink.jsx'
+import { HomeFit } from '../components/TravelFit.jsx'
 import StepBar from '../components/StepBar.jsx'
 import MedicalReports, { goToReports } from '../components/MedicalReports.jsx'
 
@@ -485,6 +486,7 @@ function Builder({ meta }) {
                 ? meta && <PlaceCard place={x} meta={meta} dates={dates} onActive={() => {}} thumb />
                 : <DriverCard driver={x} query={query} />}
               {part === 'stay' && x.distance_km != null && <span className="muted">{fill(m.distance, { n: x.distance_km })}</span>}
+              {part === 'stay' && <HomeFit place={x} />}
               <button type="button" className={chosen === x.id ? 'button' : 'outline'} aria-pressed={chosen === x.id}
                 aria-label={`${chosen === x.id ? m.chosen : m.choose}: ${tr(x.name ?? x.title)} (${title})`}
                 disabled={otherTrip} onClick={() => choose(pick, x.id)}>

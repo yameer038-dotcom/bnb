@@ -11,7 +11,9 @@ not created in production. The pages say the clinic confirms the treatment and t
 
 ## Data
 - `MedicalClinic`: id, name{en,ar,fr,de}, city, area{...}, about{...}, status live|hidden,
-  procedures: [{key, price (USD int), nights (int), visit_days: [day offsets from arrival, >=1]}]
+  procedures: [{key, price (USD int), nights (int), visit_days: [day offsets from arrival, >=1], second_visit_months? (1-24, only if the clinic says one is usually needed)}]
+  nights is also the shortest stay the surgeon requires: screens say not to book a return before the plan's end.
+  The plan also gives splits: {clinic|stay|arrival|departure|shuttle: {pay_now, pay_later}}.
 - `MedicalTrip`: reference "MED-XXXXXXXXXXXX", user_id, clinic_id, procedure, start_date, end_date, guests,
   phone, package (JSON snapshot of the plan's selected parts and cost), total,
   status requested|confirmed|declined|cancelled, created_at

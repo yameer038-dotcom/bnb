@@ -141,7 +141,7 @@ def tool_details(db: Session, args: dict, lang: str) -> dict:
     item = _summary(p, lang)
     item.update(about=_text(p.about, lang), day_start=getattr(p, "day_start", None), day_end=getattr(p, "day_end", None),
                 generator=getattr(p, "generator", None), water_tank=getattr(p, "water_tank", None),
-                heating=getattr(p, "heating", None), min_nights=getattr(p, "min_nights", None))
+                heating=getattr(p, "heating", None), lift_or_ground_floor=p.lift_or_ground, min_nights=getattr(p, "min_nights", None))
     return item
 
 
@@ -338,7 +338,8 @@ def tool_search_clinics(db: Session, args: dict, lang: str) -> dict:
     found = clinics_for(db, args.get("procedure"), args.get("city"))
     return {"found": len(found), "clinics": [
         {"id": c["id"], "name": _text(c["name"], lang), "city": c["city"], "area": _text(c["area"], lang),
-         "procedures": [{"key": p["key"], "name": _text(PROCEDURES.get(p["key"]), lang), "price_usd": p["price"], "nights": p["nights"]}
+         "procedures": [{"key": p["key"], "name": _text(PROCEDURES.get(p["key"]), lang), "price_usd": p["price"], "nights": p["nights"],
+                         "second_visit_after_months": p.get("second_visit_months")}
                         for p in c["procedures"]]} for c in found]}
 
 
