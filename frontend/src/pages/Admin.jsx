@@ -6,10 +6,11 @@ import { money, useLang } from '../i18n/index.js'
 import { CURRENCIES, loadRates, resetRates } from '../price.js'
 import { VerifyAdmin } from './Verification.jsx'
 import BackLink from '../components/BackLink.jsx'
+import SafetyQueue from '../components/SafetyQueue.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { useMeta } from '../components/ServiceRequest.jsx'
 
-const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'rate']
+const TABS = ['overview', 'verify', 'places', 'bookings', 'reports', 'safety', 'rate']
 const WALLETS = ['shamcash', 'syriatel', 'mtn']
 
 /**
@@ -389,7 +390,7 @@ export default function Admin() {
       <div className="admin-tabs" role="tablist">
         {TABS.map((name) => (
           <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
-            {name === 'verify' ? t.vf.admin.tab : t.adminTabs[name]}
+            {name === 'verify' ? t.vf.admin.tab : name === 'safety' ? t.scam.tab : t.adminTabs[name]}
           </button>
         ))}
       </div>
@@ -397,6 +398,7 @@ export default function Admin() {
       {tab === 'places' && <Places />}
       {tab === 'bookings' && <Bookings />}
       {tab === 'reports' && <Reports />}
+      {tab === 'safety' && <SafetyQueue />}
       {tab === 'rate' && <Rate />}
       {tab === 'verify' && <VerifyAdmin />}
     </section>
