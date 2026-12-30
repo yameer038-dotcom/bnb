@@ -94,7 +94,7 @@ test.describe('English', () => {
     await expect(tabs(page).getByRole('link').first()).toHaveText('Treatments')
     await expect(page.locator('.specialty.soon')).toContainText(/Skin\s*Coming soon/)
     await page.locator('.specialties').getByRole('link', { name: 'Dental' }).click()
-    await expect(page.locator('.treatments li')).toHaveCount(3)
+    await expect(page.locator('.treatments li')).toHaveCount(4) // three treatments and the examination
     await page.getByRole('link', { name: 'Demo Dental Centre' }).click()
     await expect(page.getByRole('radio', { name: /Dental implants/ })).toBeChecked()
     const start = inDays(200)
