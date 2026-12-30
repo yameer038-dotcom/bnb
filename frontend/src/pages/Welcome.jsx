@@ -5,6 +5,7 @@ import { SearchBox, SearchChips, SearchResults, bestHref, useHomeSearch } from '
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { SideSquares } from '../components/SideSwitch.jsx'
 import SyriaMap from '../components/SyriaMap.jsx'
+import { handOver } from '../medicalAsk.js'
 import { firstName } from '../names.js'
 import { saveSide } from '../platform.js'
 import { fill } from '../talkApi.js'
@@ -24,6 +25,7 @@ export default function Welcome({ meta }) {
     const href = typing && bestHref(search)
     if (!href) return
     saveSide(u.side)
+    if (u.side === 'medical') handOver(search.typed)
     window.location.hash = href
   }
   const n = medical.here.length

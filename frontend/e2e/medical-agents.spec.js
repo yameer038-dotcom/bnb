@@ -55,6 +55,61 @@ test('a complaint gets no treatment from us: the person names it', async ({ page
   await expect(agent(page, 'Clinic agent')).toContainText('the lowest price of the 2 clinics')
 })
 
+test('the words are not kept in the address, a refused treatment is asked about, and the pick stays when only the date changes', async ({ page }) => {
+  const words = "I don't want veneers, my name is Lina and my tooth hurts"
+  await page.goto('/#/medical/agents')
+  const box = page.locator('.agents-words textarea')
+  await box.fill(words)
+  await page.getByRole('button', { name: 'Plan it' }).click()
+  await expect(page.getByRole('alert')).toContainText('I cannot say which treatment you need')
+  await page.getByRole('button', { name: 'Dental implants' }).click()
+  await expect(page.locator('li.agent.done')).toHaveCount(5)
+  await page.getByLabel('Arrival date').fill(inDays(215))
+  await page.getByRole('button', { name: 'Plan again' }).click()
+  await expect(page).toHaveURL(new RegExp(`start=${inDays(215)}`))
+  await expect(agent(page, 'Planner')).toContainText('Dental implants')
+  await expect(page.locator('li.agent.done')).toHaveCount(5)
+  expect(decodeURIComponent(page.url())).not.toMatch(/Lina|hurts|q=/)
+  // Back from the whole trip: planned again from what was read, and it can still be changed without writing it all again
+  await page.getByRole('link', { name: 'See the whole trip' }).click()
+  await expect(page.locator('.review-total')).toBeVisible()
+  await page.goBack()
+  await expect(agent(page, 'Planner')).toContainText('Dental implants')
+  await expect(page.getByRole('button', { name: 'Plan again' })).toBeEnabled()
+  // other words start again
+  await box.fill('something for my smile')
+  await page.getByRole('button', { name: 'Plan again' }).click()
+  await expect(page.getByRole('alert')).toContainText('I cannot say which treatment you need')
+})
+
+test('what was left out stays out when the date or the people change', async ({ page }) => {
+  await page.goto(agents({ q: 'dental implants in Damascus', start: inDays(231), guests: 2 }))
+  await page.getByRole('link', { name: 'See the whole trip' }).click()
+  await page.getByRole('button', { name: 'Change: Clinic rides' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'No ride, I will arrange it' }).click()
+  await expect(page).toHaveURL(/shuttle_driver=none/)
+  await page.getByRole('button', { name: 'Other dates' }).click()
+  await page.getByRole('dialog').getByLabel('Arrival date').fill(inDays(261))
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveURL(new RegExp(`start=${inDays(261)}`))
+  await expect(page).toHaveURL(/shuttle_driver=none/)
+  await expect(page.locator('.review-lines')).toContainText('Left out')
+})
+
+test('a trip planned with the own listing of the person who then signs in is planned again, and says so', async ({ page }) => {
+  let refused = 0
+  await page.route('**/api/medical/plan?*', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('stay_id') !== 'my-own-home') return route.continue()
+    refused += 1
+    return route.fulfill({ status: 403, json: { detail: 'own_listing' } })
+  })
+  await page.goto(`/#/medical/trip?${new URLSearchParams({ clinic_id: 'clinic-demo-1', procedure: 'dental_implants', start: inDays(232), airport: 'damascus', stay_id: 'my-own-home', shuttle_driver: 'none' })}`)
+  await expect(page.locator('.review-total')).toBeVisible()
+  await expect(page.getByText('was your own listing')).toBeVisible()
+  await expect(page).toHaveURL(/shuttle_driver=none/)
+  expect(refused).toBeGreaterThan(0)
+})
+
 test('every part can be changed or left out, and the total follows', async ({ page }) => {
   await page.goto(agents({ q: 'dental implants in Damascus', start: inDays(230), guests: 2 }))
   await page.getByRole('link', { name: 'See the whole trip' }).click()

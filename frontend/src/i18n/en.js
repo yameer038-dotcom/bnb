@@ -158,6 +158,7 @@ export default {
   errors: {
     past_date: 'Check in cannot be in the past.',
     bad_dates: 'Check out must be after check in.',
+    bad_hours: 'The start hour must be before the end hour.',
     too_many_guests: 'Too many guests for this place.',
     need_transaction: 'Type the transaction number (digits only) first.',
     own_listing: "This is your own listing, so you can't book or review it.",

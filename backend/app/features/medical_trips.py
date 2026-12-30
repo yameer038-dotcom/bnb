@@ -16,9 +16,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import JSON, DateTime, event, exists, func, or_, select, update
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from ..auth import require_admin, require_user
+from ..auth import optional_user, require_admin, require_user
 from ..availability import accept_lock
-from ..booking_rules import _DIGITS, refuse_too_far
+from ..booking_rules import _DIGITS, own_services, refuse_too_far
 from ..clock import syria_today
 from ..db import Base, get_db
 from ..limits import MAX_ROWS
@@ -170,7 +170,8 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
-def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: int, chosen: str, prefer: str = "near") -> list[dict]:
+def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: int, chosen: str, prefer: str = "near",
+           user_id: int | None = None) -> list[dict]:
     """Up to three places in the clinic's city that can be booked for these dates, the nearest first, or the cheapest with
     prefer="price"; the chosen one is always among them."""
     from ..locations import approx_location
@@ -185,6 +186,10 @@ def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: i
                         BookingRecord.check_in < end, BookingRecord.check_out > start),
         ~exists().where(BlockedDate.place_id == Place.id, BlockedDate.day >= start, BlockedDate.day < end),
     )).all()
+    if user_id:  # nobody books their own home
+        if any(p.id == chosen and p.owner_id == user_id for p in places):
+            raise HTTPException(403, "own_listing")
+        places = [p for p in places if p.owner_id != user_id]
     near = sorted(((_km(spot, (p.lat, p.lng)) if p.lat is not None else 999.0, p) for p in places), key=lambda x: (x[0], x[1].id))
     dates = {"check_in": start.isoformat(), "check_out": end.isoformat(), "guests": str(guests)}
 
@@ -214,9 +219,12 @@ def _stays(db: Session, clinic: MedicalClinic, start: date, end: date, guests: i
     return found
 
 
-def _rides(db: Session, start: str, end: str, guests: int, chosen: str) -> tuple[list[dict], dict | None]:
-    """(up to three drivers, cheapest first; the selected one or None)."""
-    every = [d.model_dump() for d in transport.drivers(start=start, end=end, passengers=guests, vehicle=None, city=None, limit=0, db=db)]
+def _rides(db: Session, start: str, end: str, guests: int, chosen: str, own: set[str]) -> tuple[list[dict], dict | None]:
+    """(up to three drivers, cheapest first; the selected one or None). `own`: the person's own services, which they cannot book."""
+    if chosen in own:
+        raise HTTPException(403, "own_listing")
+    every = [d.model_dump() for d in transport.drivers(start=start, end=end, passengers=guests, vehicle=None, city=None, limit=0, db=db)
+             if d.id not in own]
     shown = every[:CHOICES]
     if chosen == NONE:
         return shown, None
@@ -231,9 +239,10 @@ def _rides(db: Session, start: str, end: str, guests: int, chosen: str) -> tuple
 
 
 def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int = 1, airport: str = "", stay_id: str = "",
-         arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: str = "near") -> dict:
-    """The whole trip with its price. `prefer`: the stays nearest to the clinic, or the cheapest ("price"). Raises HTTPException
-    with a short code."""
+         arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: str = "near",
+         user_id: int | None = None) -> dict:
+    """The whole trip with its price. `prefer`: the stays nearest to the clinic, or the cheapest ("price"). `user_id`: who it
+    is for, whose own listings are left out. Raises HTTPException with a short code."""
     clinic = db.get(MedicalClinic, clinic_id)
     if clinic is None or clinic.status != "live":
         raise HTTPException(404, "clinic_not_found")
@@ -259,19 +268,20 @@ def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int =
         schedule.append({"date": day, "kind": kind})
 
     missing = []
-    stays = _stays(db, clinic, start, end, guests, stay_id, prefer)
+    stays = _stays(db, clinic, start, end, guests, stay_id, prefer, user_id)
     stay = None if stay_id == NONE else next((p for p in stays if p["id"] == stay_id), stays[0] if stays else None)
     if stay is None and stay_id != NONE:
         missing.append("stay")
 
     point = f"airport_{airport}" if airport else ""
     rides, picked = {}, {}
+    own = own_services(db, user_id)
     for part, a, b, chosen in (("arrival", point, clinic.city, arrival_driver), ("departure", clinic.city, point, departure_driver),
                                ("shuttle", clinic.city, clinic.city, shuttle_driver)):
         if not (visits if part == "shuttle" else airport):  # no visit days, no clinic rides
             rides[part], picked[part] = [], None
             continue
-        rides[part], picked[part] = _rides(db, a, b, guests, chosen)
+        rides[part], picked[part] = _rides(db, a, b, guests, chosen, own)
         if picked[part] is None and chosen != NONE:
             missing.append(part)
 
@@ -316,9 +326,10 @@ def clinics(procedure: str | None = None, city: str | None = None, db: Session =
 @guest_router.get("/plan")
 def get_plan(clinic_id: str, procedure: str, start: date, guests: int = 1, airport: Airport = "", stay_id: str = "",
              arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: Literal["near", "price"] = "near",
-             db: Session = Depends(get_db)):
+             db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
     require("medical_plan", per_ip=600)  # open to everyone; the assistant and request_trip call plan() without it
-    return plan(db, clinic_id, procedure, start, guests, airport, stay_id, arrival_driver, departure_driver, shuttle_driver, prefer)
+    return plan(db, clinic_id, procedure, start, guests, airport, stay_id, arrival_driver, departure_driver, shuttle_driver, prefer,
+                user.id if user else None)
 
 
 # Requests
@@ -359,7 +370,7 @@ def request_trip(body: TripRequest, db: Session = Depends(get_db), user: User = 
         raise HTTPException(400, "bad_phone")
     chosen = {key: NONE if getattr(body, key) is None else getattr(body, key)
               for key in ("stay_id", "arrival_driver", "departure_driver", "shuttle_driver")}
-    result = plan(db, body.clinic_id, body.procedure, body.start, body.guests, body.airport, **chosen)
+    result = plan(db, body.clinic_id, body.procedure, body.start, body.guests, body.airport, user_id=user.id, **chosen)
     stay = next((p for p in result["stays"] if p["id"] == result["selected"]["stay_id"]), None)
     package = {
         "city": result["clinic"]["city"], "clinic_name": result["clinic"]["name"],  # as priced, whatever is edited later

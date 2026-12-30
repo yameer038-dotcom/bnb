@@ -42,6 +42,13 @@ def refuse_own_listing(owner_id: int | None, user: User | None) -> None:
         raise HTTPException(403, "own_listing")
 
 
+def own_services(db: Session, user_id: int | None) -> set[str]:
+    """The cars, rides and tours this person offers: a trip put together for them must not contain one, booking it is refused."""
+    from .features.services.models import ServiceListing
+
+    return set(db.scalars(select(ServiceListing.id).where(ServiceListing.owner_id == user_id))) if user_id else set()
+
+
 def refuse_used_number(db: Session, method: str, number: str, user: User | None) -> None:
     """409 transaction_used when someone else already sent this number (and it was not rejected)."""
     if not number:

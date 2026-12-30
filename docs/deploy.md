@@ -45,6 +45,7 @@ cd ../backend && uvicorn app.main:app --port 8000
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | not set | WhatsApp Cloud API (Meta). A business may only start a chat with an approved template: create one with a single body variable and give its name in `WHATSAPP_TEMPLATE`. Not yet run against a real account. |
 | `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | not set | SMS: the app POSTs `{"to": ..., "text": ...}` as JSON (with `Authorization: Bearer <token>`) to this address; point it at your SMS provider or a small relay. |
 | `GEMINI_API_KEY` | not set | The AI key for the assistant and smart search. Set it in the host's secret settings, never in a file in the repository. Without it the free rules answer. |
+| `MEDICAL_AI` | not set | `1` also sends what people type to the medical trip agents to the AI service (city, date, people and budget are read better). Leave it unset for real patients: see [medical-trips-launch.md](medical-trips-launch.md), section 4. |
 | `SECURE_COOKIES` | not set | Set to `1` when the site is served over HTTPS, so login cookies are only sent over HTTPS. |
 
 ## SQLite needs a persistent disk

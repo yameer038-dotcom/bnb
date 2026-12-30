@@ -101,6 +101,8 @@ information about someone's health. Treat it that way.
   information](https://aistudio.google.com/docs/terms) (if your users are in the EEA, UK or Switzerland, the terms
   allow only the paid service). The terms also bar use for medical advice and in apps likely to be used by under-18s.
   Before real patients, move to a paid tier or turn the assistant off for medical trips.
+- **"Plan a medical trip" agents:** what patients type there stays on your server and is read by plain rules. Setting `MEDICAL_AI=1`
+  also sends it to the AI service. Do not set it before you have a paid tier, the lawyer's answer, and a notice on the page.
 - Limit admin accounts: every admin can see patients' names, emails, phones and treatments.
 - For patients under 18, take no bookings until the lawyer has answered.
 

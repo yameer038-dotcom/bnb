@@ -4,6 +4,7 @@ import { DEMO } from '../demo.js'
 import { money, useLang } from '../i18n/index.js'
 import { clinicsFor, travelResults, understand } from '../homeSearch.js'
 import { openJourneyWith } from '../journeyLink.js'
+import { handOver } from '../medicalAsk.js'
 import { medicalApi } from '../medicalApi.js'
 import { saveSide } from '../platform.js'
 import { SPECIALTIES } from '../specialties.js'
@@ -68,9 +69,9 @@ export function SearchBox({ value, onChange, onSubmit, big }) {
 
 const TRAVEL_ICONS = { stays: 'bed', car_rental: 'car', transport: 'plane', guides: 'guide', events: 'ticket' }
 
-/** Where Enter goes: the address of the best match. */
-export function bestHref({ typed, u }) {
-  if (u.side === 'medical') return `#/medical/agents?${new URLSearchParams({ q: typed })}`
+/** Where Enter goes: the address of the best match. The words are handed to the medical agents apart (handOver), not in the address. */
+export function bestHref({ u }) {
+  if (u.side === 'medical') return '#/medical/agents'
   return u.side ? travelResults(u)[0].href : ''
 }
 
@@ -133,7 +134,7 @@ export function SearchResults({ search, meta }) {
         <div className="search-best" data-side="medical">
           <span className="best-icon"><ServiceIcon name={specialty?.icon ?? 'medical'} size={24} /></span>
           <span className="stack-tight"><b>{inCity(about || t.pf.squares.medical.title)}</b><span>{facts}</span></span>
-          <Button kind="secondary" href={bestHref(search)}><ServiceIcon name="spark" size={18} />{s.plan}</Button>
+          <Button kind="secondary" href={bestHref(search)} onClick={() => handOver(typed)}><ServiceIcon name="spark" size={18} />{s.plan}</Button>
         </div>
         <p className="search-kicker quiet">{s.also}</p>
         <ul className="search-also">

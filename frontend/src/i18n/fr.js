@@ -158,6 +158,7 @@ export default {
   errors: {
     past_date: "La date d'arrivée ne peut pas être dans le passé.",
     bad_dates: "Le départ doit être après l'arrivée.",
+    bad_hours: "L'heure de début doit être avant l'heure de fin.",
     too_many_guests: 'Trop de voyageurs pour ce logement.',
     need_transaction: "Saisissez d'abord le numéro de transaction (chiffres uniquement).",
     own_listing: "C'est votre propre annonce : vous ne pouvez ni la réserver ni la noter.",

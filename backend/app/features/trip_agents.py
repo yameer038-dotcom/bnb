@@ -27,7 +27,7 @@ from .. import gemini
 from ..ai_json import ask_json
 from ..ai_search import has_credentials
 from ..auth import optional_user
-from ..booking_rules import refuse_too_far
+from ..booking_rules import own_services, refuse_too_far
 from ..clock import syria_today
 from ..db import SessionLocal
 from ..models import Place, User
@@ -151,7 +151,6 @@ def _stays(db: Session, leg: dict, people: int, user_id: int | None) -> list[dic
 
 def _services(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:
     from .services import cars, guides, transport
-    from .services.models import ServiceListing
 
     if leg["kind"] == "ride":
         found = transport.drivers(start=leg["from_place"], end=leg["to_place"], passengers=people, vehicle=None, city=None, limit=0, db=db)
@@ -160,10 +159,8 @@ def _services(db: Session, leg: dict, people: int, user_id: int | None) -> list[
                           with_driver="1" if leg.get("with_driver") else "", delivery="", sort="total", limit=0, db=db)
     else:
         found = guides.guides(city=leg["city"], day=leg["date"], language=None, specialty=None, people=people, limit=0, db=db)
-    if user_id:  # nobody books their own service; taken out before the cut, so that others fill the list
-        own = set(db.scalars(select(ServiceListing.id).where(ServiceListing.owner_id == user_id)))
-        found = [item for item in found if item.id not in own]
-    return [item.model_dump(mode="json") for item in found[:CANDIDATES]]
+    own = own_services(db, user_id)  # taken out before the cut, so that others fill the list
+    return [item.model_dump(mode="json") for item in found if item.id not in own][:CANDIDATES]
 
 
 def candidates(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:

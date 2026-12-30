@@ -35,8 +35,9 @@ test('a treatment and a city: the medical side, its real clinic and price, a pin
   await page.goBack()
   await box(page).fill('veneers in damascus')
   await box(page).press('Enter')
-  await expect(page).toHaveURL(/#\/medical\/agents\?q=veneers/)
   await expect(page.getByRole('link', { name: 'See the whole trip' })).toBeVisible()
+  await expect(page.locator('.agents-words textarea')).toHaveValue('veneers in damascus')
+  await expect(page).toHaveURL(/#\/medical\/agents\?procedure=dental_veneers&city=damascus$/)
 })
 
 test('a beach week opens the travel side, with the places it finds, or the trip agents with the words filled in', async ({ page }) => {

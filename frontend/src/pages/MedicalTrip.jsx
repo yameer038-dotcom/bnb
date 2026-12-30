@@ -302,7 +302,8 @@ function Builder({ meta }) {
 
   // Which hand-made choices an answer of "no longer free" is about.
   const goneKind = (code) => (code === 'stay_not_available' ? ['stay_id']
-    : code === 'driver_not_found' ? ['arrival_driver', 'departure_driver', 'shuttle_driver'] : [])
+    : code === 'driver_not_found' ? ['arrival_driver', 'departure_driver', 'shuttle_driver']
+      : code === 'own_listing' ? Object.values(PICKS) : [])
   const handPicked = (code) => goneKind(code).filter((pick) => form[pick] && form[pick] !== 'none')
 
   // Let those choices go and say why. A driver still listed stays chosen, unless every chosen one is (then the route is the trouble).

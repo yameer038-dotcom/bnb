@@ -3,6 +3,7 @@ import { DEMO } from '../demo.js'
 import { readEvents } from '../agentRun.js'
 import { money, useLang } from '../i18n/index.js'
 import { intlLocale } from '../intlLocale.js'
+import { handOver, handedOver } from '../medicalAsk.js'
 import { medicalApi } from '../medicalApi.js'
 import { specialtyOf } from '../specialties.js'
 import { hashParams, today } from '../stayDates.js'
@@ -15,6 +16,7 @@ import { usePointName } from '../components/ServiceParts.jsx'
 
 // #/medical/agents: the person writes what they want, and the agents put the trip together, each saying why (the design's screen 18,
 // backend/app/features/medical_agents.py). They find and compare; which treatment is for the person and the clinic to say.
+// The words themselves never go in the address (it stays in the browser's history): only what was read from them does.
 
 const ORDER = ['planner', 'clinic', 'stay', 'rides', 'budget']
 const FIELDS = ['procedure', 'clinic_id', 'city', 'start', 'guests', 'budget', 'airport']
@@ -26,7 +28,8 @@ export default function MedicalAgents({ meta }) {
   const name = usePointName(meta)
   const [asked, setAsked] = useState(() => {
     const p = hashParams()
-    return p.q || p.procedure ? { message: p.q ?? '', ...Object.fromEntries(FIELDS.filter((k) => p[k]).map((k) => [k, p[k]])) } : null
+    const message = handedOver() || (p.q ?? '')  // q: an old link
+    return message || p.procedure ? { message, ...Object.fromEntries(FIELDS.filter((k) => p[k]).map((k) => [k, p[k]])) } : null
   })
   const [words, setWords] = useState(asked?.message ?? '')
   const [extra, setExtra] = useState({ start: asked?.start ?? '', budget: asked?.budget ?? '' })
@@ -34,27 +37,37 @@ export default function MedicalAgents({ meta }) {
   const [procedures, setProcedures] = useState([])
   const top = useRef(null)
 
+  useEffect(() => handOver(''), [])
   useEffect(() => { if (!DEMO) medicalApi.procedures().then(setProcedures).catch(() => {}) }, [])
   useEffect(() => {
     if (!asked || DEMO) return
     const { message, ...fields } = asked
-    window.history.replaceState(null, '', `#/medical/agents?${new URLSearchParams({ q: message, ...fields })}`)
+    const show = (known) => window.history.replaceState(null, '', `#/medical/agents?${new URLSearchParams(Object.entries(known).filter(([, v]) => v))}`)
+    show(fields)
     const stop = new AbortController()
     setRun({ steps: {}, error: '', trip: null, seen: null })
     const body = { message, lang, ...fields, ...(fields.guests && { guests: Number(fields.guests) }), ...(fields.budget && { budget: Number(fields.budget) }) }
-    readEvents('/api/medical/agents/plan', body, (e) => setRun((r) => {
-      if (e.type === 'done') return { ...r, trip: e.trip }
-      if (e.type === 'error') return { ...r, error: e.code, seen: e.asked ?? r.seen }
-      return { ...r, steps: { ...r.steps, [e.type]: e } }
-    }), stop.signal).catch((e) => !stop.signal.aborted && setRun((r) => ({ ...r, error: e.message })))
+    readEvents('/api/medical/agents/plan', body, (e) => {
+      // What was read, so that a reload or Back plans the same trip again.
+      if (e.type === 'planner' && e.status === 'done') show({ ...fields, ...Object.fromEntries(FIELDS.filter((k) => e[k] && !e.assumed.includes(k)).map((k) => [k, e[k]])) })
+      setRun((r) => {
+        if (e.type === 'done') return { ...r, trip: e.trip }
+        if (e.type === 'error') return { ...r, error: e.code, seen: e.asked ?? r.seen }
+        return { ...r, steps: { ...r.steps, [e.type]: e } }
+      })
+    }, stop.signal).catch((e) => !stop.signal.aborted && setRun((r) => ({ ...r, error: e.message })))
     return () => stop.abort()
   }, [asked])
 
+  // The same words with another date or budget: what was picked for them (the treatment, the clinic) stays. Other words start again.
+  const same = Boolean(asked) && words.trim() === asked.message
+  const canAsk = words.trim().length >= 2 || (same && Boolean(asked.procedure))
   const submit = (event) => {
     event.preventDefault()
-    if (words.trim().length < 2) return
+    if (!canAsk) return
     top.current?.focus()
-    setAsked({ message: words.trim(), ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) })
+    const { start, budget: before, message, ...picked } = asked ?? {}  // eslint-disable-line no-unused-vars
+    setAsked({ message: words.trim(), ...(same ? picked : {}), ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) })
   }
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T00:00:00`))
   const procedureName = (key) => tr(procedures.find((p) => p.key === key)?.name ?? {})
@@ -96,7 +109,7 @@ export default function MedicalAgents({ meta }) {
           <div className="agents-more">
             <label>{t.med.arrive}<input className="field" type="date" min={today()} max={isoInDays(690)} value={extra.start} onChange={(e) => setExtra({ ...extra, start: e.target.value })} /></label>
             <label>{t.jr.agents.budget}<input className="field" type="number" min={1} max={1000000} inputMode="numeric" value={extra.budget} onChange={(e) => setExtra({ ...extra, budget: e.target.value })} /></label>
-            <Button type="submit" disabled={words.trim().length < 2}>{asked ? a.again : a.go}</Button>
+            <Button type="submit" disabled={!canAsk}>{asked ? a.again : a.go}</Button>
           </div>
         </form>
       )}

@@ -45,7 +45,11 @@ def plan(client, clinic_id, start, **extra):
 
 
 def good_plan(client, clinic_id, start, **extra):
+    """As a visitor: a host is not offered their own place (test_own_listings_left_out.py). Whoever was signed in still is after it."""
+    signed_in = dict(client.cookies)
+    client.cookies.clear()
     response = plan(client, clinic_id, start, **extra)
+    client.cookies.update(signed_in)
     assert response.status_code == 200, response.text
     return response.json()
 

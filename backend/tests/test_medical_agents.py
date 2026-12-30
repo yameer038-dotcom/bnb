@@ -24,6 +24,7 @@ def no_real_model(monkeypatch):
         raise AssertionError("a test reached the real model")
 
     monkeypatch.setattr(medical_agents, "ask_reader", refuse)
+    monkeypatch.delenv("MEDICAL_AI", raising=False)
 
 
 @pytest.fixture
@@ -69,10 +70,49 @@ def test_a_complaint_never_becomes_a_treatment(client, words):
     assert not [e for e in events if e["type"] == "clinic"]
 
 
-def test_the_reader_is_told_not_to_choose_and_an_unknown_treatment_is_dropped(client, monkeypatch):
-    assert "Never choose a treatment for them" in medical_agents.READ_RULES
+@pytest.mark.parametrize("words", [
+    "I don't want veneers; my tooth hurts, what do I need?", "I don’t want veneers", "not veneers", "do I need implants?", "should I get lasik",
+    "veneers or implants in Damascus", "teeth without implants", "instead of implants, something cheaper",
+    "je ne veux pas de facettes", "ai-je besoin d'implants dentaires ?", "ich will keine Implantate", "brauche ich Zahnkronen?",
+    "ما بدي زراعة أسنان", "لا أريد قشور", "ضرسي عم يوجعني، لازمني زراعة أسنان؟", "بدون زراعة شعر",
+])
+def test_a_refused_or_doubtful_treatment_is_for_the_person_to_pick(client, words):
+    assert medical_agents.named_treatment(words) is None
+    assert run(client, message=words)[-1]["code"] == "treatment_needed"
+    # picked on the page, with the same words: planned
+    assert last(run(client, message=words, procedure="dental_veneers", start=later()), "done")["trip"]["procedure"] == "dental_veneers"
+
+
+@pytest.mark.parametrize("words, key", [
+    ("veneers in Damascus, no more than $1,500", "dental_veneers"), ("dental implants, not too expensive", "dental_implants"),
+    ("lasik in Aleppo no later than May", "lasik"), ("facettes à Damas, pas trop cher", "dental_veneers"),
+    ("Zahnimplantate, nicht mehr als 2000 Dollar", "dental_implants"), ("زراعة أسنان بالشام، ما يتجاوز 2000 دولار", "dental_implants"),
+    ("hair implants", "hair_transplant"), ("crowns and veneers", "dental_veneers"), ("greffe de cheveux à Alep", "hair_transplant"),
+])
+def test_a_limit_on_the_price_or_the_date_is_not_a_refusal(words, key):
+    assert medical_agents.named_treatment(words) == key
+
+
+def test_what_patients_write_stays_here_unless_it_is_switched_on(client, monkeypatch):
+    sent = []
     monkeypatch.setattr(medical_agents, "has_credentials", lambda: True)
-    answer = {"procedure": "heart_surgery", "city": "atlantis", "start_date": "2001-01-01", "people": 900, "budget_usd": -5}
+    monkeypatch.setattr(medical_agents, "ask_reader", lambda text: sent.append(text) or {})
+    words = "veneers with my sister early next spring, I take blood thinners"
+    for value in (None, "0", ""):
+        if value is not None:
+            monkeypatch.setenv("MEDICAL_AI", value)
+        assert last(run(client, message=words), "planner")["procedure"] == "dental_veneers"
+    assert sent == []
+    monkeypatch.setenv("MEDICAL_AI", "1")
+    run(client, message=words)
+    assert sent == [words]
+
+
+def test_the_model_never_says_the_treatment_and_bad_answers_are_dropped(client, monkeypatch):
+    assert "procedure" not in medical_agents.READ_SCHEMA["properties"]
+    monkeypatch.setenv("MEDICAL_AI", "1")
+    monkeypatch.setattr(medical_agents, "has_credentials", lambda: True)
+    answer = {"procedure": "lasik", "city": "atlantis", "start_date": "2001-01-01", "people": 900, "budget_usd": -5}
     monkeypatch.setattr(medical_agents, "ask_reader", lambda text: answer)
     events = run(client, message="something with my heart please")
     assert events[-1]["code"] == "treatment_needed"
@@ -80,6 +120,7 @@ def test_the_reader_is_told_not_to_choose_and_an_unknown_treatment_is_dropped(cl
 
 
 def test_the_model_fills_only_what_the_rules_left_open(client, monkeypatch):
+    monkeypatch.setenv("MEDICAL_AI", "1")
     monkeypatch.setattr(medical_agents, "has_credentials", lambda: True)
     monkeypatch.setattr(medical_agents, "ask_reader", lambda text: {"procedure": "lasik", "city": "aleppo", "start_date": later(), "people": 2, "budget_usd": None})
     planned = last(run(client, message="veneers in Damascus with my sister early next spring"), "planner")

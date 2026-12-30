@@ -61,6 +61,7 @@ export const en = {
     oneTotal: 'Everything, in one total',
     change: 'Change',
     leftOut: 'Left out',
+    ownChanged: 'The stay or a ride was your own listing, which you cannot book, so we chose another. Check the price.',
     leaveOut: {
       stay: 'No stay, I have a place',
       ride: 'No ride, I will arrange it',
@@ -150,6 +151,7 @@ export const ar = {
     oneTotal: 'كل شيء بمجموع واحد',
     change: 'غيّر',
     leftOut: 'غير مشمول',
+    ownChanged: 'السكن أو إحدى الرحلات كان إعلانك أنت، وما فيك تحجزه، فاخترنا غيره. شوف السعر من جديد.',
     leaveOut: {
       stay: 'بلا إقامة، لدي مكان',
       ride: 'بلا توصيلة، سأرتبها بنفسي',
@@ -239,6 +241,7 @@ export const fr = {
     oneTotal: 'Tout, en un seul total',
     change: 'Changer',
     leftOut: 'Non compris',
+    ownChanged: 'Le logement ou un trajet était votre propre annonce, que vous ne pouvez pas réserver : nous en avons choisi un autre. Vérifiez le prix.',
     leaveOut: {
       stay: 'Pas de logement, j’en ai un',
       ride: 'Pas de trajet, je m’en occupe',
@@ -328,6 +331,7 @@ export const de = {
     oneTotal: 'Alles in einer Summe',
     change: 'Ändern',
     leftOut: 'Nicht dabei',
+    ownChanged: 'Die Unterkunft oder eine Fahrt war Ihr eigenes Inserat, das Sie nicht buchen können. Wir haben etwas anderes gewählt. Bitte prüfen Sie den Preis.',
     leaveOut: {
       stay: 'Keine Unterkunft, ich habe eine',
       ride: 'Keine Fahrt, ich kümmere mich selbst',

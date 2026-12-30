@@ -25,7 +25,8 @@ import { BookingLinks, Meta } from './MedicalTrip.jsx'
 // The choices live in the address, so signing in or a look at a stay and back keeps them. Prices are always the server's.
 
 const PARTS = ['stay_id', 'arrival_driver', 'departure_driver', 'shuttle_driver']
-const NO_PICKS = Object.fromEntries(PARTS.map((k) => [k, '']))
+// What was picked by hand goes, to be chosen again; what was left out stays left out.
+const pickAgain = (trip) => Object.fromEntries(PARTS.map((k) => [k, trip[k] === 'none' ? 'none' : '']))
 const focusOnMount = (el) => el?.focus()
 const AIRPORTS = ['damascus', 'aleppo', 'latakia']
 
@@ -89,8 +90,10 @@ export default function MedicalReview({ meta }) {
       if (abort.signal.aborted) return
       // A stay or a driver that is no longer free: choose again, and say so.
       const gone = e.message === 'stay_not_available' && trip.stay_id ? { stay_id: '' }
-        : e.message === 'driver_not_found' && PARTS.slice(1).some((k) => trip[k] && trip[k] !== 'none') ? { arrival_driver: '', departure_driver: '', shuttle_driver: '' } : null
-      if (gone) { setTrip((x) => ({ ...x, ...gone })); setNote(t.errors[e.message]) } else setError(e.message)
+        : e.message === 'driver_not_found' && PARTS.slice(1).some((k) => trip[k] && trip[k] !== 'none') ? { ...pickAgain(trip), stay_id: trip.stay_id }
+          // Planned before signing in, with the person's own home or car in it.
+          : e.message === 'own_listing' && PARTS.some((k) => trip[k] && trip[k] !== 'none') ? pickAgain(trip) : null
+      if (gone) { setTrip((x) => ({ ...x, ...gone })); setNote(e.message === 'own_listing' ? a.ownChanged : t.errors[e.message]) } else setError(e.message)
     })
     return () => abort.abort()
   }, [key, attempt])
@@ -123,7 +126,7 @@ export default function MedicalReview({ meta }) {
       setSent(await medicalApi.request({ clinic_id: trip.clinic_id, procedure: trip.procedure, start: trip.start, guests: trip.guests, airport: trip.airport, ...picks, phone: asciiDigits(phone).trim() }))
     } catch (e) {
       setSendError(e.message)
-      if (['stay_not_available', 'driver_not_found'].includes(e.message)) { setTrip((x) => ({ ...x, ...NO_PICKS })); setAttempt((n) => n + 1) }
+      if (['stay_not_available', 'driver_not_found', 'own_listing'].includes(e.message)) { setTrip((x) => ({ ...x, ...pickAgain(x) })); setAttempt((n) => n + 1) }
       phoneRef.current?.focus()
     }
     setBusy(false)
@@ -159,7 +162,7 @@ export default function MedicalReview({ meta }) {
   const over = budget && cost.total > budget
   const sheets = {
     clinic: () => <Options chosen={trip.clinic_id} items={clinics.map((c) => ({ id: c.id, name: tr(c.name), text: `${tr(c.area)} · ${name(c.city)}`, price: c.procedures.find((p) => p.key === trip.procedure)?.price }))}
-      onPick={(id) => { const { city } = clinics.find((c) => c.id === id); pick({ clinic_id: id, ...NO_PICKS, airport: trip.airport && AIRPORTS.includes(city) ? city : trip.airport }) }} />,
+      onPick={(id) => { const { city } = clinics.find((c) => c.id === id); pick({ clinic_id: id, ...pickAgain(trip), airport: trip.airport && AIRPORTS.includes(city) ? city : trip.airport }) }} />,
     stay: () => (
       <>
         <Options chosen={trip.stay_id === 'none' ? 'none' : selected.stay_id} items={[...plan.stays.map((p) => ({ id: p.id, name: tr(p.name), text: `${tr(p.where)} · ${fill(m.distance, { n: p.distance_km })}`, price: p.stay_total })), leaveOut('stay')]} onPick={(id) => pick({ stay_id: id })} />
@@ -184,8 +187,8 @@ export default function MedicalReview({ meta }) {
     shuttle: () => <Options chosen={trip.shuttle_driver === 'none' ? 'none' : selected.shuttle_driver} items={[...drivers(plan.shuttle_rides), leaveOut('ride')]} onPick={(id) => pick({ shuttle_driver: id })} />,
     dates: () => (
       <div className="stack">
-        <label>{m.arrive}<input className="field" type="date" min={today()} max={isoInDays(690)} value={trip.start} onChange={(e) => e.target.value >= today() && set({ start: e.target.value, ...NO_PICKS })} /></label>
-        <div className="between"><span>{m.guests}</span><GuestStepper value={trip.guests} onChange={(guests) => set({ guests, ...NO_PICKS })} /></div>
+        <label>{m.arrive}<input className="field" type="date" min={today()} max={isoInDays(690)} value={trip.start} onChange={(e) => e.target.value >= today() && set({ start: e.target.value, ...pickAgain(trip) })} /></label>
+        <div className="between"><span>{m.guests}</span><GuestStepper value={trip.guests} onChange={(guests) => set({ guests, ...pickAgain(trip) })} /></div>
       </div>
     ),
   }
