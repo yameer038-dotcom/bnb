@@ -14,6 +14,7 @@
 import logging
 import re
 import secrets
+import os
 import threading
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -423,6 +424,20 @@ def _answer_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] |
     return (*_contact(guest), text)
 
 
+def _with_link(db: Session, booking, alert: tuple[str, str, str] | None) -> tuple[str, str, str] | None:
+    """On the live site (PUBLIC_URL set) a new request's message carries the tap-to-accept link."""
+    if not alert or not os.environ.get("PUBLIC_URL"):
+        return alert
+    from .quick_answer import link_for
+    from .services.models import ServiceListing
+
+    listing = db.get(Place, booking.place_id) if isinstance(booking, BookingRecord) else db.get(ServiceListing, booking.listing_id)
+    if listing is None or not listing.owner_id:
+        return alert
+    channel, to, text = alert
+    return channel, to, f"{text}\n{link_for(booking.reference, listing.owner_id)}"
+
+
 @event.listens_for(Session, "after_flush")
 def _collect_alerts(session: Session, _context) -> None:
     """Work out what to tell whom. An alert is never allowed to break the booking it is about (OPS-03)."""
@@ -432,9 +447,9 @@ def _collect_alerts(session: Session, _context) -> None:
     try:
         for obj in session.new:
             if isinstance(obj, BookingRecord) and obj.status == "pending":
-                alerts.append(_request_alert(session, obj))
+                alerts.append(_with_link(session, obj, _request_alert(session, obj)))
             elif isinstance(obj, ServiceBooking) and obj.status == "pending":
-                alerts.append(_service_request_alert(session, obj))
+                alerts.append(_with_link(session, obj, _service_request_alert(session, obj)))
         for obj in session.dirty:
             if not isinstance(obj, (BookingRecord, ServiceBooking)):
                 continue

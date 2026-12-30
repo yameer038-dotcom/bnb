@@ -415,6 +415,9 @@ def forget(db: Session, trips) -> None:
 
     for model in (MedicalQuote, MedicalRecord, MedicalFollowUp, MedicalComplaint, MedicalTripReview):
         db.execute(delete(model).where(model.trip_reference.in_(trips)))
+    from .medical_coordinator import forget as forget_parts
+
+    forget_parts(db, trips)
 
 
 def export(db: Session, trips) -> dict:
