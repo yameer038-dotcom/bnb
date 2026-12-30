@@ -1564,3 +1564,6 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .entry-list p.entry-status.differ, .entry-list p.entry-status.unverified { background: #fbe9cc; color: #7a4a0b; }
 .entry-sources { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .ft-entry { margin-top: 12px; }
+
+/* Scam guard: the calm warning under a message, whichever side sent it. */
+.thread li p.scam-warn { background: #fbe9cc; color: #7a4a0b; font-size: 0.9rem; }

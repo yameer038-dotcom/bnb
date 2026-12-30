@@ -54,4 +54,5 @@ export const FEATURES = [
   'listing-writer',
   'review-summaries',
   'entry-checklist',
+  'scam-guard',
 ]

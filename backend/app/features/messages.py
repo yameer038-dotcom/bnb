@@ -20,6 +20,7 @@ from ..auth import require_user
 from ..ratelimit import require
 from ..db import Base, get_db
 from ..models import BookingRecord, Place, User
+from ..scam_rules import reasons as scam_reasons
 
 router = APIRouter(prefix="/api")
 
@@ -52,6 +53,10 @@ class Message(Base):
     sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     text: Mapped[str] = mapped_column(String(MAX_LENGTH))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Set when the text asks to pay or carry on outside the app (app/scam_rules.py); the admin queue reads it.
+    # On the message itself, so deleting a message can never leave a flag behind.
+    scam_reasons: Mapped[str | None] = mapped_column(String(80))
+    scam_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def _utc(value: datetime | None) -> datetime | None:
@@ -75,6 +80,7 @@ class MessageOut(BaseModel):
     text: str
     mine: bool
     created_at: UtcDatetime
+    warning: bool = False  # it asks to pay or carry on outside the app: both people see a warning
 
 
 class ConversationOut(BaseModel):
@@ -223,7 +229,8 @@ def thread(conversation_id: int, db: Session = Depends(get_db), user: User = Dep
         db.commit()
     return ThreadOut(
         **_out(db, conversation, user).model_dump(),
-        messages=[MessageOut(id=m.id, text=m.text, mine=m.sender_id == user.id, created_at=m.created_at) for m in messages],
+        messages=[MessageOut(id=m.id, text=m.text, mine=m.sender_id == user.id, created_at=m.created_at,
+                             warning=bool(scam_reasons(m.text))) for m in messages],
     )
 
 
@@ -234,9 +241,11 @@ def write(conversation_id: int, body: Text, db: Session = Depends(get_db), user:
     if side == "guest" and not has_paid_booking(db, user.id, conversation.place_id):
         raise HTTPException(403, "pay_first")
     message = Message(conversation_id=conversation.id, sender_id=user.id, text=_check_text(body.text))
+    found = scam_reasons(message.text)
+    message.scam_reasons = ",".join(found) or None  # delivered all the same
     db.add(message)
     db.flush()
     # Writing means having read everything before.
     setattr(conversation, f"{side}_read_id", message.id)
     db.commit()
-    return MessageOut(id=message.id, text=message.text, mine=True, created_at=message.created_at)
+    return MessageOut(id=message.id, text=message.text, mine=True, created_at=message.created_at, warning=bool(found))

@@ -99,6 +99,7 @@ export default function Thread({ id }) {
         {thread.messages.map((m) => (
           <li key={m.id} className={m.mine ? 'mine' : 'theirs'}>
             <p className="plain" dir="auto">{m.text}</p>
+            {m.warning && <p className="note warn scam-warn" role="note">{t.scam.warning}</p>}
             <span className="muted">{m.mine ? `${t.msgYou} · ` : ''}<Time iso={m.created_at} /></span>
             {helper.translate && !m.mine && <Translation key={`${m.id}:${lang}`} conversationId={id} messageId={m.id} />}
           </li>
