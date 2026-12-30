@@ -51,4 +51,5 @@ export const FEATURES = [
   'ask-place',
   'message-helper',
   'trip-day',
+  'listing-writer',
 ]
