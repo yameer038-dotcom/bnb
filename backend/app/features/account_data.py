@@ -150,6 +150,7 @@ def _row(obj, *columns) -> dict:
 def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_user)):
     """Everything the app holds about this person, as a JSON file."""
     require("export", user, per_user=5, per_ip=20)
+    from . import medical_care
     from .medical_files import MedicalFile
     from .medical_review import MedicalDoctor, MedicalReview
 
@@ -175,6 +176,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_u
         "medical_reviews": [_row(r, "trip_reference", "decision", "note", "price_estimate", "created_at")
                             for r in db.scalars(select(MedicalReview).where(MedicalReview.trip_reference.in_(my_trips)))],
         "doctor_of_clinics": list(db.scalars(select(MedicalDoctor.clinic_id).where(MedicalDoctor.user_id == user.id))),
+        **medical_care.export(db, my_trips),
         "my_places": [_row(p, "id", "name", "city", "status", "price") for p in places],
         "my_service_listings": [_row(s, "id", "service", "title", "city", "status", "price") for s in listings],
         "reviews": [_row(r, "booking_reference", "place_id", "stars", "text", "reply", "created_at")
@@ -247,6 +249,9 @@ def delete_account(body: PasswordConfirm, response: Response, db: Session = Depe
         db.execute(delete(MedicalFile).where(MedicalFile.user_id == user.id))
         for model in (MedicalReview, MedicalAccessLog):
             db.execute(delete(model).where(model.trip_reference.in_(my_trips)))
+        from . import medical_care
+
+        medical_care.forget(db, my_trips)
         db.execute(delete(MedicalDoctor).where(MedicalDoctor.user_id == user.id))
 
         # what they saved, asked the assistant, reported, and the codes and sessions of the account
