@@ -48,6 +48,7 @@ export const api = {
   search: (q, params = {}, signal) => request(`/search?${new URLSearchParams({ ...params, q })}`, { signal }),
   places: (params, signal) => request(`/places?${new URLSearchParams(params)}`, { signal }),
   place: (id) => request(`/places/${encodeURIComponent(id)}`),
+  askPlace: (id, question, lang) => post(`/places/${encodeURIComponent(id)}/ask`, { question, lang }),
   quote: (stay) => post('/quotes', stay),
   book: (booking) => post('/bookings', booking),
 

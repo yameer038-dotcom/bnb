@@ -18,6 +18,8 @@ import SaveButton from '../components/SaveButton.jsx'
 import PowerWater, { PlaceTags } from '../components/PowerWater.jsx'
 import { useDataSaver } from '../dataSaver.js'
 import CarsForStay from '../components/CarsForStay.jsx'
+import AskPlace from '../components/AskPlace.jsx'
+import { DEMO } from '../demo.js'
 
 export default function Place({ place, meta }) {
   const { t, tr } = useLang()
@@ -85,6 +87,7 @@ export default function Place({ place, meta }) {
           <PowerWater place={place} />
           <HostSection place={place} />
           <HouseRules place={place} checkIn={dates.check_in} />
+          {!DEMO && <AskPlace key={place.id} place={place} />}
           <CarsForStay place={place} dates={dates} meta={meta} />
           <EventsDuring city={place.city} start={dates.check_in} end={dates.check_out} meta={meta} />
           <div id="reviews"><PlaceReviews place={place} /></div>
