@@ -53,4 +53,5 @@ export const FEATURES = [
   'trip-day',
   'listing-writer',
   'review-summaries',
+  'entry-checklist',
 ]

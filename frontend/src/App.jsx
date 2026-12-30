@@ -56,6 +56,7 @@ const ProviderRestaurantList = lazyNamed(() => import('./pages/ProviderRestauran
 const RestaurantForm = lazyNamed(() => import('./pages/ProviderRestaurants.jsx'), 'RestaurantForm')
 const Event = lazy(() => import('./pages/Event.jsx'))
 const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
+const EntryChecklist = lazy(() => import('./pages/EntryChecklist.jsx'))
 const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
 const Days = lazy(() => import('./pages/Days.jsx'))
 const Verification = lazy(() => import('./pages/Verification.jsx'))
@@ -91,6 +92,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
 //   #/family (the guest's Family trips)  #/days (My days: the upcoming bookings day by day, kept for offline)
 //   #/restaurants  #/restaurant/:id  #/events  #/event/:id  #/first-time (First time in Syria?)
+//   #/entry (Entry and paperwork checklist)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
 //   #/welcome (How are you coming to Syria? Medical tours or Traveler)
@@ -270,6 +272,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
+  else if (page === 'entry') content = <EntryChecklist />
   else if (page === 'welcome') content = <Welcome meta={meta} />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
   else if (page === 'days') content = <Days meta={meta} />
