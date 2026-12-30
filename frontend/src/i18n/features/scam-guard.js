@@ -76,7 +76,7 @@ export const fr = {
 }
 export const de = {
   scam: {
-    warning: 'Vorsicht: Diese Nachricht scheint zu bitten, außerhalb der App zu bezahlen oder weiterzuschreiben. Zahlen Sie die Buchungsgebühr nur über SYRIAbnb und den Rest bar bei der Ankunft. Außerhalb der App können wir bei Problemen nicht helfen.',
+    warning: 'Vorsicht: In dieser Nachricht werden Sie anscheinend gebeten, außerhalb der App zu bezahlen oder weiterzuschreiben. Zahlen Sie die Buchungsgebühr nur über SYRIAbnb und den Rest bar bei der Ankunft. Außerhalb der App können wir bei Problemen nicht helfen.',
     tab: 'Sicherheit',
     intro: 'Durch einfache Regeln gefunden, manches ist vielleicht harmlos. Niemand wird automatisch bestraft.',
     messages: 'Markierte Nachrichten',

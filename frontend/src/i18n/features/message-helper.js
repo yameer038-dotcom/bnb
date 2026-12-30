@@ -88,14 +88,14 @@ export const de = {
   helpTopicAddress: 'Adresse',
   helpTopicPayment: 'Zahlung',
   helpTopicThanks: 'Dank',
-  helpDraftReady: 'Der Entwurf steht im Feld. Lies ihn und ändere ihn, bevor du ihn sendest.',
+  helpDraftReady: 'Der Entwurf steht im Feld. Lesen und ändern Sie ihn, bevor Sie ihn senden.',
   suggest_nothing: 'Es gibt noch keine Nachricht vom Gast.',
-  suggest_health: 'Nachrichten über die Gesundheit werden nie an eine KI gesendet. Schreib selbst oder nimm eine fertige Antwort.',
-  suggest_failed: 'Diesmal kein Entwurf. Nimm eine fertige Antwort oder schreib selbst.',
+  suggest_health: 'Nachrichten über die Gesundheit werden nie an eine KI gesendet. Schreiben Sie selbst oder nehmen Sie eine fertige Antwort.',
+  suggest_failed: 'Diesmal kein Entwurf. Nehmen Sie eine fertige Antwort oder schreiben Sie selbst.',
   errors: {
     translate_off: 'Die Übersetzung ist nicht verfügbar.',
     translate_health: 'Diese Nachricht handelt von Gesundheit und wird deshalb nicht zur Übersetzung an eine KI gesendet.',
-    translate_failed: 'Die Übersetzung hat nicht geklappt. Bitte versuch es später erneut.',
+    translate_failed: 'Die Übersetzung hat nicht geklappt. Bitte versuchen Sie es später erneut.',
     message_not_found: 'Diese Nachricht wurde nicht gefunden.',
   },
 }
