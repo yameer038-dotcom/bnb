@@ -139,8 +139,9 @@ def _check_code(db: Session, user: User, purpose: str, target: str, code: str) -
 
 
 def _contact(user: User) -> tuple[str, str]:
-    """WhatsApp when the phone is verified, else email."""
-    if user.phone_verified and user.phone:
+    """WhatsApp when the phone is verified, else email. Syrian numbers always get email: WhatsApp's business service does
+    not deliver to them."""
+    if user.phone_verified and user.phone and not user.phone.startswith("+963"):
         return "whatsapp", user.phone
     return "email", user.email
 

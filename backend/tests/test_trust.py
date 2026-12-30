@@ -341,8 +341,8 @@ def test_host_hears_about_a_new_request_and_guest_about_the_answer(client):
 
     reference = book(client, place_id).json()["reference"]
     [alert] = notify.outbox
-    # The test host's phone is verified, so it goes by WhatsApp, in English and Arabic.
-    assert (alert.channel, alert.to) == ("whatsapp", host_phone)
+    # The test host's phone is verified but Syrian, where WhatsApp alerts do not arrive: by email, in English and Arabic.
+    assert host_phone.startswith("+963") and (alert.channel, alert.to) == ("email", "host@example.com")
     assert reference in alert.text and "Test farm" in alert.text and "طلب حجز جديد" in alert.text
 
     sign_in(client, "host@example.com")
@@ -353,17 +353,18 @@ def test_host_hears_about_a_new_request_and_guest_about_the_answer(client):
     assert "accepted" in answer.text and "قبول" in answer.text
 
 
-def test_declined_guest_with_a_verified_phone_hears_by_whatsapp(client):
+@pytest.mark.parametrize("phone,expected", [("0944444444", ("email", "guest@example.com")), ("+4915112345678", ("whatsapp", "+4915112345678"))])
+def test_a_verified_guest_hears_by_whatsapp_abroad_and_by_email_on_a_syrian_number(client, phone, expected):
     account(client, "host@example.com")
     place_id = live_place(client)
     account(client, "guest@example.com", role="guest")
-    verified(client, "0944444444")
+    verified(client, phone)
     reference = book(client, place_id).json()["reference"]
     sign_in(client, "host@example.com")
     notify.outbox.clear()
     client.post(f"/api/host/requests/{reference}/decline")
     [answer] = notify.outbox
-    assert (answer.channel, answer.to) == ("whatsapp", "+963944444444")
+    assert (answer.channel, answer.to) == expected
     assert "declined" in answer.text and "رفض" in answer.text
 
 

@@ -1054,7 +1054,7 @@ def test_a_booking_alert_in_live_mode_is_queued_and_survives_a_provider_outage(c
             break
         time.sleep(0.1)
     assert len(rows) == 1 and rows[0].sent_at is None and rows[0].attempts == 1  # kept, to be tried again
-    assert rows[0].to == "+963900000001"
+    assert (rows[0].channel, rows[0].to) == ("email", "host@example.com")  # a Syrian number: not WhatsApp
 
 
 def test_a_guest_can_report_a_car_and_the_admin_can_close_it_and_hide_it(client):  # PROD-05
