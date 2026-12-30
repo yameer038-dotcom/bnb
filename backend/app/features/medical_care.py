@@ -28,7 +28,7 @@ from ..models import User
 from ..ratelimit import require
 from .medical_files import log_access
 from .medical_review import MedicalDoctor, is_doctor_of
-from .medical_trips import MedicalClinic, MedicalTrip
+from .medical_trips import PROCEDURES, MedicalClinic, MedicalTrip
 
 DOCTOR_DAYS = 400  # follow-ups run to twelve months
 MILESTONES = {"week1": 7, "month1": 30, "month3": 91, "month6": 182, "month12": 365}
@@ -160,9 +160,13 @@ def care(reference: str, db: Session = Depends(get_db), user: User = Depends(req
     complaints = db.scalars(select(MedicalComplaint).where(MedicalComplaint.trip_reference == reference).order_by(MedicalComplaint.id)).all()
     review = db.scalar(select(MedicalTripReview).where(MedicalTripReview.trip_reference == reference))
     over = trip.status == "confirmed" and trip.end_date < syria_today()
+    from .medical_reminders import needs_documents
+
+    documents = needs_documents(db, trip)
     log_access(db, user, reference, "view")
     db.commit()
     return {
+        "documents": documents,
         "role": role, "quote": _quote_out(_latest(db, MedicalQuote, reference)), "record": _record_out(_latest(db, MedicalRecord, reference)),
         "follow_ups": milestones(db, trip) if trip.status == "confirmed" else [],
         "complaints": [{"text": c.text, "reply": c.reply, "status": c.status, "due_on": c.due_on} for c in complaints] if role != "doctor" else [],
@@ -232,6 +236,26 @@ def accept_quote(reference: str, body: Accept, db: Session = Depends(get_db), us
         log_access(db, user, reference, "accept_quote")
         db.commit()
     return _quote_out(quote)
+
+
+@guest_router.get("/trips/{reference}/quotes/draft")
+def draft_quote(reference: str, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """A starting point for the doctor: this trip's last quote, else the price the patient was shown, with the wording of the
+    clinic's last quote for the same treatment. Nothing is saved or sent: the doctor checks it and sends it as usual."""
+    trip, role = _trip(db, user, reference)
+    _only(role, "doctor", "admin")
+    last, source = _latest(db, MedicalQuote, reference), "this_trip"
+    if last is None:
+        source = "price_list"
+        last = db.scalar(select(MedicalQuote).join(MedicalTrip, MedicalTrip.reference == MedicalQuote.trip_reference)
+                         .where(MedicalTrip.clinic_id == trip.clinic_id, MedicalTrip.procedure == trip.procedure)
+                         .order_by(MedicalQuote.id.desc()).limit(1))
+        price = (trip.package.get("cost") or {}).get("treatment")
+        lines = [] if price is None else [{"label": PROCEDURES[trip.procedure], "amount": round(price)}]
+    else:
+        lines = last.lines
+    wording = {key: getattr(last, key) if last else "" for key in ("included", "excluded", "complications")}
+    return {"source": source, "lines": lines, **wording}
 
 
 # Record
@@ -397,11 +421,14 @@ def worklist(db: Session = Depends(get_db), user: User = Depends(require_user)):
                               .group_by(MedicalFollowUp.trip_reference)).all())
     names = dict(db.execute(select(User.id, User.name).where(User.id.in_([t.user_id for t in trips]))).all())
     row = lambda t: {"reference": t.reference, "patient_name": names.get(t.user_id), "procedure": t.procedure, "start": t.start_date, "end": t.end_date}  # noqa: E731
+    from .medical_reminders import needs_documents
+
     out = {
         "needs_quote": [row(t) for t in trips if t.reference not in quoted and t.end_date >= today],
         "arriving": [row(t) for t in trips if t.status == "confirmed" and today <= t.start_date <= today + timedelta(days=30)],
         "needs_record": [row(t) for t in trips if t.status == "confirmed" and t.end_date < today and t.reference not in recorded],
         "follow_ups": [{**row(t), "waiting": waiting[t.reference]} for t in trips if t.reference in waiting],
+        "needs_documents": [row(t) for t in trips if needs_documents(db, t)],
     }
     for reference in {r["reference"] for part in out.values() for r in part}:
         log_access(db, user, reference, "view")
@@ -418,6 +445,9 @@ def forget(db: Session, trips) -> None:
     from .medical_coordinator import forget as forget_parts
 
     forget_parts(db, trips)
+    from .medical_reminders import forget as forget_reminders
+
+    forget_reminders(db, trips)
 
 
 def export(db: Session, trips) -> dict:

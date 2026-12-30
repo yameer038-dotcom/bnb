@@ -117,6 +117,7 @@ export function TripCare({ reference }) {
       <summary>{c.title}</summary>
       {care && (
         <div className="stack">
+          {care.documents && care.role === 'patient' && <p className="note warn">{t.remind.documents[care.documents]}</p>}
           <section className="care-section">
             <h3>{c.quote}</h3>
             {care.quote ? <Quote quote={care.quote} /> : <p className="muted">{c.noQuote}</p>}
@@ -185,15 +186,23 @@ export function TripCare({ reference }) {
 const rows = (list, set, i, key) => (e) => set(list.map((x, j) => (j === i ? { ...x, [key]: e.target.value } : x)))
 
 function QuoteForm({ reference, onDone }) {
-  const { t } = useLang()
+  const { t, tr } = useLang()
   const c = t.care
+  const [drafted, setDrafted] = useState('')
   const [lines, setLines] = useState([{ label: '', amount: '' }])
   const [form, setForm] = useState(() => ({ included: '', excluded: '', complications: '', valid_until: isoInDays(14) }))
   const { error, busy, act } = useAct(onDone)
   const field = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }))
+  const draft = () => send('GET', at(reference, '/quotes/draft')).then((found) => {
+    if (found.lines.length) setLines(found.lines.map((l) => ({ label: typeof l.label === 'string' ? l.label : tr(l.label), amount: l.amount })))
+    setForm((f) => ({ ...f, included: found.included, excluded: found.excluded, complications: found.complications }))
+    setDrafted(found.source)
+  }).catch(() => {})
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); act(() => send('POST', at(reference, '/quotes'), { ...form, lines: lines.map((l) => ({ label: l.label, amount: Number(l.amount) })) })) }}>
       <h3>{c.quoteTitle}</h3>
+      <button type="button" className="chip" onClick={draft}>{t.remind.draft}</button>
+      {drafted && <p className="note" role="status">{t.remind.from[drafted]}</p>}
       {lines.map((l, i) => (
         <div key={i} className="two">
           <label>{c.line}<input className="field" dir="auto" required maxLength={120} value={l.label} onChange={rows(lines, setLines, i, 'label')} /></label>
@@ -261,7 +270,7 @@ function FollowUps({ reference, onDone }) {
   )
 }
 
-const WORK = { needs_quote: QuoteForm, arriving: null, needs_record: RecordForm, follow_ups: FollowUps }
+const WORK = { needs_quote: QuoteForm, arriving: null, needs_record: RecordForm, follow_ups: FollowUps, needs_documents: null }
 
 /** The clinic's tools: what waits for this doctor. */
 export function DoctorWork() {

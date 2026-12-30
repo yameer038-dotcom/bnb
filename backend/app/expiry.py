@@ -117,6 +117,7 @@ async def run_forever(every_seconds: int = 1800) -> None:
 
     def once() -> None:
         from .features.medical_files import sweep_orphans
+        from .features.medical_reminders import send_due
 
         with SessionLocal() as db:
             n = expire_stale(db)
@@ -131,6 +132,9 @@ async def run_forever(every_seconds: int = 1800) -> None:
             orphans = sweep_orphans(db)
             if orphans:
                 log.info("deleted %s medical files that had no record", orphans)
+            reminded = send_due(db)
+            if reminded:
+                log.info("sent %s medical reminders", len(reminded))
 
     while True:
         try:
