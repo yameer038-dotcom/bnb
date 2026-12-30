@@ -9,6 +9,7 @@ import { SPECIALTIES, specialtyOf } from '../specialties.js'
 import { hashParams, today } from '../stayDates.js'
 import { isoInDays } from '../syriaDate.js'
 import { fill } from '../talkApi.js'
+import ClinicFile from '../components/ClinicFile.jsx'
 import BackLink from '../components/BackLink.jsx'
 import Button from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -317,6 +318,7 @@ function Clinic({ clinic, procedures, meta }) {
           ))}
         </>
       )}
+      <ClinicFile clinicId={clinic.id} />
     </section>
   )
 }

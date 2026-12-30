@@ -55,4 +55,5 @@ export const FEATURES = [
   'review-summaries',
   'entry-checklist',
   'scam-guard',
+  'medical-checks',
 ]

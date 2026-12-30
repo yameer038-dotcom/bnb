@@ -9,6 +9,7 @@ import { specialtyOf } from '../specialties.js'
 import { hashParams, today } from '../stayDates.js'
 import { isoInDays } from '../syriaDate.js'
 import { fill } from '../talkApi.js'
+import ClinicFile from '../components/ClinicFile.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { EventsDuring } from '../components/EventParts.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
@@ -244,6 +245,7 @@ export default function MedicalReview({ meta }) {
           </div>
         )}
 
+        <ClinicFile clinicId={trip.clinic_id} />
         <p className="note warn" role="note">{m.disclaimer}</p>
         {sent ? (
           <Card className="stack">

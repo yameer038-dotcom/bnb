@@ -5,6 +5,7 @@ import { asciiDigits } from '../digits.js'
 import { syriaToday } from '../syriaDate.js'
 import { servicesApi } from '../servicesApi.js'
 import { useUser } from '../auth.js'
+import { ClinicFileAdmin } from '../components/ClinicFile.jsx'
 import { money, useLang } from '../i18n/index.js'
 import BackLink from '../components/BackLink.jsx'
 import MedicalDoctors from '../components/MedicalDoctors.jsx'
@@ -336,6 +337,10 @@ function Clinics() {
           {c.procedures.map((p) => (
             <span key={p.key}>{m.procedures[p.key] ?? p.key}: {money(p.price)} · {m.nights}: {p.nights} · {m.visitDays}: <bdi dir="ltr">{p.visit_days.join(', ')}</bdi></span>
           ))}
+          <details>
+            <summary>{t.mc.title}</summary>
+            <ClinicFileAdmin clinicId={c.id} />
+          </details>
           {failed?.id === c.id && <p className="note error" role="alert" tabIndex={-1} ref={focusOnMount}>{t.errors[failed.code] ?? t.errors.server}</p>}
           <div className="two">
             <button type="button" className="outline" aria-label={`${c.status === 'hidden' ? m.show : m.hide}: ${tr(c.name)}`} disabled={busy === c.id} onClick={() => toggle(c)}>{c.status === 'hidden' ? m.show : m.hide}</button>

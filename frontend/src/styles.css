@@ -1567,3 +1567,5 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 
 /* Scam guard: the calm warning under a message, whichever side sent it. */
 .thread li p.scam-warn { background: #fbe9cc; color: #7a4a0b; font-size: 0.9rem; }
+.clinic-file ul, .clinic-check { list-style: none; padding: 0; }
+.clinic-check { display: flex; flex-direction: column; gap: 2px; margin-block: 8px; }
