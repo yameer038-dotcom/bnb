@@ -19,6 +19,7 @@ export const FEATURES = [
   'search-redesign',
   'assistant',
   'restaurants',
+  'trip-details',
   'demo',
   'totals',
   'place-info',

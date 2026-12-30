@@ -191,7 +191,10 @@ function tableTimes(r, day) {
   if (!day || r.closed_days.includes((new Date(`${day}T00:00:00`).getDay() + 6) % 7)) return []
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
   const out = []
-  for (let m = minutes(r.opens); m <= minutes(r.closes) - 60; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  const now = new Date()
+  const passed = day === now.toLocaleDateString('en-CA') ? now.getHours() * 60 + now.getMinutes() : -1
+  if (day < now.toLocaleDateString('en-CA')) return []
+  for (let m = minutes(r.opens); m <= (minutes(r.closes) || 1440) - 60; m += 30) if (m > passed) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
   return out
 }
 
@@ -311,7 +314,7 @@ export async function demoRequest(path, options = {}) {
   if (route === '/events') return searchEvents(events, params)
   if (route === '/restaurants') {
     const p = Object.fromEntries(new URLSearchParams(params))
-    return restaurants.filter((r) => (!p.city || r.city === p.city) && (!p.cuisine || r.cuisine === p.cuisine) && (!p.people || Number(p.people) <= r.seats))
+    return restaurants.filter((r) => (!p.city || r.city === p.city) && (!p.cuisine || r.cuisine === p.cuisine) && (!p.people || Number(p.people) <= Math.min(r.seats, 20)) && (!p.day || tableTimes(r, p.day).length > 0))
   }
   const oneRestaurant = route.match(/^\/restaurants\/([^/]+)(\/times)?$/)
   if (oneRestaurant) {

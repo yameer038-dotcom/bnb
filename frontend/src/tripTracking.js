@@ -5,7 +5,8 @@ const GONE = ['declined', 'cancelled', 'expired']
 
 /** [{ index, reference, status }] for the steps that were sent; `lists` are the guest's stay and service requests. */
 export function tracked(results, lists) {
-  const status = new Map(lists.flat().map((r) => [r.reference, r.status]))
+  // a transfer number the admin rejected needs the person, not patience
+  const status = new Map(lists.flat().map((r) => [r.reference, r.status === WAITING && r.payment_status === 'rejected' ? 'payment_rejected' : r.status]))
   return Object.entries(results ?? {}).filter(([, r]) => r.reference)
     .map(([i, r]) => ({ index: Number(i), reference: r.reference, status: status.get(r.reference) ?? WAITING }))
 }

@@ -7,6 +7,7 @@ import { fill } from '../talkApi.js'
 import { CarPicture, DriverLanguages } from './CarParts.jsx'
 import { ServiceIcon } from './ServiceIcons.jsx'
 import { EventCard } from './EventParts.jsx'
+import { RestaurantCard } from './RestaurantParts.jsx'
 import FamilyLink from './FamilyLink.jsx'
 import SignInToBook from './SignInToBook.jsx'
 import { VerifiedPill } from './TrustParts.jsx'
@@ -94,6 +95,7 @@ export function GuideCard({ guide, query = '' }) {
 /** Either kind of listing, for the assistant's cards. */
 export function ServiceListingCard({ item, query }) {
   if (item.service === 'events') return <EventCard event={item} query={query} />
+  if (item.service === 'restaurants') return <RestaurantCard restaurant={item} query={query} />
   return item.service === 'transport' ? <DriverCard driver={item} query={query} /> : <GuideCard guide={item} query={query} />
 }
 

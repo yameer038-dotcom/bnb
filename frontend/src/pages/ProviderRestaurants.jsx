@@ -81,6 +81,8 @@ export function RestaurantForm({ meta, itemId }) {
     }
   }
   const save = () => run(async () => {
+    const minutes = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))
+    if ((minutes(form.closes) || 1440) - minutes(form.opens) < 60) throw new Error('restaurant_hours')  // midnight ends the day
     if (itemId) {
       setForm({ ...EMPTY, ...await servicesApi.editMine('restaurants', itemId, toBody(form)) })
       setNote(t.svc.saved)

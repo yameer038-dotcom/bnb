@@ -5,6 +5,7 @@ import ReportListing from '../components/ReportListing.jsx'
 import { RestaurantCard, RestaurantPicture } from '../components/RestaurantParts.jsx'
 import SignInToBook from '../components/SignInToBook.jsx'
 import { money, useLang } from '../i18n/index.js'
+import { intlLocale } from '../intlLocale.js'
 import { servicesApi } from '../servicesApi.js'
 import { hashParams, today } from '../stayDates.js'
 import { fill } from '../talkApi.js'
@@ -35,7 +36,8 @@ export default function Restaurants({ meta }) {
     return () => { stale = true }
   }, [key])
 
-  const query = filters.day ? `?${new URLSearchParams({ date: filters.day, ...(filters.people && { people: filters.people }) })}` : ''
+  const chosen = Object.entries({ date: filters.day, people: filters.people }).filter(([, v]) => v)
+  const query = chosen.length ? `?${new URLSearchParams(chosen)}` : ''
   return (
     <section className="cars-page">
       <BackLink />
@@ -82,11 +84,12 @@ export function Restaurant({ id }) {
 }
 
 function TableForm({ restaurant: r }) {
-  const { t, tr } = useLang()
+  const { t, tr, lang } = useLang()
   const { user } = useUser()
   const p = hashParams()
   const [date, setDate] = useState(p.date >= today() ? p.date : today())
-  const [people, setPeople] = useState(Math.min(20, Math.max(1, Number(p.people) || 2)))
+  const [typed, setTyped] = useState(String(Math.min(20, Math.max(1, Number(p.people) || 2))))  // may be empty while typing
+  const people = Math.min(20, Math.max(1, Number(typed) || 1))
   const [time, setTime] = useState(p.time ?? '')
   const [note, setNote] = useState('')
   const [times, setTimes] = useState(null)
@@ -103,6 +106,11 @@ function TableForm({ restaurant: r }) {
       .catch((e) => !stale && (setTimes([]), setError(e.message)))
     return () => { stale = true }
   }, [r.id, date, people, round])
+
+  // In the address, so that signing in (and coming back here) or a reload keeps what was chosen.
+  useEffect(() => {
+    window.history.replaceState(null, '', `#/restaurant/${r.id}?${new URLSearchParams(Object.entries({ date, people, time }).filter(([, v]) => v))}`)
+  }, [r.id, date, people, time])
 
   const change = (setter) => (value) => { setter(value); setSent(null); setError('') }
   const chosen = times?.includes(time) ? time : ''
@@ -130,6 +138,7 @@ function TableForm({ restaurant: r }) {
         <div className="place-main">
           {tr(r.about) && <p className="event-about">{tr(r.about)}</p>}
           <p><strong>{fill(t.rs.perPerson, { price: money(r.price_per_person) })}</strong></p>
+          {r.closed_days.length > 0 && <p className="muted">{t.rs.closed}: {r.closed_days.map((n) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + n)))).join(' · ')}</p>}
           {r.provider_name && <p className="muted"><bdi>{r.provider_name}</bdi></p>}
         </div>
         <div className="place-side">
@@ -142,7 +151,7 @@ function TableForm({ restaurant: r }) {
             ) : (
               <form className="stack" onSubmit={reserve}>
                 <label>{t.rs.date}<input className="field" type="date" required min={today()} value={date} onChange={(e) => e.target.value >= today() && change(setDate)(e.target.value)} /></label>
-                <label>{t.rs.people}<input className="field" type="number" required min={1} max={20} value={people} onChange={(e) => change(setPeople)(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} /></label>
+                <label>{t.rs.people}<input className="field" type="number" required min={1} max={20} value={typed} onChange={(e) => change(setTyped)(e.target.value)} onBlur={() => setTyped(String(people))} /></label>
                 <fieldset>
                   <legend>{t.rs.time}</legend>
                   {times === null && <p>{t.loading}</p>}

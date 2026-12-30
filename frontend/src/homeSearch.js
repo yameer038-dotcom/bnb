@@ -33,7 +33,7 @@ const SERVICE_WORDS = {
   car_rental: ['car', 'cars', 'rent a car', 'rental', 'voiture', 'auto', 'mietwagen', 'سيارة', 'سيارات'],
   transport: ['ride', 'rides', 'taxi', 'driver', 'airport', 'transfer', 'trajet', 'chauffeur', 'aéroport', 'fahrt', 'fahrer', 'flughafen', 'تكسي', 'تاكسي', 'سائق', 'توصيلة', 'مطار'],
   guides: ['guide', 'guides', 'tour', 'tours', 'reiseführer', 'führung', 'مرشد', 'دليل', 'جولة'],
-  restaurants: ['restaurant', 'restaurants', 'dinner', 'lunch', 'table for', 'essen gehen', 'مطعم', 'مطاعم', 'عشا', 'غدا'],
+  restaurants: ['restaurant', 'restaurants', 'dinner', 'lunch', 'table for', 'essen gehen', 'مطعم', 'مطاعم', 'عشاء', 'العشاء', 'الغدا', 'غداء'],
   events: ['event', 'events', 'concert', 'festival', 'événement', 'sortie', 'konzert', 'veranstaltung', 'فعالية', 'فعاليات', 'حفلة', 'مهرجان'],
 }
 const STAY_WORDS = ['stay', 'stays', 'hotel', 'flat', 'apartment', 'room', 'place to stay', 'logement', 'hôtel', 'appartement', 'chambre', 'unterkunft', 'wohnung', 'zimmer', 'فندق', 'شقة', 'غرفة', 'إقامة', 'سكن']

@@ -12,7 +12,7 @@ export const en = {
     closed: 'Closed on', family: 'Good for children', atTable: 'Table for {n}',
     offer: { title: 'Restaurant or cafe', about: 'Take table reservations.' },
   },
-  errors: { restaurant_not_found: 'This restaurant is not listed any more.', no_table: 'No table is free at that time.', closed_that_day: 'The restaurant is closed that day.', not_at_that_time: 'No tables at that time. Choose another.' },
+  errors: { restaurant_hours: 'It must close at least an hour after it opens.', already_reserved: 'You already have a table request there at that time.', restaurant_not_found: 'This restaurant is not listed any more.', no_table: 'No table is free at that time.', closed_that_day: 'The restaurant is closed that day.', not_at_that_time: 'No tables at that time. Choose another.' },
 }
 export const ar = {
   rs: {
@@ -27,7 +27,7 @@ export const ar = {
     closed: 'مسكّر يوم', family: 'مناسب للأطفال', atTable: 'طاولة لـ {n}',
     offer: { title: 'مطعم أو قهوة', about: 'استقبل حجوزات الطاولات.' },
   },
-  errors: { restaurant_not_found: 'هالمطعم ما عاد معروض.', no_table: 'ما في طاولة فاضية بهالساعة.', closed_that_day: 'المطعم مسكّر بهاليوم.', not_at_that_time: 'ما في حجز بهالساعة. اختار غيرها.' },
+  errors: { restaurant_hours: 'لازم يسكّر بعد ساعة على الأقل من الفتح.', already_reserved: 'عندك طلب طاولة هنيك بنفس الساعة.', restaurant_not_found: 'هالمطعم ما عاد معروض.', no_table: 'ما في طاولة فاضية بهالساعة.', closed_that_day: 'المطعم مسكّر بهاليوم.', not_at_that_time: 'ما في حجز بهالساعة. اختار غيرها.' },
 }
 export const fr = {
   rs: {
@@ -42,7 +42,7 @@ export const fr = {
     closed: 'Fermé le', family: 'Convient aux enfants', atTable: 'Table pour {n}',
     offer: { title: 'Restaurant ou café', about: 'Recevez des réservations de table.' },
   },
-  errors: { restaurant_not_found: 'Ce restaurant n’est plus proposé.', no_table: 'Aucune table libre à cette heure.', closed_that_day: 'Le restaurant est fermé ce jour-là.', not_at_that_time: 'Pas de réservation à cette heure. Choisissez-en une autre.' },
+  errors: { restaurant_hours: 'La fermeture doit être au moins une heure après l’ouverture.', already_reserved: 'Vous avez déjà une demande de table là-bas à cette heure.', restaurant_not_found: 'Ce restaurant n’est plus proposé.', no_table: 'Aucune table libre à cette heure.', closed_that_day: 'Le restaurant est fermé ce jour-là.', not_at_that_time: 'Pas de réservation à cette heure. Choisissez-en une autre.' },
 }
 export const de = {
   rs: {
@@ -57,5 +57,5 @@ export const de = {
     closed: 'Geschlossen am', family: 'Für Kinder geeignet', atTable: 'Tisch für {n}',
     offer: { title: 'Restaurant oder Café', about: 'Nehmen Sie Tischreservierungen an.' },
   },
-  errors: { restaurant_not_found: 'Dieses Restaurant wird nicht mehr angeboten.', no_table: 'Zu dieser Zeit ist kein Tisch frei.', closed_that_day: 'Das Restaurant ist an diesem Tag geschlossen.', not_at_that_time: 'Zu dieser Zeit gibt es keine Tische. Wählen Sie eine andere.' },
+  errors: { restaurant_hours: 'Schließen muss mindestens eine Stunde nach dem Öffnen liegen.', already_reserved: 'Sie haben dort für diese Zeit schon eine Tischanfrage.', restaurant_not_found: 'Dieses Restaurant wird nicht mehr angeboten.', no_table: 'Zu dieser Zeit ist kein Tisch frei.', closed_that_day: 'Das Restaurant ist an diesem Tag geschlossen.', not_at_that_time: 'Zu dieser Zeit gibt es keine Tische. Wählen Sie eine andere.' },
 }

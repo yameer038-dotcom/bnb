@@ -12,6 +12,7 @@ export const en = {
       transport: 'Rides',
       guides: 'Guides',
       events: 'Events',
+      restaurants: 'Restaurants',
       trip_planner: 'Trip plan',
     },
     tags: {
@@ -42,6 +43,7 @@ export const ar = {
       transport: 'توصيلات',
       guides: 'أدلاء',
       events: 'فعاليات',
+      restaurants: 'مطاعم',
       trip_planner: 'خطة رحلة',
     },
     tags: {
@@ -72,6 +74,7 @@ export const fr = {
       transport: 'Trajets',
       guides: 'Guides',
       events: 'Sorties',
+      restaurants: 'Restaurants',
       trip_planner: 'Voyage',
     },
     tags: {
@@ -102,6 +105,7 @@ export const de = {
       transport: 'Fahrten',
       guides: 'Guides',
       events: 'Events',
+      restaurants: 'Restaurants',
       trip_planner: 'Planer',
     },
     tags: {

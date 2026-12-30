@@ -24,6 +24,7 @@ import BackLink from '../components/BackLink.jsx'
 import { DEMO } from '../demo.js'
 import { picksOf } from '../agentRun.js'
 import { needsReplacement, replaceStep, summary, tracked } from '../tripTracking.js'
+import TripDetails from '../components/TripDetails.jsx'
 import TripAgents, { MedicalHandover } from '../components/TripAgents.jsx'
 import { handOver } from '../medicalAsk.js'
 import { saveSide } from '../platform.js'
@@ -40,6 +41,8 @@ const AIRPORT_SPOTS = { airport_damascus: [33.411, 36.516], airport_aleppo: [36.
 function loadJourney() {
   try {
     const saved = { ...emptyJourney(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    saved.results = Object.fromEntries(Object.entries(saved.results ?? {}).filter(([, r]) => !r.sending))  // the page closed while sending
+    if (Object.values(saved.results).some((r) => r.reference)) return saved  // sent: keep its references, whatever the date
     // A saved trip with a missing, broken or past start date comes back with fresh dates: its prices are old too.
     if (!/^\d{4}-\d\d-\d\d$/.test(saved.start) || saved.start < today()) {
       return { ...saved, start: addDays(today(), 7), picks: {}, results: {}, step: 'plan' }
@@ -119,7 +122,7 @@ function Timeline({ meta, legs, picks = {}, current, onJump }) {
             <button type="button" className="timeline-body" onClick={onJump ? () => onJump(i) : undefined} disabled={!onJump}>
               <strong>{legTitle(t, leg, name)}</strong>
               <span className="muted">{legWhen(t, leg, day)}</span>
-              {pick && <span className="timeline-pick">✓ <bdi>{tr(pick.item.title ?? pick.item.name)}</bdi> · {money(pick.price)}</span>}
+              {pick && <span className="timeline-pick">✓ <bdi>{tr(pick.item.title ?? pick.item.name)}</bdi> · {leg.kind === 'table' ? t.jr.agents.free : money(pick.price)}</span>}
             </button>
           </li>
         )
@@ -232,6 +235,8 @@ function useChoices(leg, travellers) {
       servicesApi.events(leg.category ? { ...params, category: leg.category } : params)
         .then((list) => (open(list).length || !leg.category ? done(open(list)) : servicesApi.events(params).then((all) => done(open(all)))))
         .catch(failed)
+    } else if (leg.kind === 'table' && travellers > 20) {
+      done([])  // no restaurant takes a larger table online
     } else if (leg.kind === 'table') {
       // Each with the first evening that has room, at the time nearest to seven.
       const days = []
@@ -257,6 +262,8 @@ function useChoices(leg, travellers) {
   return state
 }
 
+// A pick-up time belongs to its ride, not to the ride's place in the list.
+const legKey = (leg) => `${leg.kind}:${leg.from_place ?? leg.city}:${leg.to_place ?? ''}`
 const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 const rankStays = (list) => [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.stay_total - b.stay_total).slice(0, 6)
 
@@ -320,14 +327,14 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
         <p className="step-when">{legWhen(t, leg, day)} · {fill(t.more.passengersN, { n: journey.travellers })}</p>
         {leg.kind === 'ride' && (
           <label className="step-time">{t.jr.pickupTime}
-            <input className="field" type="time" value={journey.times[index] ?? '10:00'} onChange={(e) => onTime(index, e.target.value)} />
+            <input className="field" type="time" value={journey.times[legKey(leg)] ?? '10:00'} onChange={(e) => onTime(index, e.target.value)} />
           </label>
         )}
         {refused.length > 0 && <p className="note">{t.jr.agents.replacing}</p>}
         {fallback && <p className="note">{t.jr.typeFallback}</p>}
         {error && <p className="note error" role="alert">{t.errors[error] ?? t.errors.server}</p>}
         {items === null && <p>{t.loading}</p>}
-        {items?.length === 0 && !error && <p className="note">{t.jr.nothing}</p>}
+        {items?.length === 0 && !error && <p className="note">{leg.kind === 'table' && journey.travellers > 20 ? t.jr.agents.tooMany : t.jr.nothing}</p>}
         <div className="grid plan-choices">
           {items?.map((item) => {
             const on = picked?.item.id === item.id || flash === item.id
@@ -335,7 +342,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
               <div key={item.id} className={`plan-choice${on ? ' on' : ''}${flash === item.id ? ' flash' : ''}`}>
                 {card(item)}
                 <button type="button" className={on ? 'button' : 'outline'} aria-pressed={on} onClick={() => choose(item)} disabled={Boolean(flash)}>
-                  {flash === item.id ? `✓ ${t.jr.added}` : on ? `✓ ${t.more.chosen}` : `${t.more.choose} · ${money(priceOf(leg, item))}`}
+                  {flash === item.id ? `✓ ${t.jr.added}` : on ? `✓ ${t.more.chosen}` : `${t.more.choose} · ${leg.kind === 'table' ? t.jr.agents.free : money(priceOf(leg, item))}`}
                 </button>
               </div>
             )
@@ -413,13 +420,24 @@ function ChangePlan({ onChange }) {
   )
 }
 
+/** What a step's own page needs to open on the same dates. */
+function detailQuery(leg, item, travellers) {
+  const q = leg.kind === 'stay' ? { check_in: leg.check_in, check_out: leg.check_out, guests: travellers }
+    : leg.kind === 'ride' ? { date: leg.date, start: leg.from_place, end: leg.to_place, passengers: travellers }
+    : leg.kind === 'car' ? { start: leg.start, end: leg.end }
+    : leg.kind === 'guide' ? { date: leg.date, length: leg.length, people: travellers, city: leg.city }
+    : leg.kind === 'table' ? { date: item.date, time: item.time, people: travellers }
+    : { date: item.date }
+  return `?${new URLSearchParams(q)}`
+}
+
 /** The request each pick sends, to its own service. */
 function requestFor(leg, pick, journey, index, pay) {
   const people = journey.travellers
   const item = pick.item
   if (leg.kind === 'stay') return () => api.book({ place_id: item.id, check_in: leg.check_in, check_out: leg.check_out, guests: people, kind: 'night', ...pay })
   if (leg.kind === 'ride') {
-    return () => servicesApi.bookRide({ driver_id: item.id, date: leg.date, time: journey.times[index] ?? '10:00', start: leg.from_place, end: leg.to_place, passengers: people, ...pay })
+    return () => servicesApi.bookRide({ driver_id: item.id, date: leg.date, time: journey.times[legKey(leg)] ?? '10:00', start: leg.from_place, end: leg.to_place, passengers: people, ...pay })
   }
   if (leg.kind === 'car') return () => servicesApi.book({ car_id: item.id, start: leg.start, end: leg.end, with_driver: Boolean(leg.with_driver), delivery: 'pickup', ...pay })
   if (leg.kind === 'event') return () => servicesApi.bookTickets({ event_id: item.id, date: item.date, tickets: { standard: people }, ...pay })
@@ -441,6 +459,7 @@ export default function Journey({ meta }) {
   const [budget, setBudget] = useState('')
   const [agents, setAgents] = useState(null) // what the agents were asked, while they work
   const [medical, setMedical] = useState(false) // the words turned out to be about health
+  const health = useRef('')  // those words: in memory only
 
   useEffect(() => {
     try {
@@ -455,7 +474,7 @@ export default function Journey({ meta }) {
   const { legs, end } = schedule(journey.legs, journey.start)
 
   // Changing the plan clears picks made for other dates.
-  const setLegs = (next) => update({ legs: next, picks: {}, results: {}, declined: {} })
+  const setLegs = (next) => update({ legs: next, picks: {}, results: {}, declined: {}, skipped: [] })
   const setStart = (start) => {
     if (/^\d{4}-\d\d-\d\d$/.test(start)) update({ start, picks: {}, results: {} })  // ignore a cleared date
   }
@@ -467,7 +486,7 @@ export default function Journey({ meta }) {
       const trip = await send('POST', '/trip-builder/parse', { message: journey.text })
       update({ legs: trip.legs, picks: {}, results: {}, ...(trip.travellers ? { travellers: trip.travellers } : {}), ...(trip.start_date ? { start: trip.start_date } : {}) })
     } catch (e) {
-      if (e.message === 'medical_request') { setMedical(true); return }
+      if (e.message === 'medical_request') { health.current = journey.text; update({ text: '' }); setMedical(true); return }
       setNote(e.message === 'trip_not_understood' ? t.jr.notUnderstood : t.jr.aiOff)
     } finally {
       setReading(false)
@@ -488,30 +507,39 @@ export default function Journey({ meta }) {
     setLegs([...journey.legs, fresh])
   }
 
-  const askAgents = (givenLegs, more = {}) => setAgents({
-    message: journey.text, legs: givenLegs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: Number(budget) || null, ...more,
-  })
+  const askAgents = (givenLegs, more = {}) => {
+    health.current = more.change || journey.text  // what goes to the medical agents, if it turns out to be about health
+    setAgents({ message: journey.text, legs: givenLegs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: Number(budget) || null, ...more })
+  }
   // A change to the plan on screen: what each step has now goes along, so that only what was asked for changes.
   const changePlan = (words) => askAgents(journey.legs, {
-    message: '', change: words.trim().slice(0, 300), keep: journey.legs.map((_, i) => journey.picks[i]?.item.id ?? null),
+    message: '', change: words.trim().slice(0, 300), keep: journey.legs.map((_, i) => journey.picks[i]?.item.id ?? (journey.skipped?.includes(i) ? 'skip' : null)),
+    avoid: Object.values(journey.declined ?? {}).flat(),
     total: journey.legs.reduce((sum, _, i) => sum + (journey.picks[i]?.price ?? 0), 0),
   })
   const takeTrip = (run) => {
-    update({ legs: run.legs, start: run.start, travellers: run.travellers, picks: picksOf(run), results: {}, step: 'review' })
+    const skipped = Object.entries(run.steps).filter(([, s]) => s.status === 'skipped').map(([i]) => Number(i))
+    update({ legs: run.legs, start: run.start, travellers: run.travellers, picks: picksOf(run), results: {}, declined: {}, skipped, step: 'review' })
     setAgents(null)
   }
   // The words go to the medical agents, and are not kept with the trip.
   const toMedical = () => {
-    handOver(journey.text.slice(0, 500))
-    update({ text: '' })
+    handOver(health.current.slice(0, 500))
     saveSide('medical')
     window.location.hash = '#/medical/agents'
   }
   if (medical) return <MedicalHandover onGo={toMedical} onBack={() => setMedical(false)} />
-  if (agents) return <TripAgents meta={meta} request={agents} onDone={takeTrip} onClose={() => setAgents(null)} onMedical={toMedical} />
+  if (agents) return <TripAgents meta={meta} request={agents} onDone={takeTrip} onClose={() => setAgents(null)} onMedical={toMedical} onHealth={() => update({ text: '' })} />
 
   const goStep = (step) => update({ step })
-  const next = (index) => goStep(index + 1 < legs.length ? index + 1 : 'review')
+  // A step that has been sent is not opened again. After a replacement in a sent trip: back to what is left to do.
+  const next = (index) => setJourney((j) => {
+    if (Object.values(j.results).some((r) => r.reference)) {
+      const unsent = legs.some((_, i) => j.picks[i] && !j.results[i]?.reference)
+      return { ...j, step: unsent ? 'review' : 'done' }
+    }
+    return { ...j, step: index + 1 < legs.length ? index + 1 : 'review' }
+  })
 
   // ---- the plan ----
   if (journey.step === 'plan' || !legs.length) {
@@ -574,11 +602,11 @@ export default function Journey({ meta }) {
     const index = Math.min(journey.step, legs.length - 1)
     return (
       <Step key={`${index}:${JSON.stringify(legs[index])}`} meta={meta} journey={journey} legs={legs} index={index}
-        onPick={(i, pick) => { setJourney((j) => ({ ...j, picks: { ...j.picks, [i]: pick } })); next(i) }}
-        onSkip={(i) => { setJourney((j) => { const picks = { ...j.picks }; delete picks[i]; return { ...j, picks } }); next(i) }}
+        onPick={(i, pick) => { setJourney((j) => ({ ...j, picks: { ...j.picks, [i]: pick }, skipped: (j.skipped ?? []).filter((x) => x !== i) })); next(i) }}
+        onSkip={(i) => { setJourney((j) => { const picks = { ...j.picks }; delete picks[i]; return { ...j, picks, skipped: [...(j.skipped ?? []).filter((x) => x !== i), i] } }); next(i) }}
         onBack={() => goStep(index > 0 ? index - 1 : 'plan')}
         onJump={(i) => goStep(i)}
-        onTime={(i, time) => setJourney((j) => ({ ...j, times: { ...j.times, [i]: time } }))} />
+        onTime={(i, time) => setJourney((j) => ({ ...j, times: { ...j.times, [legKey(legs[i])]: time } }))} />
     )
   }
 
@@ -602,7 +630,8 @@ export default function Journey({ meta }) {
       }
     }
     setSending(false)
-    setJourney((j) => ({ ...j, sentFor: other.on ? other.name.trim() : '' }))
+    // Kept with the trip: a replacement sent later is for the same person.
+    setJourney((j) => ({ ...j, sentFor: other.on ? other.name.trim() : '', forPerson: other.on ? { name: other.name.trim(), phone: other.phone.trim() } : null }))
     setJourney((j) => (chosen.every(([, pick, i]) => !pick || j.results[i]?.reference) ? { ...j, step: 'done' } : j))
   }
 
@@ -643,14 +672,15 @@ export default function Journey({ meta }) {
             return (
               <li key={i} className={pick ? '' : 'skipped'}>
                 <span className="timeline-icon"><ServiceIcon name={ICONS[leg.kind]} size={18} /></span>
-                <span className="stack-tight">
+                <div className="stack-tight">
                   <ReviewLine meta={meta} leg={leg} pick={pick} />
+                  {pick && <TripDetails kind={leg.kind} item={pick.item} price={pick.price} query={detailQuery(leg, pick.item, journey.travellers)} />}
                   {result.reference && <span className="sent">✓ {t.jr.sent} · <bdi>{result.reference}</bdi></span>}
                   {result.sending && <span className="muted">{t.jr.sending}</span>}
                   {result.error && <span className="note error">{t.jr.failed}: {t.errors[result.error] ?? t.errors.server}</span>}
-                </span>
+                </div>
                 <span className="review-end">
-                  {pick ? <strong>{money(pick.price)}</strong> : <span className="muted">{t.jr.skipped}</span>}
+                  {pick ? <strong>{leg.kind === 'table' ? t.jr.agents.free : money(pick.price)}</strong> : <span className="muted">{t.jr.skipped}</span>}
                   {!result.reference && <button type="button" className="link" onClick={() => goStep(i)}>{t.jr.change}</button>}
                 </span>
               </li>

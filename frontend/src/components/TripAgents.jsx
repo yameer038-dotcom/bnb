@@ -9,7 +9,7 @@ import { usePointName } from './ServiceParts.jsx'
 
 const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket', table: 'plate' }
 
-export default function TripAgents({ meta, request, onDone, onClose, onMedical }) {
+export default function TripAgents({ meta, request, onDone, onClose, onMedical, onHealth }) {
   const { t, tr, lang, arrow } = useLang()
   const a = t.jr.agents
   const name = usePointName(meta)
@@ -25,6 +25,7 @@ export default function TripAgents({ meta, request, onDone, onClose, onMedical }
     return () => stop.abort()
   }, [request]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (run.route === 'medical') onHealth?.() }, [run.route]) // eslint-disable-line react-hooks/exhaustive-deps
   const where = (leg) => (leg.kind === 'ride' ? `${name(leg.from_place)} ${arrow} ${name(leg.to_place)}` : name(leg.city))
   const row = (key, icon, title, state, text, extra) => (
     <li key={key} className={`agent ${state}`}>
@@ -50,10 +51,11 @@ export default function TripAgents({ meta, request, onDone, onClose, onMedical }
           run.suggested && <span className="agent-why">{a.suggested}</span>)}
         {run.legs?.map((leg, i) => {
           const step = run.steps[i]
-          const state = step?.status === 'done' ? 'done' : step?.status === 'nothing' ? 'nothing' : 'working'
+          const skipped = step?.status === 'skipped'
+          const state = step?.status === 'done' ? 'done' : step?.status === 'nothing' || skipped ? 'nothing' : 'working'
           const pick = step?.pick
           return row(i, ICONS[leg.kind], `${a.specialists[leg.kind]} · ${where(leg)}`, state,
-            state === 'done' ? <><bdi>{tr(pick.item.title ?? pick.item.name)}</bdi> · {money(pick.price)}</> : state === 'nothing' ? a.nothing : fill(a.searching, { where: where(leg) }),
+            state === 'done' ? <><bdi>{tr(pick.item.title ?? pick.item.name)}</bdi> · {leg.kind === 'table' ? a.free : money(pick.price)}</> : skipped ? t.jr.skipped : state === 'nothing' ? (step.reason === 'too_many' ? a.tooMany : a.nothing) : fill(a.searching, { where: where(leg) }),
             state === 'done' && <span className="agent-why" dir="auto">{pick.reason || (step.by === 'rules' ? a.byRules : '')}</span>)
         })}
         {run.legs && row('checker', 'cash', a.checker, run.check ? 'done' : 'working',
@@ -61,6 +63,7 @@ export default function TripAgents({ meta, request, onDone, onClose, onMedical }
           run.check && (
             <>
               {run.check.swaps.length > 0 && <span className="agent-why">{fill(a.swapped, { n: run.check.swaps.length })}</span>}
+              {run.check.no_cheaper && <span className="note">{a.noCheaper}</span>}
               {run.check.over > 0 && <span className="note">{fill(a.over, { amount: money(run.check.over) })}</span>}
               {run.check.budget && run.check.over === 0 && run.check.missing.length === 0 && <span className="agent-why">{a.within}</span>}
               {run.check.missing.length > 0 && <span className="note">{fill(a.missing, { n: run.check.missing.length })}</span>}

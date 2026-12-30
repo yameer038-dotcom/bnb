@@ -109,7 +109,7 @@ function CancelButton({ item, host, busy, related = 0, onCancel }) {
   const refundable = host || item.refundable_now  // the server applies the home's rule
   return (
     <div className="stack-tight cancel-ask" role="group" aria-label={`${t.cancelBooking}: ${tr(item.place_name) || item.reference}`} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      {(item.total > 0 || host) && <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>}
+      {item.total > 0 && <p className="note">{host ? t.cancelHostNote : refundable ? t.cancelNowRefundable : t.cancelNowNotRefundable}</p>}
       {!host && related > 0 && <p className="note">{t.cancelRelated.replace('{n}', related)}</p>}
       <div className="two">
         <button ref={keep} type="button" className="outline" onClick={close}>{t.cancelKeep}</button>
