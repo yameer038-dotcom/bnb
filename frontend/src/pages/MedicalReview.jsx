@@ -223,7 +223,7 @@ export default function MedicalReview({ meta }) {
               <span className="stack-tight"><b dir="auto">{title}</b><span className="muted">{text}</span></span>
               <span className="review-price">
                 <strong>{price ? money(price) : '—'}</strong>
-                {!sent && <button type="button" className="link" aria-label={`${a.change}: ${title}`} onClick={() => setSheet(part)}>{a.change}</button>}
+                {!sent && <button type="button" className="link" disabled={busy} aria-label={`${a.change}: ${title}`} onClick={() => setSheet(part)}>{a.change}</button>}
               </span>
             </li>
           ))}
@@ -239,7 +239,7 @@ export default function MedicalReview({ meta }) {
           <div className="chips">
             <button type="button" className="chip" disabled={busy || !fresh} onClick={() => otherStay('price')}><ServiceIcon name="wallet" size={16} /> {a.cheaper}</button>
             <button type="button" className="chip" disabled={busy || !fresh} onClick={() => otherStay('near')}><ServiceIcon name="map" size={16} /> {a.closer}</button>
-            <button type="button" className="chip" onClick={() => setSheet('dates')}><ServiceIcon name="today" size={16} /> {a.otherDates}</button>
+            <button type="button" className="chip" disabled={busy} onClick={() => setSheet('dates')}><ServiceIcon name="today" size={16} /> {a.otherDates}</button>
           </div>
         )}
 

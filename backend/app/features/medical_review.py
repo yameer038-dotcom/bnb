@@ -142,6 +142,8 @@ class ReviewIn(BaseModel):
     decision: Literal["suitable", "more_info", "not_suitable"]
     note: str = Field("", max_length=1000)
     price_estimate: int | None = Field(None, ge=1, le=100_000, strict=True)
+    # The files on the doctor's screen. One added since must be looked at before the answer counts as an answer to it.
+    seen_files: list[str] | None = Field(None, max_length=200)
 
 
 def _review_out(row: MedicalReview) -> dict:
@@ -189,6 +191,10 @@ def add_review(reference: str, body: ReviewIn, db: Session = Depends(get_db), us
         if trip is None:
             raise HTTPException(404, "request_not_found")
         may_answer(trip)
+        if body.seen_files is not None:
+            files = db.scalars(select(MedicalFile.id).where(MedicalFile.trip_reference == reference))
+            if set(files) - set(body.seen_files):
+                raise HTTPException(409, "new_files")
         note = body.note.strip()
         last = db.scalar(select(MedicalReview).where(MedicalReview.trip_reference == reference).order_by(*_NEWEST).limit(1))
         if (last is not None and (last.doctor_id, last.decision, last.note, last.price_estimate)

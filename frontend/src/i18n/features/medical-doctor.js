@@ -41,6 +41,7 @@ export const en = {
     problems: {
       request_not_found: 'This case is no longer available to you. Refresh the list.',
       trip_closed: 'This trip was cancelled or declined, so it no longer takes an answer. Refresh the list.',
+      new_files: 'The patient added a report while you were writing. It is in the list now: look at it, then send your answer. What you wrote is kept.',
       not_a_doctor: 'You cannot answer this case: it is your own trip, or your account is no longer linked to this clinic.',
     },
   },
@@ -87,6 +88,7 @@ export const ar = {
     problems: {
       request_not_found: 'لم تعد هذه الحالة متاحة لك. حدّث القائمة.',
       trip_closed: 'أُلغيت هذه الرحلة أو رُفضت، فلم تعد تقبل رداً. حدّث القائمة.',
+      new_files: 'أضاف المريض تقريراً أثناء كتابتك. تجده الآن في القائمة: اطّلع عليه ثم أرسل ردّك. ما كتبته محفوظ.',
       not_a_doctor: 'لا يمكنك الرد على هذه الحالة: إما أنها رحلتك أنت، أو أن حسابك لم يعد مرتبطاً بهذه العيادة.',
     },
   },
@@ -133,6 +135,7 @@ export const fr = {
     problems: {
       request_not_found: 'Ce dossier ne vous est plus accessible. Actualisez la liste.',
       trip_closed: 'Ce voyage a été annulé ou refusé : il n’accepte plus de réponse. Actualisez la liste.',
+      new_files: 'Le patient a ajouté un document pendant que vous écriviez. Il est maintenant dans la liste : consultez-le, puis envoyez votre réponse. Votre texte est conservé.',
       not_a_doctor: 'Vous ne pouvez pas répondre à ce dossier : c’est votre propre voyage, ou votre compte n’est plus lié à cette clinique.',
     },
   },
@@ -179,6 +182,7 @@ export const de = {
     problems: {
       request_not_found: 'Dieser Fall ist für Sie nicht mehr verfügbar. Aktualisieren Sie die Liste.',
       trip_closed: 'Diese Reise wurde storniert oder abgelehnt und nimmt keine Antwort mehr an. Aktualisieren Sie die Liste.',
+      new_files: 'Der Patient hat einen Befund hinzugefügt, während Sie geschrieben haben. Er steht jetzt in der Liste: Sehen Sie ihn an und senden Sie dann Ihre Antwort. Ihr Text bleibt erhalten.',
       not_a_doctor: 'Sie können diesen Fall nicht beantworten: Es ist Ihre eigene Reise, oder Ihr Konto ist nicht mehr mit dieser Klinik verknüpft.',
     },
   },

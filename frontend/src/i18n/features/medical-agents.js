@@ -62,6 +62,11 @@ export const en = {
     change: 'Change',
     leftOut: 'Left out',
     ownChanged: 'The stay or a ride was your own listing, which you cannot book, so we chose another. Check the price.',
+    problems: {
+      date_needed: 'Which day do you arrive? Set it under Arrival date, then press Plan again.',
+      dollars_needed: 'Prices here are in US dollars. Set your budget in dollars, then press Plan again.',
+      clinic_gone: 'This clinic no longer offers this treatment. Press Plan again to compare the others.',
+    },
     leaveOut: {
       stay: 'No stay, I have a place',
       ride: 'No ride, I will arrange it',
@@ -152,6 +157,11 @@ export const ar = {
     change: 'غيّر',
     leftOut: 'غير مشمول',
     ownChanged: 'السكن أو إحدى الرحلات كان إعلانك أنت، وما فيك تحجزه، فاخترنا غيره. شوف السعر من جديد.',
+    problems: {
+      date_needed: 'أي يوم توصل؟ حدّد تاريخ الوصول ثم اضغط «خطّط من جديد».',
+      dollars_needed: 'الأسعار هنا بالدولار الأمريكي. حدّد ميزانيتك بالدولار ثم اضغط «خطّط من جديد».',
+      clinic_gone: 'هذه العيادة لم تعد تقدّم هذا العلاج. اضغط «خطّط من جديد» لمقارنة العيادات الأخرى.',
+    },
     leaveOut: {
       stay: 'بلا إقامة، لدي مكان',
       ride: 'بلا توصيلة، سأرتبها بنفسي',
@@ -242,6 +252,11 @@ export const fr = {
     change: 'Changer',
     leftOut: 'Non compris',
     ownChanged: 'Le logement ou un trajet était votre propre annonce, que vous ne pouvez pas réserver : nous en avons choisi un autre. Vérifiez le prix.',
+    problems: {
+      date_needed: 'Quel jour arrivez-vous ? Indiquez la date d’arrivée, puis appuyez sur « Planifier à nouveau ».',
+      dollars_needed: 'Les prix sont ici en dollars américains. Indiquez votre budget en dollars, puis appuyez sur « Planifier à nouveau ».',
+      clinic_gone: 'Cette clinique ne propose plus ce soin. Appuyez sur « Planifier à nouveau » pour comparer les autres.',
+    },
     leaveOut: {
       stay: 'Pas de logement, j’en ai un',
       ride: 'Pas de trajet, je m’en occupe',
@@ -332,6 +347,11 @@ export const de = {
     change: 'Ändern',
     leftOut: 'Nicht dabei',
     ownChanged: 'Die Unterkunft oder eine Fahrt war Ihr eigenes Inserat, das Sie nicht buchen können. Wir haben etwas anderes gewählt. Bitte prüfen Sie den Preis.',
+    problems: {
+      date_needed: 'An welchem Tag kommen Sie an? Tragen Sie das Ankunftsdatum ein und drücken Sie „Neu planen“.',
+      dollars_needed: 'Die Preise hier sind in US-Dollar. Tragen Sie Ihr Budget in Dollar ein und drücken Sie „Neu planen“.',
+      clinic_gone: 'Diese Klinik bietet diese Behandlung nicht mehr an. Drücken Sie „Neu planen“, um die anderen zu vergleichen.',
+    },
     leaveOut: {
       stay: 'Keine Unterkunft, ich habe eine',
       ride: 'Keine Fahrt, ich kümmere mich selbst',

@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from .. import gemini
 from ..ai_json import ask_json
-from ..ai_search import has_credentials, normalize, rules
+from ..ai_search import _GUEST_PATTERNS, _NUM, _PRICE_PATTERNS, _number, has_credentials, normalize, rules
 from ..auth import optional_user
 from ..booking_rules import _DIGITS, refuse_too_far
 from ..clock import syria_today
@@ -38,6 +38,7 @@ from ..db import SessionLocal
 from ..models import User
 from ..ratelimit import allow, require
 from .medical_trips import PROCEDURES, Airport, clinics_for, plan, visit_dates
+from .said_dates import said_day
 from .trip_agents import ALL_DAY, _event
 
 log = logging.getLogger(__name__)
@@ -92,58 +93,84 @@ class Ask(BaseModel):
 LIMITS = re.compile(
     r"\b(?:no|not) (?:more|later|less|earlier) than\b|\bnot (?:too |very |so )?(?:expensive|far)\b|\bpas (?:plus|trop|moins) (?:de |cher|loin|tard)"
     r"|\bnicht (?:mehr|spater|weniger|zu|so)\b|(?:ما|لا|مو|مش) (?:يزيد|يتجاوز|تتجاوز|اكثر|غالي|كتير غالي|بعيد)")
-# Words of refusing, or of asking what is needed. One of them next to a treatment: the person picks it, we do not guess.
+# Words of refusing, of doubt, or of asking what is needed. One of them next to a treatment: the person picks it, we do not guess.
 UNSURE = re.compile(
-    r"\b(?:no|not|never|without|cannot|instead of|rather than)\b|\b(?:don|doesn|didn|can|won|isn|shouldn|wouldn)['’ʼ]?t\b"
+    r"\b(?:no|not|never|without|cannot|instead of|rather than|unsure|maybe|perhaps|whether|wonder\w*|consider\w*|thinking|safe|suitable|risk\w*|right for me|good for me)\b"
+    r"|\b(?:don|doesn|didn|can|won|isn|shouldn|wouldn)['’ʼ]?t\b"
     r"|\b(?:should i|do i need|what i need|i need to know|which (?:treatment|one)|recommend|advise|hurts?|hurting|pains?|painful|ache|aches|aching|bleeding|infected)\b"
-    r"|\b(?:pas|sans|plutot que|au lieu de|jamais|dois-je|me faut-il|ai-je besoin|conseillez|conseil|mal|douleurs?)\b"
-    r"|\b(?:nicht|kein|keine|keinen|ohne|statt|anstatt|nie|soll ich|sollte ich|brauche ich|empfehl\w*|weh|schmerz\w*)\b"
-    r"|(?<!\w)(?:لا|ما|مو|مش|ليس|بدون|بلا|بدل|لازمني|هل احتاج|شو بحتاج|ماذا احتاج|انصح\w*|تنصح\w*|وجع\w*|يوجع\w*|بيوجع\w*|توجع\w*|بتوجع\w*|الم|يولم\w*|مابدي|مبدي)(?!\w)")
+    r"|\b(?:pas|sans|plutot que|au lieu de|jamais|dois-je|me faut-il|ai-je besoin|conseillez|conseil|mal|douleurs?|peut-etre|hesite|je me demande|risques?)\b"
+    r"|\b(?:nicht|kein|keine|keinen|ohne|statt|anstatt|nie|soll ich|sollte ich|brauche ich|empfehl\w*|weh|schmerz\w*|vielleicht|unsicher|ob|uberlege|risiko|risiken)\b"
+    r"|(?<!\w)(?:لا|ما|مو|مش|ليس|بدون|بلا|بدل|لازمني|هل|بحتاج|احتاج|يمكن|ربما|محتار\w*|متردد\w*|بفكر|امن|انصح\w*|تنصح\w*|وجع\w*|يوجع\w*|بيوجع\w*|توجع\w*|بتوجع\w*|الم|يولم\w*|مابدي|مبدي)(?!\w)")
+# A question is not a request: "Is LASIK safe for me?"
+QUESTION = re.compile(
+    r"[?؟]|^\s*(?:is|are|am|does|do|did|will|would|should|could|what|which|how|why|when|who|est-ce|quel\w*|comment|combien|pourquoi|quand"
+    r"|ist|sind|welche\w*|wie|was|warum|wann|wer|شو|كم|قديش|ليش|كيف|اي|ايش)(?!\w)")
+# Names other treatments share ("breast implants", "skin whitening"): they count only next to a word about teeth.
+SHARED = {normalize(w) for w in ("implant", "implants", "implantat", "implantate", "crown", "crowns", "whitening", "bleaching", "blanchiment", "تبييض")}
+TEETH = re.compile(r"\b(?:tooth|teeth|dent\w*|zahn\w*)\b|(?:اسنان|سنان|سني|ضرس)")
 
 
 def named_treatment(text: str) -> str | None:
-    """The one treatment these words clearly ask for, or None: two different ones, or one that is refused or asked about, are for the
-    person to pick from the list. A longer name wins over one inside it: "hair implants" is not dental implants."""
-    query = f" {normalize(text)} "
+    """The one treatment these words clearly ask for, or None: two different ones, or one that is refused, doubted or asked about,
+    are for the person to pick from the list. A longer name wins over one inside it: "hair implants" is not dental implants."""
+    query = " ".join(normalize(text).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").split())
+    if QUESTION.search(query) or UNSURE.search(LIMITS.sub(" ", query)):
+        return None
     found = []
     for key, words in WORDS.items():
-        for word in map(normalize, words):
+        for word in (normalize(w).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا") for w in words):
             arabic = any("\u0600" <= ch <= "\u06ff" for ch in word)
             pattern = re.escape(word) if arabic else rf"(?<!\w){re.escape(word)}(?!\w)"
-            found += [(m.start(), m.end(), key) for m in re.finditer(pattern, query)]
+            found += [(m.start(), m.end(), key, word not in SHARED) for m in re.finditer(pattern, query)]
     kept = []
-    for start, end, key in sorted(found, key=lambda x: (x[0] - x[1], x[0])):  # the longest first
-        if all(end <= a or start >= b for a, b, _ in kept):
-            kept.append((start, end, key))
-    named = {key for _, _, key in kept}
-    if len(named) != 1 or UNSURE.search(LIMITS.sub(" ", query.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا"))):
+    for match in sorted(found, key=lambda x: (x[0] - x[1], x[0])):  # the longest first
+        if all(match[1] <= other[0] or match[0] >= other[1] for other in kept):
+            kept.append(match)
+    named = {key for _, _, key, _ in kept}
+    if len(named) != 1 or not (any(sure for *_, sure in kept) or TEETH.search(query)):
         return None
     return named.pop()
 
 
-def read(text: str) -> dict:
-    """The request in fields, by plain rules."""
-    text = re.sub(r"(?<=\d)[,٬.](?=\d{3}(?!\d))", "", text.translate(_DIGITS))  # 1,500 is one number
-    found = rules(text)
-    day = re.search(r"(?<!\d)(20\d\d-\d\d-\d\d)(?!\d)", text)
-    try:
-        start = date.fromisoformat(day.group(1)) if day else None
-    except ValueError:
-        start = None
+# Money that is not US dollars, which every price here is in.
+OTHER_MONEY = re.compile(
+    r"[€£₺]|(?<![a-z])(?:eur|euros?|gbp|pounds?|pfund|chf|francs?|franken|syp|liras?|livres?|sek|kronor|kronen|cad|aed|sar|dirhams?|riyals?)(?![a-z])"
+    r"|يورو|(?<!\w)(?:ال)?(?:ليره|ليرات|جنيه|درهم|ريال|دينار|كرون)(?!\w)")
+_WE_ARE = re.compile(rf"(?<!\w)(?:we are|we're|family of|group of|nous sommes|famille de|wir sind|familie mit|نحنا|احنا|ne7na|e7na) {_NUM}(?!\w)")
+
+
+def _people(query: str) -> int | None:
+    """How many travel: only a number said of people. "Implants for 4 teeth" is not four travellers."""
+    if m := _GUEST_PATTERNS[0].search(query) or _WE_ARE.search(query):
+        return _number(m.group(1))
     # Arabic says "two people" in one word.
-    guests = found.guests or (2 if re.search(r"(?:شخصين|شخصان|نفرين|مسافرين اثنين|اثنين)", text) else None)
-    return {"procedure": named_treatment(text), "city": found.city, "start": start, "guests": guests, "budget": found.max_price}
+    return 2 if re.search(r"(?:شخصين|شخصان|نفرين|مسافرين اثنين)", query) else None
 
 
-def understand(body: Ask) -> dict:
-    """What the page set, then what the rules read, then (for what is still open) what the model read."""
-    said = read(body.message) if body.message.strip() else {}
+def read(text: str) -> tuple[dict, list[str]]:
+    """The request in fields, by plain rules, and what was said but cannot be used as it is: "date" (not one certain day),
+    "money" (a budget that is not in US dollars)."""
+    text = re.sub(r"(?<=\d)[,٬.](?=\d{3}(?!\d))", "", text.translate(_DIGITS))  # 1,500 is one number
+    query = f" {normalize(text)} "
+    found = rules(text)
+    start, unclear = said_day(text, syria_today())
+    budget, other_money = found.max_price, OTHER_MONEY.search(query) is not None
+    if other_money:  # "$1,500 (1,400 euros)": only what is said to be dollars
+        dollars = next((m for p in _PRICE_PATTERNS[1:] if (m := p.search(query))), None)
+        budget = int(dollars.group(1)) if dollars else None
+    fields = {"procedure": named_treatment(text), "city": found.city, "start": start, "guests": _people(query), "budget": budget}
+    return fields, [name for name, on in (("date", unclear), ("money", other_money and not budget)) if on]
+
+
+def understand(body: Ask) -> tuple[dict, list[str]]:
+    """What the page set, then what the rules read, then (for what is still open) what the model read; and what must be asked."""
+    said, unusable = read(body.message) if body.message.strip() else ({}, [])
     # The rules are enough for "veneers in Damascus for 2 people, under $1,500"; the free AI plan is small.
     # The treatment is not one of them: a model must not be the one to say it.
     open_fields = [k for k in ("city", "start", "guests", "budget") if not said.get(k) and not getattr(body, k)]
     # Whether there is more to read: enough other words ("in the first week of March, with my sister").
     wordy = len(body.message.split()) > 4
-    if open_fields and wordy and may_ask_model() and allow("trip_agents_all", "all", ALL_DAY, 86400):
+    if open_fields and (wordy or unusable) and may_ask_model() and allow("trip_agents_all", "all", ALL_DAY, 86400):
         try:
             model = ask_reader(body.message)
             start = date.fromisoformat(model["start_date"]) if model.get("start_date") else None
@@ -151,7 +178,7 @@ def understand(body: Ask) -> dict:
                 "city": model.get("city") if model.get("city") in CITIES else None,
                 "start": start if start and start >= syria_today() else None,
                 "guests": model["people"] if isinstance(model.get("people"), int) and 1 <= model["people"] <= 30 else None,
-                "budget": model["budget_usd"] if isinstance(model.get("budget_usd"), int) and model["budget_usd"] > 0 else None,
+                "budget": model["budget_usd"] if isinstance(model.get("budget_usd"), int) and model["budget_usd"] > 0 and "money" not in unusable else None,
             }
             said = {**said, **{k: read_by_model[k] for k in open_fields if read_by_model[k]}}
         except Exception as error:  # no key, busy, a bad answer: what the rules read is used
@@ -159,7 +186,8 @@ def understand(body: Ask) -> dict:
     fields = {k: getattr(body, k) or said.get(k) for k in ("procedure", "city", "start", "guests", "budget")}
     if fields["procedure"] not in PROCEDURES:
         fields["procedure"] = None
-    return fields
+    asked_for = [code for name, key, code in (("date", "start", "date_needed"), ("money", "budget", "dollars_needed")) if name in unusable and not fields[key]]
+    return fields, asked_for
 
 
 def choose_clinic(clinics: list[dict], procedure: str, city: str | None, clinic_id: str | None) -> tuple[dict, dict, str, int]:
@@ -187,10 +215,13 @@ def run(body: Ask, user_id: int | None = None):
     """The agents, one event after another. Its own database session: the request's is closed by now."""
     try:
         yield _event("planner", status="working")
-        asked = understand(body)
+        asked, unusable = understand(body)
         if not asked["procedure"]:
             # They have to name it: we never say which treatment someone needs.
             yield _event("error", code="treatment_needed", asked=asked)
+            return
+        if unusable:  # a time or an amount was said: never plan for another one
+            yield _event("error", code=unusable[0], asked=asked)
             return
         start = asked["start"] or syria_today() + timedelta(days=IN_DAYS)
         guests = asked["guests"] or 1
@@ -202,6 +233,10 @@ def run(body: Ask, user_id: int | None = None):
             if not clinics:
                 yield _event("clinic", status="nothing")
                 yield _event("error", code="procedure_not_offered")
+                return
+            if body.clinic_id and body.clinic_id not in [c["id"] for c in clinics]:  # hidden, or it stopped offering this
+                yield _event("clinic", status="nothing")
+                yield _event("error", code="clinic_gone")
                 return
             clinic, offer, why, compared = choose_clinic(clinics, asked["procedure"], asked["city"], body.clinic_id)
             yield _event("clinic", status="done", clinic=clinic, offer=offer, why=why, compared=compared,

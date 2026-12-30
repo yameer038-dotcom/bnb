@@ -107,7 +107,7 @@ export function SearchResults({ search, meta }) {
       </a>
     </li>
   )
-  const travelRow = (r) => row(r.kind, 'traverse', TRAVEL_ICONS[r.kind], r.kind === 'transport' && cityName ? fill(s.ridesFrom, { city: cityName }) : inCity(r.kind === 'stays' ? s.stays : t.hc.tiles[r.kind]), s.about[r.kind], r.href)
+  const travelRow = (r) => row(r.kind, 'traverse', TRAVEL_ICONS[r.kind], r.kind === 'transport' && r.href.includes('start=airport') ? fill(s.ridesFrom, { city: cityName }) : inCity(r.kind === 'stays' ? s.stays : t.hc.tiles[r.kind]), s.about[r.kind], r.href)
 
   if (!u.side) {
     return (
@@ -142,7 +142,7 @@ export function SearchResults({ search, meta }) {
             ? row('specialty', 'medical', specialty.icon, t.ms.names[specialty.key], s.compareClinics, `#/medical/specialty/${specialty.key}`)
             : row('medical', 'medical', 'medical', t.pf.squares.medical.title, s.compareClinics, '#/medical')}
           {row('stays', 'traverse', 'bed', inCity(s.stays), s.about.nearClinic, travelResults({ ...u, type: '' }).find((r) => r.kind === 'stays').href)}
-          {row('transport', 'traverse', 'plane', cityName ? fill(s.ridesFrom, { city: cityName }) : t.hc.tiles.transport, s.about.transport, airport.href)}
+          {row('transport', 'traverse', 'plane', airport.href.includes('start=airport') ? fill(s.ridesFrom, { city: cityName }) : t.hc.tiles.transport, s.about.transport, airport.href)}
         </ul>
         <p className="muted">{t.ma.promise}</p>
       </div>

@@ -1,7 +1,7 @@
 """The medical trip agents (app/features/medical_agents.py): they find and compare, and never say which treatment someone needs."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,6 +9,7 @@ import pytest
 from app import gemini
 from app.clock import syria_today
 from app.features import medical_agents
+from app.features.said_dates import said_day
 
 
 def later(days: int = 40) -> str:
@@ -54,11 +55,11 @@ def test_the_page_has_the_same_treatment_words():
 
 def test_words_are_read_without_the_ai():
     read = medical_agents.read("Veneers in Damascus for 2 people, under $1,500")
-    assert read == {"procedure": "dental_veneers", "city": "damascus", "start": None, "guests": 2, "budget": 1500}
-    assert medical_agents.read("زراعة الأسنان بحلب أقل من 1500 دولار")["procedure"] == "dental_implants"
-    assert medical_agents.read("زراعة الشعر بالشام")["city"] == "damascus"
-    assert medical_agents.read("قشور أسنان بدمشق لشخصين بأقل من 1500 دولار")["guests"] == 2
-    for words, key in {"hair implants": "hair_transplant", "implants": "dental_implants", "LASIK in Aleppo": "lasik", "greffe de cheveux": "hair_transplant",
+    assert read == ({"procedure": "dental_veneers", "city": "damascus", "start": None, "guests": 2, "budget": 1500}, [])
+    assert medical_agents.read("زراعة الأسنان بحلب أقل من 1500 دولار")[0]["procedure"] == "dental_implants"
+    assert medical_agents.read("زراعة الشعر بالشام")[0]["city"] == "damascus"
+    assert medical_agents.read("قشور أسنان بدمشق لشخصين بأقل من 1500 دولار")[0]["guests"] == 2
+    for words, key in {"hair implants": "hair_transplant", "teeth implants": "dental_implants", "LASIK in Aleppo": "lasik", "greffe de cheveux": "hair_transplant",
                        "Zahnimplantate": "dental_implants", "تبييض الأسنان": "teeth_whitening", "health check-up": "health_checkup"}.items():
         assert medical_agents.named_treatment(words) == key, words
 
@@ -74,6 +75,8 @@ def test_a_complaint_never_becomes_a_treatment(client, words):
     "I don't want veneers; my tooth hurts, what do I need?", "I don’t want veneers", "not veneers", "do I need implants?", "should I get lasik",
     "veneers or implants in Damascus", "teeth without implants", "instead of implants, something cheaper",
     "je ne veux pas de facettes", "ai-je besoin d'implants dentaires ?", "ich will keine Implantate", "brauche ich Zahnkronen?",
+    "Is LASIK safe for me?", "I'm wondering whether to get LASIK", "is lasik suitable", "how risky is lasik", "maybe veneers", "كم سعر الليزك؟", "هل الليزك آمن",
+    "I want breast implants", "implants", "skin whitening in Damascus", "ma femme hésite pour le lasik",
     "ما بدي زراعة أسنان", "لا أريد قشور", "ضرسي عم يوجعني، لازمني زراعة أسنان؟", "بدون زراعة شعر",
 ])
 def test_a_refused_or_doubtful_treatment_is_for_the_person_to_pick(client, words):
@@ -97,7 +100,7 @@ def test_what_patients_write_stays_here_unless_it_is_switched_on(client, monkeyp
     sent = []
     monkeypatch.setattr(medical_agents, "has_credentials", lambda: True)
     monkeypatch.setattr(medical_agents, "ask_reader", lambda text: sent.append(text) or {})
-    words = "veneers with my sister early next spring, I take blood thinners"
+    words = "veneers with my sister in two weeks, I take blood thinners"
     for value in (None, "0", ""):
         if value is not None:
             monkeypatch.setenv("MEDICAL_AI", value)
@@ -189,3 +192,59 @@ def test_bad_requests_and_the_limit(client):
     assert client.post("/api/medical/agents/plan", json={"message": "lasik", "start": "2020-01-01"}).json()["detail"] == "past_date"
     codes = [client.post("/api/medical/agents/plan", json={"message": "dentist"}).status_code for _ in range(medical_agents.PER_IP_HOUR + 1)]
     assert codes[-1] == 429
+
+
+NEW_YEAR = date(2026, 12, 30)
+
+
+@pytest.mark.parametrize("words, day", [
+    ("LASIK in Aleppo tomorrow", (2026, 12, 31)), ("the day after tomorrow", (2027, 1, 1)), ("in two weeks", (2027, 1, 13)), ("in 10 days", (2027, 1, 9)),
+    ("in a month", (2027, 1, 30)), ("12 March", (2027, 3, 12)), ("March 12th, 2028", (2028, 3, 12)), ("on the 3rd of may", (2027, 5, 3)), ("le 3 mai", (2027, 5, 3)),
+    ("am 3. März", (2027, 3, 3)), ("dans trois semaines", (2027, 1, 20)), ("übermorgen", (2027, 1, 1)), ("بكرة", (2026, 12, 31)), ("بعد بكرا", (2027, 1, 1)),
+    ("بعد أسبوعين", (2027, 1, 13)), ("بعد ٣ أيام", (2027, 1, 2)), ("٣ آذار", (2027, 3, 3)), ("15 نيسان 2027", (2027, 4, 15)), ("31 december", (2026, 12, 31)),
+    ("29 February", (2028, 2, 29)), ("from 2027-04-05", (2027, 4, 5)),
+])
+def test_a_day_said_in_words(words, day):
+    assert said_day(words, NEW_YEAR) == (date(*day), False)
+
+
+@pytest.mark.parametrize("words", ["next spring", "in May", "on Friday", "3/4", "the first week of April", "30 February", "2026-13-40", "nächste Woche", "la semaine prochaine",
+                                   "الأسبوع الجاي", "بالصيف الجاي", "next week"])
+def test_a_time_that_is_not_one_day_is_unclear(words):
+    assert said_day(words, NEW_YEAR) == (None, True)
+
+
+@pytest.mark.parametrize("words", ["veneers for 2 people under $1,500", "I may want veneers", "dental implants for 4 teeth in Aleppo", "زراعة أسنان بالشام لشخصين", "laser eye surgery, 3 nights"])
+def test_no_time_was_said(words):
+    assert said_day(words, NEW_YEAR) == (None, False)
+
+
+def test_a_time_or_an_amount_that_cannot_be_used_is_asked_about_never_replaced(client, monkeypatch):
+    tomorrow = (syria_today() + timedelta(days=1)).isoformat()
+    assert last(run(client, message="LASIK in Aleppo tomorrow"), "planner")["start"] == tomorrow
+    for words, code in {"veneers in Damascus next spring": "date_needed", "veneers in Damascus under 2,000 euros": "dollars_needed",
+                        "قشور أسنان بأقل من مليون ليرة": "dollars_needed"}.items():
+        events = run(client, message=words)
+        assert events[-1]["code"] == code and not [e for e in events if e["type"] == "clinic"]
+    # set on the page: planned
+    assert last(run(client, message="veneers in Damascus next spring", start=later()), "planner")["start"] == later()
+    assert last(run(client, message="veneers under 2,000 euros", budget=2200), "budget")["budget"] == 2200
+    assert medical_agents.read("veneers, $1,500 (1,400 euros)")[0]["budget"] == 1500
+    # a model that is switched on may read the day, but never turns euros into dollars
+    monkeypatch.setenv("MEDICAL_AI", "1")
+    monkeypatch.setattr(medical_agents, "has_credentials", lambda: True)
+    monkeypatch.setattr(medical_agents, "ask_reader", lambda text: {"start_date": later(), "budget_usd": 2000})
+    assert last(run(client, message="veneers next spring"), "planner")["start"] == later()
+    assert run(client, message="veneers under 2,000 euros")[-1]["code"] == "dollars_needed"
+
+
+def test_only_people_are_counted_as_travellers():
+    people = {"dental implants for 4 teeth": None, "implants for my 4 teeth, 2 people": 2, "family of 4, lasik": 4, "we are 3, lasik": 3, "lasik for 3 adults": 3,
+              "ليزك لشخصين": 2, "نحنا 3 ليزك": 3, "veneers for 2": None}
+    assert {words: medical_agents.read(words)[0]["guests"] for words in people} == people
+
+
+def test_a_chosen_clinic_that_is_gone_is_not_replaced_in_silence(client):
+    for clinic in ("no-such-clinic", next(c["id"] for c in client.get("/api/medical/clinics").json() if "hair_transplant" not in [p["key"] for p in c["procedures"]])):
+        events = run(client, procedure="hair_transplant", clinic_id=clinic, start=later())
+        assert events[-1]["code"] == "clinic_gone" and last(events, "clinic")["status"] == "nothing"

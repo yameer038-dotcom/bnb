@@ -28,8 +28,9 @@ export default function MedicalAgents({ meta }) {
   const name = usePointName(meta)
   const [asked, setAsked] = useState(() => {
     const p = hashParams()
+    // airport= (empty) is a choice too: no airport rides
     const message = handedOver() || (p.q ?? '')  // q: an old link
-    return message || p.procedure ? { message, ...Object.fromEntries(FIELDS.filter((k) => p[k]).map((k) => [k, p[k]])) } : null
+    return message || p.procedure ? { message, ...Object.fromEntries(FIELDS.filter((k) => p[k] || (k === 'airport' && p[k] != null)).map((k) => [k, p[k]])) } : null
   })
   const [words, setWords] = useState(asked?.message ?? '')
   const [extra, setExtra] = useState({ start: asked?.start ?? '', budget: asked?.budget ?? '' })
@@ -42,7 +43,7 @@ export default function MedicalAgents({ meta }) {
   useEffect(() => {
     if (!asked || DEMO) return
     const { message, ...fields } = asked
-    const show = (known) => window.history.replaceState(null, '', `#/medical/agents?${new URLSearchParams(Object.entries(known).filter(([, v]) => v))}`)
+    const show = (known) => window.history.replaceState(null, '', `#/medical/agents?${tripQuery(known)}`)
     show(fields)
     const stop = new AbortController()
     setRun({ steps: {}, error: '', trip: null, seen: null })
@@ -67,6 +68,7 @@ export default function MedicalAgents({ meta }) {
     if (!canAsk) return
     top.current?.focus()
     const { start, budget: before, message, ...picked } = asked ?? {}  // eslint-disable-line no-unused-vars
+    if (run.error === 'clinic_gone') delete picked.clinic_id  // the others are compared instead
     setAsked({ message: words.trim(), ...(same ? picked : {}), ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) })
   }
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T00:00:00`))
@@ -127,9 +129,9 @@ export default function MedicalAgents({ meta }) {
           </div>
         </div>
       )}
-      {run.error && run.error !== 'treatment_needed' && <p className="note error" role="alert">{t.errors[run.error] ?? t.errors.server}</p>}
+      {run.error && run.error !== 'treatment_needed' && <p className="note error" role="alert">{a.problems[run.error] ?? t.errors[run.error] ?? t.errors.server}</p>}
 
-      {asked && !DEMO && run.error !== 'treatment_needed' && (
+      {asked && !DEMO && !['treatment_needed', 'date_needed', 'dollars_needed'].includes(run.error) && (
         <>
           <div className="agents-progress">
             <h2>{run.trip ? a.ready : a.planning}</h2>

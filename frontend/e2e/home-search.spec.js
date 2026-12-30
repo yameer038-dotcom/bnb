@@ -76,3 +76,16 @@ test('nothing typed is sent to the server before a result is picked', async ({ p
   await page.waitForTimeout(500)
   expect(sent.filter((x) => /private|hair/i.test(x))).toEqual([])
 })
+
+test('"hotel" shows every place, not what was searched before', async ({ page }) => {
+  await box(page).fill('a beach week in Latakia')
+  await box(page).press('Enter')
+  await expect(page).toHaveURL(/city=latakia/)
+  const asked = page.waitForRequest((r) => /\/api\/places/.test(r.url()) && !/latakia|type=/i.test(r.url()))
+  await page.evaluate(() => { window.location.hash = '#/welcome' })
+  await box(page).fill('hotel')
+  await box(page).press('Enter')
+  await asked
+  await expect(page).toHaveURL(/#\/browse$/)
+  await expect(page.locator('.category[aria-pressed="true"]')).toHaveText(/All/)
+})

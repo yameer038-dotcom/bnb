@@ -318,7 +318,7 @@ def tool_search_clinics(db: Session, args: dict, lang: str) -> dict:
                         for p in c["procedures"]]} for c in found]}
 
 
-def _medical_draft(db: Session, args: dict) -> dict:
+def _medical_draft(db: Session, args: dict, user_id: int | None = None) -> dict:
     """The trip priced by the medical module, with the link that opens it in the builder."""
     from urllib.parse import urlencode
 
@@ -334,7 +334,7 @@ def _medical_draft(db: Session, args: dict) -> dict:
     if type(guests) is not int or not isinstance(args.get("clinic_id"), str):  # not every model holds to the schema
         return {"error": "bad_request"}
     out = plan(db, args["clinic_id"], args["procedure"], date.fromisoformat(args["start"]),
-               guests, airport)
+               guests, airport, user_id=user_id)
     stay = next((s for s in out["stays"] if s["id"] == out["selected"]["stay_id"]), None)
     query = {"clinic_id": args["clinic_id"], "procedure": args["procedure"], "start": str(out["start"]), "guests": out["guests"]}
     if airport:
@@ -867,7 +867,7 @@ def _run_tool(db: Session, name: str, args: dict, lang: str, state: dict) -> dic
     if name == "search_clinics":
         return tool_search_clinics(db, args, lang)
     if name == "propose_medical_trip":
-        draft = _call(_medical_draft, db, args)
+        draft = _call(_medical_draft, db, args, state.get("user_id"))
         if "error" in draft:
             return draft
         state["medical"] = draft
@@ -883,8 +883,8 @@ def _intro(message: str, lang: str) -> str:
     return f"[Today is {today.isoformat()} ({today.strftime('%A')}). Site language: {lang}]\n{message}"
 
 
-def _new_state(side: str | None = None) -> dict:
-    return {"side": side, "to_medical": False, "shown": [], "booking": None, "cars": [], "car_booking": None, "extras": [], "drafts": [], "trip": None, "medical": None}
+def _new_state(side: str | None = None, user_id: int | None = None) -> dict:
+    return {"side": side, "user_id": user_id, "to_medical": False, "shown": [], "booking": None, "cars": [], "car_booking": None, "extras": [], "drafts": [], "trip": None, "medical": None}
 
 
 def _result(db: Session, state: dict, reply: str) -> dict:
@@ -912,10 +912,10 @@ def _result(db: Session, state: dict, reply: str) -> dict:
             "service": "medical" if state["to_medical"] else None}
 
 
-def run_turn(db: Session, history: list, message: str, lang: str, side: str | None = None) -> dict:
+def run_turn(db: Session, history: list, message: str, lang: str, side: str | None = None, user_id: int | None = None) -> dict:
     """Claude: add the person's message, run the model and its tools, and return what to show."""
     history.append({"role": "user", "content": _intro(message, lang)})
-    state = _new_state(side)
+    state = _new_state(side, user_id)
     reply = ""
     started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
@@ -966,10 +966,10 @@ def ask_gemini(history: list) -> object:
     return gemini.generate(contents, _gemini_config)
 
 
-def run_turn_gemini(db: Session, history: list, message: str, lang: str, side: str | None = None) -> dict:
+def run_turn_gemini(db: Session, history: list, message: str, lang: str, side: str | None = None, user_id: int | None = None) -> dict:
     """Gemini: the same loop. The model's turns are kept whole (with their thought signatures)."""
     history.append({"role": "user", "parts": [{"text": _intro(message, lang)}]})
-    state = _new_state(side)
+    state = _new_state(side, user_id)
     reply = ""
     started = time.monotonic()
     for _ in range(MAX_TOOL_ROUNDS):
@@ -1118,7 +1118,7 @@ def assistant(body: Ask, request: Request, user: User | None = Depends(optional_
     if stored_provider != provider:
         history = []  # the AI was switched: its old history can't be read by the other one
     try:
-        extra = {"side": body.side} if body.side else {}
+        extra = {**({"side": body.side} if body.side else {}), **({"user_id": user.id} if user else {})}
         out = (run_turn_gemini if provider == "gemini" else run_turn)(db, history, body.message, lang, **extra)
     except Exception as error:  # no key, network, a bad answer: the free search answers instead
         log.warning("assistant failed, using search rules: %s", error)

@@ -56,7 +56,7 @@ function useProblem() {
   return (code) => t.medDoc.problems[code] ?? t.errors[code] ?? t.errors.server
 }
 
-function Files({ reference, version }) {
+function Files({ reference, version, onSeen }) {
   const { t } = useLang()
   const m = t.medDoc
   const day = useDay()
@@ -72,7 +72,7 @@ function Files({ reference, version }) {
     let stale = false
     setError('')
     medicalFilesApi.files(reference)
-      .then((found) => !stale && setFiles(found))
+      .then((found) => { if (!stale) { setFiles(found); onSeen(found.map((f) => f.id)) } })
       .catch((e) => !stale && setError(e.message))
     return () => { stale = true }
   }, [reference, version, attempt])
@@ -109,7 +109,7 @@ function Files({ reference, version }) {
 const draftKey = (reference) => `medreview:${reference}`
 const fieldsOf = (review) => ({ decision: review?.decision ?? '', note: review?.note ?? '', price: String(review?.price_estimate ?? '') })
 
-function AnswerForm({ trip, onAnswered }) {
+function AnswerForm({ trip, seen, onAnswered, onNewFiles }) {
   const { t } = useLang()
   const m = t.medDoc
   const problem = useProblem()
@@ -162,7 +162,7 @@ function AnswerForm({ trip, onAnswered }) {
     sending.current = true
     setBusy(true)
     try {
-      const saved = await medicalFilesApi.review(trip.reference, confirming)
+      const saved = await medicalFilesApi.review(trip.reference, { ...confirming, seen_files: seen.current })
       const review = { ...confirming, created_at: new Date().toISOString(), ...saved }
       clearDraft(draftKey(trip.reference))  // also if the doctor has left the page meanwhile
       setDraft(null)
@@ -170,6 +170,7 @@ function AnswerForm({ trip, onAnswered }) {
       onAnswered(trip.reference, review)
     } catch (e) {
       setError(e.message)
+      if (e.message === 'new_files') onNewFiles()  // show them; what was typed stays
     }
     setConfirming(null)
     setBusy(false)
@@ -229,7 +230,8 @@ function AnswerForm({ trip, onAnswered }) {
   )
 }
 
-function Case({ trip, version, onAnswered }) {
+function Case({ trip, version, onAnswered, onNewFiles }) {
+  const seen = useRef([])  // the files on screen: the answer is about these
   const { t, tr } = useLang()
   const m = t.medDoc
   const day = useDay()
@@ -260,7 +262,7 @@ function Case({ trip, version, onAnswered }) {
       {opened && (
         <div id={panel} hidden={!open}>  {/* no class here: .stack's display would beat hidden */}
           <div className="stack">
-            <Files reference={trip.reference} version={version} />
+            <Files reference={trip.reference} version={version} onSeen={(ids) => { seen.current = ids }} />
             {review && (
               <section className="note stack-tight">
                 <strong>{m.current}: {m.decisions[review.decision]}</strong>
@@ -271,7 +273,7 @@ function Case({ trip, version, onAnswered }) {
                 {review.note && <p className="plain" dir="auto">{review.note}</p>}
               </section>
             )}
-            <AnswerForm trip={trip} onAnswered={onAnswered} />
+            <AnswerForm trip={trip} seen={seen} onAnswered={onAnswered} onNewFiles={onNewFiles} />
           </div>
         </div>
       )}
@@ -343,7 +345,7 @@ function Cases() {
       {loading && <p>{t.loading}</p>}
       {trips?.length === 0 && !error && <p className="note">{m.empty}</p>}
       {trips?.length > 0 && <p aria-live="polite">{waiting ? fill(m.waiting, { n: waiting }) : m.allAnswered}</p>}
-      {trips?.map((trip) => <Case key={trip.reference} trip={trip} version={version} onAnswered={answered} />)}
+      {trips?.map((trip) => <Case key={trip.reference} trip={trip} version={version} onAnswered={answered} onNewFiles={() => load()} />)}
       {(trips || error) && <button type="button" className="outline" aria-disabled={loading} onClick={() => !loading && load()}>{m.refresh}</button>}
     </section>
   )

@@ -19,12 +19,17 @@ function subscribe(fn) {
 
 function load(userId) {
   if (loading?.userId === userId) return
-  const current = { userId }
+  const current = { userId, changed: new Map() }  // hearts pressed before the list came: it may not have them yet
   loading = current
   update({ userId, ids: new Set() })
   api
     .saved()
-    .then((places) => loading === current && update({ userId, ids: new Set(places.map((p) => p.id)) }))
+    .then((places) => {
+      if (loading !== current) return
+      const ids = new Set(places.map((p) => p.id))
+      for (const [id, save] of current.changed) ids[save ? 'add' : 'delete'](id)
+      update({ userId, ids })
+    })
     .catch(() => { if (loading === current) loading = null })  // the next heart asks again
 }
 
@@ -44,15 +49,19 @@ export function useSavedIds(user) {
 
 /** Save or unsave; updates every heart at once and puts it back if the server says no. */
 export async function setSaved(placeId, save) {
-  const before = state
-  const ids = new Set(state.ids)
-  if (save) ids.add(placeId)
-  else ids.delete(placeId)
-  update({ ...state, ids })
+  const { userId } = state
+  const list = loading
+  const show = (on) => {
+    const ids = new Set(state.ids)
+    ids[on ? 'add' : 'delete'](placeId)
+    list?.changed.set(placeId, on)
+    update({ ...state, ids })
+  }
+  show(save)
   try {
     await (save ? api.save(placeId) : api.unsave(placeId))
   } catch (e) {
-    if (state.userId === before.userId) update(before)
+    if (state.userId === userId) show(!save)
     throw e
   }
 }

@@ -29,6 +29,13 @@ def reset() -> None:
         _hits.clear()
 
 
+def _sweep(now: float) -> None:
+    """Forget the quiet ones when there are very many. Called with the lock held, after a hit was recorded."""
+    if len(_hits) > _SWEEP_ABOVE:
+        for stale in [k for k, w in _hits.items() if not w or w[-1] <= now - _LONGEST_WINDOW]:
+            del _hits[stale]
+
+
 def allow(name: str, key, limit: int, seconds: int = 3600) -> bool:
     """Count one hit for `key`; False when it already had `limit` hits in the last `seconds`."""
     now = time.monotonic()
@@ -39,9 +46,7 @@ def allow(name: str, key, limit: int, seconds: int = 3600) -> bool:
         if len(window) >= limit:
             return False
         window.append(now)
-        if len(_hits) > _SWEEP_ABOVE:
-            for stale in [k for k, w in _hits.items() if not w or w[-1] <= now - _LONGEST_WINDOW]:
-                del _hits[stale]
+        _sweep(now)
         return True
 
 
@@ -65,3 +70,4 @@ def require(name: str, user=None, per_user: int = 0, per_ip: int = 0, seconds: i
             raise HTTPException(429, error)
         for window, _ in windows:
             window.append(now)
+        _sweep(now)

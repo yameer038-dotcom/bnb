@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useUser } from '../auth.js'
 import { useLang } from '../i18n/index.js'
 import { setSaved, useSavedIds } from '../saved.js'
@@ -25,12 +25,16 @@ export default function SaveButton({ placeId, name, className = '' }) {
   const { user } = useUser()
   const saved = useSavedIds(user).has(placeId)
   const [busy, setBusy] = useState(false)
+  const [pressed, setPressed] = useState(false)  // before it was known who is signed in: done as soon as it is
 
-  async function toggle(event) {
-    // It may sit inside a link to the place: don't follow the link.
-    event.preventDefault()
-    event.stopPropagation()
-    if (user === undefined || busy) return
+  useEffect(() => {
+    if (!pressed || user === undefined) return
+    setPressed(false)
+    toggle()
+  }, [pressed, user])
+
+  async function toggle() {
+    if (busy) return
     if (!user) {
       // Say why, and come back to this page afterwards.
       window.location.hash = `#/signin?why=save&next=${encodeURIComponent(window.location.hash || '#/')}`
@@ -53,7 +57,13 @@ export default function SaveButton({ placeId, name, className = '' }) {
       aria-pressed={saved}
       aria-label={name ? `${t.savePlace}: ${name}` : t.savePlace}
       title={t.savePlace}
-      onClick={toggle}
+      onClick={(event) => {
+        // It may sit inside a link to the place: don't follow the link.
+        event.preventDefault()
+        event.stopPropagation()
+        if (user === undefined) setPressed(true)
+        else toggle()
+      }}
     >
       <HeartIcon filled={saved} />
     </button>

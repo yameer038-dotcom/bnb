@@ -67,7 +67,12 @@ export function useSearch(active, meta) {
   // The names of the cities come with `meta`, so it waits for that.
   useEffect(() => {
     if (!active || !meta) return
-    const { city, type, check_in = '', check_out = '', guests } = hashParams()
+    const { city, type, check_in = '', check_out = '', guests, all } = hashParams()
+    if (all) {  // "hotel" in the choice page's box: every place, not the last search
+      setText('')
+      setFilters(START)
+      window.history.replaceState(null, '', '#/browse')  // once: Back from a place keeps what is chosen next
+    }
     if (!meta.cities?.[city] && !meta.types?.[type]) return
     const names = meta.cities?.[city]?.name ?? {}
     const said = names[document.documentElement.lang] ?? names.en ?? ''

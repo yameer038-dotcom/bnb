@@ -49,7 +49,19 @@ export function treatmentIn(text) {
   return best[1]
 }
 
-/** { side, procedure, specialty, city, type, service, stay }: '' for what was not said; side is null when nothing was understood. */
+const AIRPORT = "(?:the |l'|la |den |dem )?(?:[^\\s]+ )?(?:airport|aeroport|flughafen)"
+const TO_AIRPORT = new RegExp(`(?:^| )(?:to|towards|vers|jusqu'a|zum|nach) ${AIRPORT}|(?:^| )a l['’]aeroport|(?:^| )(?:الي|علي|لل?|عا?ل?) ?(?:ال)?مطار`)
+const FROM_AIRPORT = new RegExp(`(?:^| )(?:from|depuis|de|von|vom) ${AIRPORT}|airport pick|(?:^| )من ?(?:ال)?مطار`)
+
+/** Which way a ride goes: 'from' or 'to' the airport of the one city named, or '' when the words do not say. */
+function airportWay(text, cities) {
+  const query = plain(text)
+  const from = FROM_AIRPORT.test(query)
+  const to = TO_AIRPORT.test(query)
+  return cities.length === 1 && from !== to ? (from ? 'from' : 'to') : ''
+}
+
+/** { side, procedure, specialty, city, type, service, stay, way }: '' for what was not said; side is null when nothing was understood. */
 export function understand(text, meta) {
   const named = (group) => Object.fromEntries(Object.entries(meta?.[group] ?? {}).map(([key, row]) => [key, [...Object.values(row.name ?? {}), ...(meta.aliases?.[group]?.[key] ?? [])]]))
   const procedure = treatmentIn(text)
@@ -61,7 +73,9 @@ export function understand(text, meta) {
   const medical = Boolean(procedure || specialty) || any(text, MEDICAL_WORDS)
   // "A flat near a dental clinic" is about somewhere to stay.
   const side = medical && !(stay && any(text, NEAR_WORDS)) ? 'medical' : city || type || service || stay || medical ? 'traverse' : null
-  return { side, procedure, specialty, city, type, service, stay }
+  const cities = named('cities')
+  const way = service === 'transport' ? airportWay(text, Object.keys(cities).filter((key) => any(text, cities[key]))) : 'from'
+  return { side, procedure, specialty, city, type, service, stay, way }
 }
 
 const query = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v))
@@ -70,10 +84,13 @@ const link = (page, params) => { const q = String(query(params)); return `#/${pa
 
 /** Where the travel results lead: [{ kind, href }], the best first. */
 export function travelResults(u) {
+  // Someone who asked for a ride gets the way they said; without a ride in the words, the row offers the ride from the airport.
+  const ends = [`airport_${u.city}`, u.city]
+  const [start, end] = !AIRPORTS.includes(u.city) || !u.way ? ['', ''] : u.way === 'to' ? ends.reverse() : ends
   const at = {
-    stays: { kind: 'stays', href: link('browse', { city: u.city, type: u.type }) },
+    stays: { kind: 'stays', href: link('browse', { city: u.city, type: u.type, all: u.city || u.type ? '' : '1' }) },
     car_rental: { kind: 'car_rental', href: link('cars', { city: u.city }) },
-    transport: { kind: 'transport', href: link('transport', { start: AIRPORTS.includes(u.city) ? `airport_${u.city}` : '', end: AIRPORTS.includes(u.city) ? u.city : '' }) },
+    transport: { kind: 'transport', href: link('transport', { start, end }) },
     guides: { kind: 'guides', href: link('guides', { city: u.city }) },
     events: { kind: 'events', href: link('events', { city: u.city }) },
   }
