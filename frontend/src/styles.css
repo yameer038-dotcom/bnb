@@ -312,6 +312,8 @@ button.admin-stat:hover { border-color: var(--main); }
 .review-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 20px; }
 .review-list li { display: flex; flex-direction: column; gap: 6px; }
 .place-main .review-list p { margin: 0; }
+.review-summary { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; margin-bottom: 20px; border: 1px solid #ddd5c4; border-radius: 16px; }
+.review-summary h3, .review-summary h4, .place-main .review-summary p, .review-summary ul { margin: 0; }
 .review-reply { margin-inline-start: 16px; padding: 10px 14px; border-inline-start: 3px solid var(--main); background: #f7f4ee; border-radius: 8px; }
 .star-picker { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
 .star-picker legend { padding: 0; margin-bottom: 4px; }
