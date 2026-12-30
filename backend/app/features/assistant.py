@@ -1065,7 +1065,7 @@ def run_turn_gemini(db: Session, history: list, message: str, lang: str, side: s
 # Without the AI, these words still point to the right service (E2E-14): a car question gets cars, not houses.
 SERVICE_WORDS = {
     # First: "a dentist trip with a driver" is a medical trip, not only a ride.
-    "medical": ("medical", "clinic", "dentist", "dental", "teeth", "lasik", "veneers", "hair transplant", "عيادة", "طبيب", "دكتور",
+    "medical": ("examination", "dental exam", "معاينة", "examen dentaire", "zahnuntersuchung", "medical", "clinic", "dentist", "dental", "teeth", "lasik", "veneers", "hair transplant", "عيادة", "طبيب", "دكتور",
                 "أسنان", "سنان", "ليزك", "زراعة شعر", "علاج", "clinique", "dentiste", "dentaire", "klinik", "zahnarzt", "zahnimplantate",
                 "health check", "health checkup", "زراعة الشعر", "فحص صحي", "فحص طبي", "implants dentaires", "facettes et couronnes",
                 "détartrage", "blanchiment", "greffe de cheveux", "bilan de santé", "zahnimplantat", "zahnreinigung", "bleaching",

@@ -45,13 +45,13 @@ def _t(en, ar, fr, de):
 
 
 PROCEDURES = {
-    "dental_exam": _t("Dental examination and treatment plan", "معاينة أسنان وخطة علاج", "Examen dentaire et plan de traitement", "Zahnuntersuchung mit Behandlungsplan"),
     "dental_implants": _t("Dental implants", "زراعة الأسنان", "Implants dentaires", "Zahnimplantate"),
     "dental_veneers": _t("Veneers and crowns", "قشور وتيجان الأسنان", "Facettes et couronnes", "Veneers und Kronen"),
     "teeth_whitening": _t("Teeth cleaning and whitening", "تنظيف وتبييض الأسنان", "Détartrage et blanchiment", "Zahnreinigung und Bleaching"),
     "lasik": _t("Laser eye correction (LASIK)", "تصحيح النظر بالليزك", "Correction de la vue au laser (LASIK)", "Augenlasern (LASIK)"),
     "hair_transplant": _t("Hair transplant", "زراعة الشعر", "Greffe de cheveux", "Haartransplantation"),
     "health_checkup": _t("Full health check-up", "فحص صحي شامل", "Bilan de santé complet", "Umfassender Gesundheitscheck"),
+    "dental_exam": _t("Dental examination and treatment plan", "معاينة أسنان وخطة علاج", "Examen dentaire et plan de traitement", "Zahnuntersuchung mit Behandlungsplan"),
 }
 ProcedureKey = Literal[tuple(PROCEDURES)]
 
@@ -66,9 +66,11 @@ def add_demo_exam(db: Session) -> None:
     if production():
         return
     for clinic in db.scalars(select(MedicalClinic).where(MedicalClinic.id.like("clinic-demo-%"))):
-        keys = [p["key"] for p in clinic.procedures]
-        if "dental_exam" not in keys and any(k in ("dental_implants", "dental_veneers") for k in keys):
-            clinic.procedures = [{"key": "dental_exam", "price": 30, "nights": 1, "visit_days": [1]}, *clinic.procedures]
+        others = [p for p in clinic.procedures if p["key"] != "dental_exam"]
+        exam = next((p for p in clinic.procedures if p["key"] == "dental_exam"), None)
+        dental = any(p["key"] in ("dental_implants", "dental_veneers") for p in others)
+        if dental and (exam is None or exam["nights"] < 2):  # a visit on day 1 needs two nights (an early copy had one)
+            clinic.procedures = [*others, {**(exam or {"key": "dental_exam", "price": 30, "visit_days": [1]}), "nights": 2}]
     db.commit()
 
 
@@ -105,7 +107,7 @@ class MedicalTrip(Base):
 _DEMO = [
     (("Demo Dental Centre", "مركز الأسنان التجريبي", "Centre dentaire (démo)", "Demo-Zahnzentrum"), "damascus",
      ("Mezzeh", "المزة", "Mazzé", "Mezzeh"),
-     [("dental_exam", 30, 1, [1]), ("dental_implants", 450, 6, [1, 2, 5]), ("dental_veneers", 900, 7, [1, 4, 6]), ("teeth_whitening", 80, 2, [1])]),
+     [("dental_implants", 450, 6, [1, 2, 5]), ("dental_veneers", 900, 7, [1, 4, 6]), ("teeth_whitening", 80, 2, [1]), ("dental_exam", 30, 2, [1])]),
     (("Demo Eye Clinic", "عيادة العيون التجريبية", "Clinique des yeux (démo)", "Demo-Augenklinik"), "damascus",
      ("Bab Touma", "باب توما", "Bab Touma", "Bab Tuma"),
      [("lasik", 600, 4, [1, 2, 3]), ("health_checkup", 150, 3, [1, 2])]),
@@ -114,10 +116,10 @@ _DEMO = [
      [("hair_transplant", 1100, 4, [1, 3])]),
     (("Demo Aleppo Medical Centre", "مركز حلب الطبي التجريبي", "Centre médical d'Alep (démo)", "Demo-Medizinzentrum Aleppo"),
      "aleppo", ("Aziziyeh", "العزيزية", "Aziziyé", "Aziziyeh"),
-     [("dental_exam", 25, 1, [1]), ("dental_implants", 400, 6, [1, 2, 5]), ("lasik", 550, 4, [1, 2, 3]), ("health_checkup", 120, 3, [1, 2])]),
+     [("dental_implants", 400, 6, [1, 2, 5]), ("lasik", 550, 4, [1, 2, 3]), ("health_checkup", 120, 3, [1, 2]), ("dental_exam", 25, 2, [1])]),
     (("Demo Coast Dental Clinic", "عيادة أسنان الساحل التجريبية", "Clinique dentaire de la côte (démo)",
       "Demo-Zahnklinik an der Küste"), "latakia", ("Corniche", "الكورنيش", "Corniche", "Uferpromenade"),
-     [("dental_exam", 25, 1, [1]), ("dental_veneers", 850, 7, [1, 4, 6]), ("teeth_whitening", 70, 2, [1])]),
+     [("dental_veneers", 850, 7, [1, 4, 6]), ("teeth_whitening", 70, 2, [1]), ("dental_exam", 25, 2, [1])]),
 ]
 
 

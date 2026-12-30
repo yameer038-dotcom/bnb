@@ -213,7 +213,7 @@ def test_a_doctor_sees_only_their_clinics_open_trips_without_contacts(world):
     response = client.get("/api/medical/doctor/trips")
     assert response.headers["cache-control"] == "no-store"
     [row] = response.json()
-    assert set(row) == {"reference", "status", "procedure", "procedure_name", "clinic_name", "start", "end", "guests",
+    assert set(row) == {"asked", "reference", "status", "procedure", "procedure_name", "clinic_name", "start", "end", "guests",
                         "patient_name", "files", "review", "awaiting"}
     assert (row["reference"], row["files"], row["review"], row["patient_name"]) == (reference, 1, None, "rana")
     assert PATIENT not in response.text and "944123456" not in response.text

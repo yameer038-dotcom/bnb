@@ -30,7 +30,7 @@ def request(client, **extra):
 
 def test_procedures_and_clinics(client):
     procedures = client.get("/api/medical/procedures").json()
-    assert {p["key"] for p in procedures} == {"dental_implants", "dental_veneers", "teeth_whitening", "lasik",
+    assert {p["key"] for p in procedures} == {"dental_exam", "dental_implants", "dental_veneers", "teeth_whitening", "lasik",
                                               "hair_transplant", "health_checkup"}
     for p in procedures:
         assert p["clinics"] >= 1 and p["from_price"] > 0 and p["nights"] >= 1 and set(p["name"]) == {"en", "ar", "fr", "de"}
