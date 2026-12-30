@@ -51,27 +51,28 @@ test('the exchange rate: the "no rate" note, a typo is questioned before it is s
 
     const row = page.locator('form.rate-row').filter({ hasText: 'Syrian pounds' })
     const field = row.getByRole('spinbutton')
-    await field.fill('15000')
+    await field.fill('15000') // old pounds: saved as 150 new ones
+    await expect(row.getByText('Will be saved as 150 new pounds.')).toBeVisible()
     await row.getByRole('button', { name: 'Save' }).click()
-    await expect(row.getByText('Saved.')).toBeVisible()
-    expect((await (await request.get('/api/settings/rates')).json()).syp).toBe(15000)
+    await expect(row.getByText('Saved as 150 new pounds for 1 US dollar.')).toBeVisible()
+    expect((await (await request.get('/api/settings/rates')).json()).syp).toBe(150)
     // a guest sees the price in pounds
     await page.goto('/#/place/courtyard-house')
-    await expect(page.locator('main').getByText(/675,000|675٬000/).filter({ visible: true }).first()).toBeVisible() // the phone shows the price in the reserve bar
+    await expect(page.locator('main').getByText(/6,750|6٬750/).filter({ visible: true }).first()).toBeVisible() // the phone shows the price in the reserve bar
 
-    // 1500 instead of 15000: asked "check for a typo" and nothing is saved until "Save anyway"
+    // 15 instead of 150: asked "check for a typo" and nothing is saved until "Save anyway"
     await page.goto('/#/admin')
     await page.getByRole('tab', { name: 'Exchange rate' }).click()
-    await field.fill('1500')
+    await field.fill('15')
     await row.getByRole('button', { name: 'Save' }).click()
-    await expect(row.getByRole('alert')).toContainText('90% away from the current rate (15000). Check the number for a typo.')
-    expect((await (await request.get('/api/settings/rates')).json()).syp, 'not saved yet').toBe(15000)
+    await expect(row.getByRole('alert')).toContainText('90% away from the current rate (150). Check the number for a typo.')
+    expect((await (await request.get('/api/settings/rates')).json()).syp, 'not saved yet').toBe(150)
     await row.getByRole('button', { name: 'Save anyway' }).click()
-    await expect.poll(async () => (await (await request.get('/api/settings/rates')).json()).syp).toBe(1500)
+    await expect.poll(async () => (await (await request.get('/api/settings/rates')).json()).syp).toBe(15)
     // a change within 50% needs no question
-    await field.fill('1700')
+    await field.fill('17')
     await row.getByRole('button', { name: 'Save' }).click()
-    await expect(row.getByText('Saved.')).toBeVisible()
+    await expect(row.getByText('Saved as 17 new pounds for 1 US dollar.')).toBeVisible()
     await expect(row.getByRole('alert')).toHaveCount(0)
     // a negative number is refused by the field, and an empty field clears the rate
     await field.fill('')
@@ -79,10 +80,10 @@ test('the exchange rate: the "no rate" note, a typo is questioned before it is s
     await expect.poll(async () => (await (await request.get('/api/settings/rates')).json()).syp).toBeNull()
     // the same price page in Arabic keeps Western digits
     await page.addInitScript(() => localStorage.setItem('lang', 'ar'))
-    await put('syp', 15000)
+    await put('syp', 150)
     await page.goto('/#/place/courtyard-house')
     await page.reload()
-    await expect(page.locator('main')).toContainText(/675[,٬]000/)
+    await expect(page.locator('main')).toContainText(/6[,٬]750/)
     const main = await page.locator('main').innerText()
     expect(main, 'no Arabic-Indic digits next to the prices').not.toMatch(/[٠-٩]/)
   } finally {

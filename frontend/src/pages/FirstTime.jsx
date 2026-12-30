@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
-import { CURRENCIES, otherAmount } from '../price.js'
+import { CURRENCIES, otherAmount, sypRate } from '../price.js'
 import { servicesApi } from '../servicesApi.js'
 import { addDays } from '../tripSchedule.js'
 import { today } from '../stayDates.js'
@@ -76,7 +76,7 @@ export default function FirstTime({ meta }) {
       {set.length > 0 && (
         <div className="ft-rate">
           <strong>{t.ft.rateTitle}</strong>
-          {rates.syp && <span className="ft-rate-line">{fill(t.ft.rateLine, { pounds: otherAmount(1, 'syp', rates.syp, lang) })}</span>}
+          {rates.syp && <span className="ft-rate-line">{fill(t.ft.rateLine, { pounds: sypRate(rates.syp, lang) })}</span>}
           {set.filter((c) => c !== 'syp').length > 0 && (
             <span className="ft-rate-more">{t.cur.oneDollar} {set.filter((c) => c !== 'syp').map((c) => otherAmount(1, c, rates[c], lang)).join(' · ')}</span>
           )}

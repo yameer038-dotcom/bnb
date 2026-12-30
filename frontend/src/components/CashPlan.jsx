@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { intlLocale } from '../intlLocale.js'
 import { fill } from '../talkApi.js'
-import { loadRate } from '../price.js'
+import { loadRate, sypAmount } from '../price.js'
 import { servicesApi } from '../servicesApi.js'
 import { syriaToday } from '../syriaDate.js'
-import { cashPlan, linesFromBookings, linesFromPicks, newPounds, withMealPrices } from '../cashPlan.js'
+import { cashPlan, linesFromBookings, linesFromPicks, withMealPrices } from '../cashPlan.js'
 import './CashPlan.css'
 
 /** When the sentence about foreign cards was last checked: change it only after checking it again. */
@@ -45,15 +45,14 @@ export default function CashPlan({ bookings, trip }) {
 
   if (!given.length) return null
   const plan = cashPlan(withMealPrices(given, prices))
-  const locale = lang === 'ar' ? 'ar-SY-u-nu-latn' : intlLocale(lang)
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(lang), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
   const date = new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${CARDS_CHECKED}T00:00:00`))
   const amount = (dollars) => {
-    const pounds = newPounds(dollars, rate)
+    const pounds = sypAmount(dollars, rate, lang)
     return (
       <>
         <bdi>{money(dollars)}</bdi>
-        {pounds != null && <span className="syp"> <bdi>≈ {new Intl.NumberFormat(locale).format(pounds)} {c.newPounds}</bdi></span>}
+        {pounds != null && <span className="syp"> <bdi>≈ {pounds} {t.syp}</bdi></span>}
       </>
     )
   }
@@ -92,7 +91,7 @@ export default function CashPlan({ bookings, trip }) {
             {plan.estimate > 0 && total(c.cashWithMeals, plan.cashWithMeals)}
           </dl>
           {plan.unknownMeals > 0 && <p className="muted">{c.someMealsUnknown}</p>}
-          {rate !== undefined && <p className="muted">{newPounds(1, rate) == null ? c.noRate : c.rateNote}</p>}
+          {rate !== undefined && <p className="muted">{rate ? c.rateNote : c.noRate}</p>}
           <p className="muted">{c.simulated}</p>
           <p className="note">{fill(c.bring, { date })}</p>
         </div>

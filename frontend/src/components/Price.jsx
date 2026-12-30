@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { money, useLang } from '../i18n/index.js'
 import { getCurrency, loadRate, loadRates, otherAmount } from '../price.js'
 
-/** The Syrian pound rate (pounds per dollar), or null while loading or when none is set. */
+/** The Syrian pound rate (new pounds per dollar), or null while loading or when none is set. */
 export function useRate() {
   const [rate, setRate] = useState(null)
   useEffect(() => {
@@ -35,7 +35,7 @@ export function useCurrency() {
   return code
 }
 
-/** "≈ €41" or "≈ 675,000 SYP" for a dollar amount, in the visitor's currency; nothing without a rate. */
+/** "≈ €41" or "≈ 6,660 new SYP" for a dollar amount, in the visitor's currency; nothing without a rate. */
 export function Approx({ amount }) {
   const { t, lang } = useLang()
   const code = useCurrency()

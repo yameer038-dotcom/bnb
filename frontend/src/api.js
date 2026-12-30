@@ -95,6 +95,7 @@ export const api = {
   admin: (path, params = {}) => request(`/admin/${path}?${new URLSearchParams(params)}`),
   adminPost: (path, data) => post(`/admin/${path}`, data),
   setRate: (rate) => send('PUT', '/admin/settings/rate', { rate }),
+  previewPoundRate: (rate) => request(`/admin/settings/rates/syp/preview?rate=${encodeURIComponent(rate)}`),
   setCurrencyRate: (code, rate) => send('PUT', `/admin/settings/rates/${code}`, { rate }),
   reportPlace: (id, data) => post(`/places/${encodeURIComponent(id)}/report`, data),
   reportListing: (id, data) => post(`/listings/${encodeURIComponent(id)}/report`, data),
