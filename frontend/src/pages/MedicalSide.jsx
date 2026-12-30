@@ -11,6 +11,7 @@ import { isoInDays } from '../syriaDate.js'
 import { fill } from '../talkApi.js'
 import { ClinicReviews } from '../components/MedicalCare.jsx'
 import ClinicFile from '../components/ClinicFile.jsx'
+import { HomeFit, ReturnNote } from '../components/TravelFit.jsx'
 import BackLink from '../components/BackLink.jsx'
 import Button from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -293,6 +294,8 @@ function Clinic({ clinic, procedures, meta }) {
             <Button href={`#/medical/plan?${query({ ...form, clinic_id: clinic.id })}`}>{m.planWhole}</Button>
           </Card>
 
+          <ReturnNote plan={plan} />
+
           <section id="stays">
             <div className="between"><h2>{m.staysNear}</h2><a href={`#/browse?${query({ city: clinic.city, ...dates })}`}>{fill(m.allStays, { city })}</a></div>
             {plan.stays.length === 0 && <p className="note">{t.med.noneFree.stay}</p>}
@@ -301,6 +304,7 @@ function Clinic({ clinic, procedures, meta }) {
                 <div key={p.id}>
                   <PlaceCard place={p} meta={meta} dates={dates} onActive={() => {}} thumb />
                   {p.distance_km != null && <span className="muted">{fill(t.med.distance, { n: p.distance_km })}</span>}
+                  <HomeFit place={p} />
                 </div>
               ))}
             </div>

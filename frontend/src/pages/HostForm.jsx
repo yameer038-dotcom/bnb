@@ -9,7 +9,7 @@ import ListingWriter from '../components/ListingWriter.jsx'
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
 const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
 const HEATING = ['none', 'electric', 'diesel', 'wood', 'gas']
-const POWER = { power_hours: '', generator: null, water_tank: null, heating: null, families_only: null }
+const POWER = { power_hours: '', generator: null, water_tank: null, heating: null, families_only: null, lift_or_ground: null }
 // House rules: needed to go live, so filled in to start (2 pm, 12 noon, Moderate).
 const RULES = { cancel_rule: 'moderate', check_in_time: '14:00', check_out_time: '12:00', smoking: false, parties: false, quiet_from: '', quiet_to: '', house_rules: {} }
 const CANCEL_RULES = ['flexible', 'moderate', 'firm']
@@ -69,8 +69,8 @@ export default function HostForm({ meta, placeId }) {
     setError('')
     const { type, city, max_guests, bedrooms, name, where, about, amenities } = form
     const body = { type, city, max_guests, bedrooms, name, where, about, amenities, price: form.price === '' ? null : Number(form.price), ...dayUseBody(form) }
-    const { generator, water_tank, heating, families_only } = form
-    Object.assign(body, { generator, water_tank, heating, families_only, power_hours: form.power_hours === '' ? null : Number(form.power_hours) })
+    const { generator, water_tank, heating, families_only, lift_or_ground } = form
+    Object.assign(body, { generator, water_tank, heating, families_only, lift_or_ground, power_hours: form.power_hours === '' ? null : Number(form.power_hours) })
     const { cancel_rule, check_in_time, check_out_time, smoking, parties, house_rules } = form
     Object.assign(body, { cancel_rule, check_in_time, check_out_time, smoking, parties, house_rules,
       quiet_hours: form.quiet_from && form.quiet_to ? `${form.quiet_from}-${form.quiet_to}` : null })
@@ -196,6 +196,14 @@ export default function HostForm({ meta, placeId }) {
             <select className="field" value={form.heating ?? ''} onChange={(e) => set('heating', e.target.value || null)}>
               <option value="">{t.heatingNotSet}</option>
               {HEATING.map((kind) => <option key={kind} value={kind}>{t.heatingSentences[kind]}</option>)}
+            </select>
+          </label>
+          <label>{t.mg.lift}
+            {/* Three answers: nothing is claimed until the host says. */}
+            <select className="field" value={form.lift_or_ground == null ? '' : String(form.lift_or_ground)} onChange={(e) => set('lift_or_ground', e.target.value === '' ? null : e.target.value === 'true')}>
+              <option value="">{t.heatingNotSet}</option>
+              <option value="true">{t.mg.liftYes}</option>
+              <option value="false">{t.mg.liftNo}</option>
             </select>
           </label>
           <label className="check">

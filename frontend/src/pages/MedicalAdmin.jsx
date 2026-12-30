@@ -161,7 +161,7 @@ function formOf(clinic, cities) {
     city: clinic?.city ?? cities[0] ?? '',
     status: clinic?.status ?? 'live',
     procedures: Object.fromEntries((clinic?.procedures ?? []).map((p) => [p.key, {
-      price: String(p.price), nights: String(p.nights), visit_days: (p.visit_days ?? []).join(', '),
+      price: String(p.price), nights: String(p.nights), visit_days: (p.visit_days ?? []).join(', '), second_visit_months: String(p.second_visit_months ?? ''),
     }])),
   }
 }
@@ -180,7 +180,9 @@ function bodyOf(form) {
     if (price > 100000) return { problem: 'highPrice' }
     if (!Number.isInteger(price) || price < 1 || !Number.isInteger(nights) || nights < 1 || nights > 60) return { problem: 'badNumbers' }
     if (visit_days.some((d) => !Number.isInteger(d) || d < 1 || d >= nights)) return { problem: 'badVisits' }
-    procedures.push({ key, price, nights, visit_days: [...new Set(visit_days)].sort((a, b) => a - b) })
+    const later = asciiDigits(row.second_visit_months ?? '').trim()
+    if (later && !(Number.isInteger(Number(later)) && Number(later) >= 1 && Number(later) <= 24)) return { problem: 'badSecondVisit' }
+    procedures.push({ key, price, nights, visit_days: [...new Set(visit_days)].sort((a, b) => a - b), second_visit_months: later ? Number(later) : null })
   }
   if (!procedures.length) return { problem: 'needProcedure' }
   return { body: { name, area: filled(form.area), about: filled(form.about), city: form.city, status: form.status, procedures } }
@@ -201,7 +203,7 @@ function ClinicForm({ clinic, onSaved, onClose }) {
   const setRow = (key, changes) => setForm((f) => ({ ...f, procedures: { ...f.procedures, [key]: { ...f.procedures[key], ...changes } } }))
   const offer = (key, on) => setForm((f) => {
     const procedures = { ...f.procedures }
-    if (on) procedures[key] = { price: '', nights: '3', visit_days: '1' }
+    if (on) procedures[key] = { price: '', nights: '3', visit_days: '1', second_visit_months: '' }
     else delete procedures[key]
     return { ...f, procedures }
   })
@@ -250,6 +252,7 @@ function ClinicForm({ clinic, onSaved, onClose }) {
       <fieldset className="stack-tight">
         <legend>{m.offered}</legend>
         <p className="muted" id="med-visit-hint">{m.visitHint}</p>
+        <p className="muted" id="med-travel-hint">{t.mg.travelHint}</p>
         {PROCEDURES.map((key) => {
           const row = form.procedures[key]
           return (
@@ -266,13 +269,16 @@ function ClinicForm({ clinic, onSaved, onClose }) {
                   <label>{m.visitDays}
                     <input className="field" dir="ltr" aria-describedby="med-visit-hint" value={row.visit_days} onChange={(e) => setRow(key, { visit_days: e.target.value })} />
                   </label>
+                  <label>{t.mg.secondVisitLabel}
+                    <input className="field" type="text" inputMode="numeric" dir="ltr" aria-describedby="med-travel-hint" value={row.second_visit_months ?? ''} onChange={(e) => setRow(key, { second_visit_months: e.target.value })} />
+                  </label>
                 </div>
               )}
             </div>
           )
         })}
       </fieldset>
-      {problem && <p className="note error" role="alert">{m.problems[problem]}</p>}
+      {problem && <p className="note error" role="alert">{problem === 'badSecondVisit' ? t.mg.badSecondVisit : m.problems[problem]}</p>}
       {error && <p className="note error" role="alert" tabIndex={-1} ref={focusOnMount}>{t.errors[error] ?? t.errors.server}</p>}
       <div className="two">
         <button type="button" className="outline" onClick={onClose}>{m.close}</button>
@@ -336,7 +342,7 @@ function Clinics() {
           </div>
           <span className="muted">{point(c.city)}{tr(c.area ?? {}) && <> · <bdi>{tr(c.area)}</bdi></>}</span>
           {c.procedures.map((p) => (
-            <span key={p.key}>{m.procedures[p.key] ?? p.key}: {money(p.price)} · {m.nights}: {p.nights} · {m.visitDays}: <bdi dir="ltr">{p.visit_days.join(', ')}</bdi></span>
+            <span key={p.key}>{m.procedures[p.key] ?? p.key}: {money(p.price)} · {m.nights}: {p.nights} · {m.visitDays}: <bdi dir="ltr">{p.visit_days.join(', ')}</bdi>{p.second_visit_months && <> · {t.mg.secondVisitLabel}: {p.second_visit_months}</>}</span>
           ))}
           <details>
             <summary>{t.mc.title}</summary>

@@ -78,6 +78,7 @@ class PlaceOut(BaseModel):
     water_tank: bool | None = None
     heating: str | None = None
     families_only: bool | None = None
+    lift_or_ground: bool | None = None
     cancel_rule: str = "moderate"
     check_in_time: str = "14:00"
     check_out_time: str = "12:00"
@@ -189,6 +190,7 @@ class PlaceIn(BaseModel):
     water_tank: bool | None = None
     heating: Heating | None = None
     families_only: bool | None = None
+    lift_or_ground: bool | None = None
     cancel_rule: Literal["flexible", "moderate", "firm"] = "moderate"
     check_in_time: Hour = "14:00"
     check_out_time: Hour = "12:00"

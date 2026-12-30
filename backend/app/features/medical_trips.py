@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_serializer, model_validator
 from sqlalchemy import JSON, DateTime, event, exists, func, or_, select, update
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -238,6 +238,12 @@ def _rides(db: Session, start: str, end: str, guests: int, chosen: str, own: set
     return shown, picked
 
 
+def _split_of(price: float, times: int) -> dict:
+    """(pay now, pay later) for one price booked `times` times, each booking rounded like the booking itself."""
+    now, later = split(price)
+    return {"pay_now": round(now * times, 2), "pay_later": round(later * times, 2)}
+
+
 def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int = 1, airport: str = "", stay_id: str = "",
          arrival_driver: str = "", departure_driver: str = "", shuttle_driver: str = "", prefer: str = "near",
          user_id: int | None = None) -> dict:
@@ -287,11 +293,15 @@ def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int =
 
     # Each amount with how many times it is booked, so that 10% is rounded per booking, like the bookings themselves.
     bookings = [(stay["stay_total"], 1)] if stay else []
+    # The same split part by part, for the full details: the treatment is all paid at the clinic.
+    splits = {"clinic": {"pay_now": 0, "pay_later": offer["price"]},
+              "stay": _split_of(stay["stay_total"] if stay else 0, 1)}
     cost = {"treatment": offer["price"], "stay": stay["stay_total"] if stay else 0}
     for part in ("arrival", "departure", "shuttle"):
         times = 2 * len(visits) if part == "shuttle" else 1
         price = picked[part]["ride_price"] if picked[part] else 0
         cost[part] = price * times
+        splits[part] = _split_of(price, times)
         if price:
             bookings.append((price, times))
     cost["total"] = round(sum(cost.values()), 2)
@@ -306,7 +316,7 @@ def plan(db: Session, clinic_id: str, procedure: str, start: date, guests: int =
         "arrival_rides": rides["arrival"], "departure_rides": rides["departure"], "shuttle_rides": rides["shuttle"],
         "selected": {"stay_id": stay["id"] if stay else None,
                      **{f"{part}_driver": d["id"] if d else None for part, d in picked.items()}},
-        "cost": cost, "missing": missing,
+        "cost": cost, "splits": splits, "missing": missing,
     }
 
 
@@ -471,6 +481,12 @@ class Offer(BaseModel):
     price: int = Field(ge=1, le=100_000)
     nights: int = Field(ge=1, le=60)
     visit_days: list[int] = Field(max_length=30)
+    # Only what the clinic says: how many months later a second visit is usually needed. Left out when it says nothing.
+    second_visit_months: int | None = Field(None, ge=1, le=24)
+
+    @model_serializer(mode="wrap")
+    def _only_what_is_said(self, handler):
+        return {k: v for k, v in handler(self).items() if v is not None}
 
     @model_validator(mode="after")
     def _inside_the_stay(self):

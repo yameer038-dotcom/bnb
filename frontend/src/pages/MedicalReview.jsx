@@ -20,6 +20,8 @@ import { GuestStepper } from '../components/SearchBar.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import SignInToBook from '../components/SignInToBook.jsx'
+import { HomeFit, LandBorderNote, ReturnNote } from '../components/TravelFit.jsx'
+import TripDetails from '../components/TripDetails.jsx'
 import { tripQuery } from './MedicalAgents.jsx'
 import { BookingLinks, Meta } from './MedicalTrip.jsx'
 
@@ -58,6 +60,7 @@ export default function MedicalReview({ meta }) {
   const { t, tr, lang } = useLang()
   const m = t.med
   const a = t.ma
+  const g = t.mg
   const { user } = useUser()
   const name = usePointName(meta)
   const [trip, setTrip] = useState(readTrip)
@@ -69,6 +72,7 @@ export default function MedicalReview({ meta }) {
   const [clinics, setClinics] = useState([])
   const [sheet, setSheet] = useState('')
   const [busy, setBusy] = useState(false)
+  const [cheapest, setCheapest] = useState('')  // the stay "Make it cheaper" picked, to say why
   const [phone, setPhone] = useState('')
   const [sent, setSent] = useState(null)
   const [sendError, setSendError] = useState('')
@@ -110,6 +114,7 @@ export default function MedicalReview({ meta }) {
       const { stays } = await medicalApi.plan({ ...asked, stay_id: '', prefer })
       const now = plan.stays.find((p) => p.id === plan.selected.stay_id)
       const better = stays[0] && (!now || (prefer === 'price' ? stays[0].stay_total < now.stay_total : stays[0].distance_km < now.distance_km))
+      if (prefer === 'price') setCheapest(better ? stays[0].id : now?.id ?? '')
       if (better) { set({ stay_id: stays[0].id }); setNote(fill(prefer === 'price' ? a.nowCheaper : a.nowCloser, { name: tr(stays[0].name) })) }
       else setNote(prefer === 'price' ? a.cheapestAlready : a.closestAlready)
     } catch (e) {
@@ -155,6 +160,31 @@ export default function MedicalReview({ meta }) {
   const pick = (changes) => { set(changes); close() }
   const leaveOut = (part) => ({ id: 'none', name: a.leaveOut[part] })
   const drivers = (list) => list.map((d) => ({ id: d.id, name: tr(d.title), text: `${t.more.vehicles[d.vehicle]} · ${fill(t.more.seatsUpTo, { n: d.seats })}`, price: d.ride_price }))
+  // What a line's "Full details" show: the same facts and the server's split, opened in place so the trip stays as it is.
+  const ride = (part, date, from, to, label) => {
+    const driver = plan[`${part}_rides`].find((d) => d.id === selected[`${part}_driver`])
+    return driver && (
+      <TripDetails key={part} kind="ride" item={driver} price={cost[part]} split={plan.splits[part]} label={label}
+        reason={driver.id === plan[`${part}_rides`][0].id ? g.cheapestRide : ''}
+        query={`?${new URLSearchParams({ date, start: from, end: to, passengers: plan.guests, time: '12:00' })}`} />
+    )
+  }
+  const point = `airport_${plan.airport}`
+  const { city } = plan.clinic
+  const details = {
+    clinic: <TripDetails kind="clinic" item={plan.clinic} price={cost.treatment} split={plan.splits.clinic}
+      query={`?${new URLSearchParams({ procedure: trip.procedure, start: plan.start, guests: plan.guests, airport: plan.airport })}`} />,
+    stay: stay && (
+      <>
+        <HomeFit place={stay} />
+        <TripDetails kind="stay" item={stay} price={cost.stay} split={plan.splits.stay}
+          reason={stay.id === cheapest ? g.cheapest : stay.id === plan.stays[0].id ? g.closest : ''}
+          query={`?${new URLSearchParams({ check_in: plan.start, check_out: plan.end, guests: plan.guests })}`} />
+      </>
+    ),
+    airport: <>{ride('arrival', plan.start, point, city, m.cost.arrival)}{ride('departure', plan.end, city, point, m.cost.departure)}</>,
+    shuttle: ride('shuttle', schedule.find((row) => row.kind === 'visit')?.date, city, city),
+  }
   const lines = [
     ['clinic', specialtyOf(trip.procedure)?.icon ?? 'medical', treatment, `${tr(plan.clinic.name)}, ${tr(plan.clinic.area)}`, cost.treatment],
     ['stay', 'bed', stay ? tr(stay.name) : m.cost.stay, stay ? `${fill(m.nightsN, { n: plan.nights })} · ${fill(m.distance, { n: stay.distance_km })}` : trip.stay_id === 'none' ? a.leftOut : m.noneFree.stay, stay && cost.stay],
@@ -222,7 +252,7 @@ export default function MedicalReview({ meta }) {
           {lines.map(([part, icon, title, text, price]) => (
             <li key={part}>
               <span className="tile-icon"><ServiceIcon name={icon} size={20} /></span>
-              <span className="stack-tight"><b dir="auto">{title}</b><span className="muted">{text}</span></span>
+              <div className="stack-tight review-what"><b dir="auto">{title}</b><span className="muted">{text}</span>{details[part]}</div>
               <span className="review-price">
                 <strong>{price ? money(price) : '—'}</strong>
                 {!sent && <button type="button" className="link" disabled={busy} aria-label={`${a.change}: ${title}`} onClick={() => setSheet(part)}>{a.change}</button>}
@@ -236,6 +266,9 @@ export default function MedicalReview({ meta }) {
           <ol>{schedule.map((row, i) => <li key={row.date} className={`day-${row.kind}`}><small>{fill(a.dayN, { n: i })}</small><span title={day(row.date)}>{a.kinds[row.kind]}</span></li>)}</ol>
           {plan.nights !== plan.procedure.nights && <p className="muted">{fill(m.fridayNote, { n: plan.procedure.nights })}</p>}
         </Card>
+
+        <ReturnNote plan={plan} />
+        {!plan.airport && <LandBorderNote />}
 
         {!sent && (
           <div className="chips">

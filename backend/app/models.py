@@ -53,6 +53,8 @@ class Place(Base):
     water_tank: Mapped[bool | None]
     heating: Mapped[str | None] = mapped_column(String(8))  # none, electric, diesel, wood or gas
     families_only: Mapped[bool | None]
+    # A lift, or a home on the ground floor: for someone who cannot take stairs. None when the host has not said.
+    lift_or_ground: Mapped[bool | None]
     # House rules: the cancellation rule the host picked, times, and rules for guests.
     cancel_rule: Mapped[str | None] = mapped_column(String(10))  # flexible, moderate (the default) or firm
     check_in_time: Mapped[str | None] = mapped_column(String(5))  # "14:00" by default

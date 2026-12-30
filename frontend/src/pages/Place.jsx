@@ -16,6 +16,7 @@ import Rating from '../components/Rating.jsx'
 import PlaceReviews from '../components/PlaceReviews.jsx'
 import SaveButton from '../components/SaveButton.jsx'
 import PowerWater, { PlaceTags } from '../components/PowerWater.jsx'
+import { LiftSection } from '../components/TravelFit.jsx'
 import { useDataSaver } from '../dataSaver.js'
 import CarsForStay from '../components/CarsForStay.jsx'
 import AskPlace from '../components/AskPlace.jsx'
@@ -85,6 +86,7 @@ export default function Place({ place, meta }) {
             </section>
           )}
           <PowerWater place={place} />
+          <LiftSection place={place} />
           <HostSection place={place} />
           <HouseRules place={place} checkIn={dates.check_in} />
           {!DEMO && <AskPlace key={place.id} place={place} />}
