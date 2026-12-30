@@ -50,6 +50,7 @@ const Guide = lazy(() => import('./pages/Guide.jsx'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner.jsx'))
 const Journey = lazy(() => import('./pages/Journey.jsx'))
 const Events = lazy(() => import('./pages/Events.jsx'))
+const PlanAnything = lazy(() => import('./pages/PlanAnything.jsx'))
 const Respond = lazyNamed(() => import('./components/Coordinator.jsx'), 'Respond')
 const Restaurants = lazy(() => import('./pages/Restaurants.jsx'))
 const Restaurant = lazyNamed(() => import('./pages/Restaurants.jsx'), 'Restaurant')
@@ -102,7 +103,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/provider (Add your service)  #/provider/rides|guides|events  #/provider/rides|guides|events/new  #/provider/rides|guides/edit/:id
 // The part after "?" (for example booking dates) is read by the page itself.
 // Pages of services other than stays: the stay search bar is not shown on them.
-const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'events', 'event', 'restaurants', 'restaurant', 'medical', 'medical-admin', 'medical-doctor', 'medical-invite']
+const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride', 'guides', 'guide', 'plan', 'journey', 'start', 'events', 'event', 'restaurants', 'restaurant', 'medical', 'medical-admin', 'medical-doctor', 'medical-invite']
 // Two sides of the app. Hosting pages show the hosting bar; pages both sides use
 // (messages, account) stay on the side the person came from.
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
@@ -273,6 +274,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'respond') content = <Respond meta={meta} />
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
+  else if (page === 'start') content = meta ? <PlanAnything meta={meta} /> : <p>{t.loading}</p>
   else if (page === 'first-time') content = <FirstTime meta={meta} />
   else if (page === 'entry') content = <EntryChecklist />
   else if (page === 'welcome') content = <Welcome meta={meta} />

@@ -69,3 +69,10 @@ def test_an_event_with_too_few_seats_or_on_other_days_is_not_offered(client):
             row.attributes = {**row.attributes, "capacity": 1}
         db.commit()
     assert run(client, [{"kind": "stay", "city": city, "nights": 14}, {"kind": "event", "city": city}], travellers=2)[0][1]["status"] == "nothing"
+
+
+def test_without_a_stay_the_window_can_be_several_days(client):
+    legs = trip_builder.clean_legs([{"kind": "event", "city": "hama", "days": 7}, {"kind": "table", "city": "hama", "days": 99}])
+    assert [leg["days"] for leg in legs] == [7, 14]
+    dated = trip_agents.schedule(legs[:1], date(2030, 3, 30))
+    assert (dated[0]["start"], dated[0]["end"]) == (date(2030, 3, 30), date(2030, 4, 6))

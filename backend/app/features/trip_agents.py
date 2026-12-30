@@ -153,7 +153,7 @@ def schedule(legs: list[dict], start: date) -> list[dict]:
             out.append({**leg, "date": when})
             continue
         if leg["kind"] in ("event", "table"):  # any day of the stay it belongs to
-            out.append({**leg, "start": stay["check_in"] if stay else day, "end": stay["check_out"] if stay else day + timedelta(days=1)})
+            out.append({**leg, "start": stay["check_in"] if stay else day, "end": stay["check_out"] if stay else day + timedelta(days=leg.get("days") or 1)})
             continue
         days = max(1, int(leg.get("days") or 1))
         first = stay["check_in"] if stay else day

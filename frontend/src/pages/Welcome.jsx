@@ -43,6 +43,7 @@ export default function Welcome({ meta }) {
       <SyriaMap quiet={typing} pin={typing && u.city ? { city: u.city, label } : null} />
       {typing ? <SearchResults search={search} meta={meta} /> : (
         <>
+          <a className="plan-any" href="#/start"><b>{t.any.link}</b><span>{t.any.linkHint}</span></a>
           <SideSquares />
           <p className="arrive-note"><ServiceIcon name="link" size={20} /><span>{t.pf.shared}</span></p>
         </>
