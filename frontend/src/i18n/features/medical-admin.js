@@ -48,7 +48,7 @@ export const en = {
     },
   },
   errors: {
-    invite_invalid: "This link no longer works. Ask SYRIAbnb for a new one.",
+    invite_invalid: "This link no longer works. Ask Rafeeq for a new one.",
     not_a_doctor: 'This doctor was already removed. Reload the page.',
   },
 }
@@ -99,7 +99,7 @@ export const ar = {
     },
   },
   errors: {
-    invite_invalid: "هذا الرابط لم يعد يعمل. اطلب رابطاً جديداً من SYRIAbnb.",
+    invite_invalid: "هذا الرابط لم يعد يعمل. اطلب رابطاً جديداً من رفيق.",
     not_a_doctor: 'أُزيل هذا الطبيب من قبل. أعد تحميل الصفحة.',
   },
 }
@@ -150,7 +150,7 @@ export const fr = {
     },
   },
   errors: {
-    invite_invalid: "Ce lien ne fonctionne plus. Demandez-en un nouveau à SYRIAbnb.",
+    invite_invalid: "Ce lien ne fonctionne plus. Demandez-en un nouveau à Rafeeq.",
     not_a_doctor: 'Ce médecin a déjà été retiré. Rechargez la page.',
   },
 }
@@ -201,7 +201,7 @@ export const de = {
     },
   },
   errors: {
-    invite_invalid: "Dieser Link funktioniert nicht mehr. Bitten Sie SYRIAbnb um einen neuen.",
+    invite_invalid: "Dieser Link funktioniert nicht mehr. Bitten Sie Rafeeq um einen neuen.",
     not_a_doctor: 'Dieser Arzt wurde bereits entfernt. Laden Sie die Seite neu.',
   },
 }

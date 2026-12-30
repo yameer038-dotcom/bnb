@@ -100,7 +100,7 @@ def _send_email(to: str, text: str) -> None:
     if "email" not in configured_channels():
         raise NotConfigured("email")
     message = EmailMessage()
-    message["Subject"] = "SYRIAbnb"
+    message["Subject"] = "Rafeeq"
     message["From"] = _env("SMTP_FROM")
     message["To"] = to
     message.set_content(text)

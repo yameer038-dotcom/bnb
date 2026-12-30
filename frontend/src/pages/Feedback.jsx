@@ -9,7 +9,7 @@ export default function Feedback() {
   const [status, setStatus] = useState('')
 
   const values = [ease ? t.ease[ease] : '', ...answers]
-  const text = ['SYRIAbnb', ...t.q.map((question, i) => `${question} ${values[i] || '-'}`)].join('\n')
+  const text = ['Rafeeq', ...t.q.map((question, i) => `${question} ${values[i] || '-'}`)].join('\n')
 
   async function copy() {
     try {

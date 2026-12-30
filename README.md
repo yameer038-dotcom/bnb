@@ -1,4 +1,4 @@
-# SYRIAbnb (demo)
+# Rafeeq (demo)
 
 A demo of booking houses, chalets and farms in Syria, in Arabic, English, French and German.
 FastAPI backend and React (Vite) frontend.

@@ -26,6 +26,6 @@ export const trustApi = {
   reopen: (userId) => post(`/admin/verifications/${userId}/reopen`),
   remove: (userId, reason) => post(`/admin/verifications/${userId}/remove`, { reason }),
 
-  /** SYRIAbnb's WhatsApp digits, or null until one is set; fetched once per page load. */
+  /** Rafeeq's WhatsApp digits, or null until one is set; fetched once per page load. */
   support: () => (supportPromise ??= get('/settings/support').then((r) => r.whatsapp ?? null).catch(() => { supportPromise = null; return null })),
 }

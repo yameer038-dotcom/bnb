@@ -1,7 +1,7 @@
 {
-  "name": "SYRIAbnb demo",
-  "short_name": "SYRIAbnb",
-  "description": "Stays in Syria: old houses, chalets, farms and the sea. A demo.",
+  "name": "Rafeeq demo",
+  "short_name": "Rafeeq",
+  "description": "Your companion in Syria: medical trips, stays, rides and more. A demo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

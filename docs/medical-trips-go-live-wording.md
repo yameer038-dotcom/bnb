@@ -9,7 +9,7 @@ Before editing:
   charged" wherever it is still true.
 - Keep "this is not medical advice" and "the clinic confirms your treatment". Remove only the demo part.
 - "The app does not send the request to the clinic" is about behaviour. Change it only if the app starts
-  sending it, or to say that SYRIAbnb staff pass it on (and get the patient's consent first, see
+  sending it, or to say that Rafeeq staff pass it on (and get the patient's consent first, see
   `medical-trips-launch.md`).
 
 ## 1. What users see (ar, en, fr, de)

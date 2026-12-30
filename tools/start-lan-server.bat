@@ -1,5 +1,5 @@
 @echo off
-rem Double-click to serve SYRIAbnb to phones on the same Wi-Fi (see mobile/README.md).
+rem Double-click to serve Rafeeq to phones on the same Wi-Fi (see mobile/README.md).
 cd /d "%~dp0.."
 set PY=python
 if exist "backend\.venv\Scripts\python.exe" set PY=backend\.venv\Scripts\python.exe

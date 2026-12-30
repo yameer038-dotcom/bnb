@@ -1,4 +1,4 @@
-"""Start SYRIAbnb for end-to-end tests (the app-tester agent and `npm run e2e`).
+"""Start Rafeeq for end-to-end tests (the app-tester agent and `npm run e2e`).
 
 Everything is throw-away and safe:
 - a fresh database, photo folders and ID-photo folder in a new temporary folder (never backend/bnb.db);

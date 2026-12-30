@@ -1,4 +1,4 @@
-"""Serve SYRIAbnb to phones on the same Wi-Fi (the Android app in mobile/ opens it from here).
+"""Serve Rafeeq to phones on the same Wi-Fi (the Android app in mobile/ opens it from here).
 
     python tools/lan_server.py              start (port 8000)
     python tools/lan_server.py --fresh      start with a new, empty copy of the example data
@@ -81,7 +81,7 @@ def ensure_built() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve SYRIAbnb to phones on the same Wi-Fi")
+    parser = argparse.ArgumentParser(description="Serve Rafeeq to phones on the same Wi-Fi")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--fresh", action="store_true", help="throw the LAN data away and start again from the examples")
     args = parser.parse_args()
@@ -124,7 +124,7 @@ def main() -> None:
     from app import gemini
 
     print()
-    print("SYRIAbnb is running for your local network.")
+    print("Rafeeq is running for your local network.")
     addresses = lan_addresses()
     for address in addresses:
         print(f"  On the phone, enter this address in the app:   {address}:{args.port}")

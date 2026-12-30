@@ -215,8 +215,8 @@ def send_phone_code(body: CodeRequest, db: Session = Depends(get_db), user: User
     code = _new_code(db, user, "phone", user.phone, PHONE_CODE_MINUTES)
     try:
         notify.send(body.channel, user.phone,
-                    f"SYRIAbnb code: {code}. It expires in {PHONE_CODE_MINUTES} minutes.\n"
-                    f"رمز SYRIAbnb: {code}. ينتهي خلال {PHONE_CODE_MINUTES} دقائق.")
+                    f"Rafeeq code: {code}. It expires in {PHONE_CODE_MINUTES} minutes.\n"
+                    f"رمز Rafeeq: {code}. ينتهي خلال {PHONE_CODE_MINUTES} دقائق.")
     except Exception:
         log.exception("could not send a phone code")
         raise HTTPException(503, "cannot_send")  # try the other channel, or later
@@ -263,9 +263,9 @@ def forgot_password(body: ForgotIn, db: Session = Depends(get_db)):
     user = _find(db, body.email)
     if user and _recent_codes(db, "reset", user.email) < CODES_PER_HOUR:
         code = _new_code(db, user, "reset", user.email, RESET_CODE_MINUTES)
-        text = (f"SYRIAbnb password reset code: {code}. It expires in {RESET_CODE_MINUTES} minutes. "
+        text = (f"Rafeeq password reset code: {code}. It expires in {RESET_CODE_MINUTES} minutes. "
                 f"If you did not ask for it, ignore this message.\n"
-                f"رمز إعادة تعيين كلمة المرور في SYRIAbnb: {code}. ينتهي خلال {RESET_CODE_MINUTES} دقيقة. "
+                f"رمز إعادة تعيين كلمة المرور في Rafeeq: {code}. ينتهي خلال {RESET_CODE_MINUTES} دقيقة. "
                 f"إذا لم تطلبه فتجاهل هذه الرسالة.")
         for channel, to in (("email", user.email), ("whatsapp", user.phone if user.phone_verified else None)):
             try:
@@ -334,12 +334,12 @@ def _request_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] 
         return None
     en, ar = _names(place)
     ref = booking.reference
-    text = (f"SYRIAbnb: New booking request {ref} for {en}, {booking.check_in} to {booking.check_out}, "
+    text = (f"Rafeeq: New booking request {ref} for {en}, {booking.check_in} to {booking.check_out}, "
             f"{booking.guests} guests. Open your requests to answer.\n"
             f"طلب حجز جديد {ref} في {ar}، من {booking.check_in} إلى {booking.check_out}، "
             f"عدد الضيوف {booking.guests}. افتح الطلبات للرد.")
     if booking.kind == "day":  # stored as day..day+1 to block the calendar: for the host it is one day (BE4-24)
-        text = (f"SYRIAbnb: New day-visit request {ref} for {en}, on {booking.check_in}, "
+        text = (f"Rafeeq: New day-visit request {ref} for {en}, on {booking.check_in}, "
                 f"{booking.guests} guests. Open your requests to answer.\n"
                 f"طلب زيارة نهارية جديد {ref} في {ar}، بتاريخ {booking.check_in}، "
                 f"عدد الضيوف {booking.guests}. افتح الطلبات للرد.")
@@ -364,7 +364,7 @@ def _service_request_alert(db: Session, booking) -> tuple[str, str, str] | None:
     ref, when = booking.reference, str(booking.start_date)
     if booking.service == "car_rental" and booking.end_date != booking.start_date:
         when = f"{booking.start_date} to {booking.end_date}"
-    text = (f"SYRIAbnb: New request {ref} for {en}, {when}. Open your requests to answer.\n"
+    text = (f"Rafeeq: New request {ref} for {en}, {when}. Open your requests to answer.\n"
             f"طلب جديد {ref} لـ {ar}، {when}. افتح الطلبات للرد.")
     return (*_contact(owner), text)
 
@@ -379,9 +379,9 @@ def _service_answer_alert(db: Session, booking) -> tuple[str, str, str] | None:
     en, ar = _service_names(listing)
     ref = booking.reference
     if booking.status == "accepted":
-        text = f"SYRIAbnb: Your request {ref} for {en} was accepted.\nتم قبول طلبك {ref} لـ {ar}."
+        text = f"Rafeeq: Your request {ref} for {en} was accepted.\nتم قبول طلبك {ref} لـ {ar}."
     else:
-        text = f"SYRIAbnb: Sorry, your request {ref} for {en} was declined.\nنعتذر، تم رفض طلبك {ref} لـ {ar}."
+        text = f"Rafeeq: Sorry, your request {ref} for {en} was declined.\nنعتذر، تم رفض طلبك {ref} لـ {ar}."
     return (*_contact(guest), text)
 
 
@@ -403,7 +403,7 @@ def _cancel_alert(db: Session, booking) -> tuple[str, str, str] | None:
         return None
     ref = booking.reference
     who, who_ar = ("the guest", "الضيف") if booking.cancelled_by == "guest" else ("the host", "المضيف")
-    text = (f"SYRIAbnb: Booking {ref} for {en} was cancelled by {who}.\n"
+    text = (f"Rafeeq: Booking {ref} for {en} was cancelled by {who}.\n"
             f"تم إلغاء الحجز {ref} في {ar} من قبل {who_ar}.")
     return (*_contact(other), text)
 
@@ -416,10 +416,10 @@ def _answer_alert(db: Session, booking: BookingRecord) -> tuple[str, str, str] |
     en, ar = _names(place)
     ref = booking.reference
     if booking.status == "accepted":
-        text = (f"SYRIAbnb: Your booking request {ref} for {en} was accepted.\n"
+        text = (f"Rafeeq: Your booking request {ref} for {en} was accepted.\n"
                 f"تم قبول طلب الحجز {ref} في {ar}.")
     else:
-        text = (f"SYRIAbnb: Sorry, your booking request {ref} for {en} was declined.\n"
+        text = (f"Rafeeq: Sorry, your booking request {ref} for {en} was declined.\n"
                 f"نعتذر، تم رفض طلب الحجز {ref} في {ar}.")
     return (*_contact(guest), text)
 

@@ -7,7 +7,7 @@ import { expect, test } from './fixtures.js'
 import { ADMIN, HOST, PASSWORD, apiAs, apiContext, freshStart, inDays } from './helpers.js'
 import { digits, freshAccount } from './helpers-extra.js'
 
-const ALLOWED = /^(SYRIAbnb|SYRIA|bnb|ShamCash|Syriatel|MTN|Cash|Visa|Mastercard|PayPal|WhatsApp|Wi-Fi|Leaflet|OpenStreetMap|Wikimedia|Commons|CC|BY|SA|Hyundai|Elantra|Kia|Rio|Cerato|Toyota|Demo|DEMO|JPEG|PNG|WebP|PDF|ID|VIP|SYP|USD|EUR|TRY|AED|SAR|Hiba|Ghassan|Samer|Admin|Français|Deutsch|English|host|guest|demo|test|example|com|com|Test|Guest|Screens|Screen|Services|Only)$/i
+const ALLOWED = /^(Rafeeq|SYRIA|bnb|ShamCash|Syriatel|MTN|Cash|Visa|Mastercard|PayPal|WhatsApp|Wi-Fi|Leaflet|OpenStreetMap|Wikimedia|Commons|CC|BY|SA|Hyundai|Elantra|Kia|Rio|Cerato|Toyota|Demo|DEMO|JPEG|PNG|WebP|PDF|ID|VIP|SYP|USD|EUR|TRY|AED|SAR|Hiba|Ghassan|Samer|Admin|Français|Deutsch|English|host|guest|demo|test|example|com|com|Test|Guest|Screens|Screen|Services|Only)$/i
 
 /** A guest with one booking of every kind, and a host who offers only a guide; made once per project and shared by both languages. */
 const made = {}

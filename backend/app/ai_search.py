@@ -77,7 +77,7 @@ SCHEMA = {
 
 def _system_prompt() -> str:
     cities = "\n".join(f"- {key}: {row['name']['en']}, {row['name']['ar']}" for key, row in CITIES.items())
-    return f"""You turn a search typed on SYRIAbnb, a site for booking places to stay in Syria, into search filters.
+    return f"""You turn a search typed on Rafeeq, a site for booking places to stay in Syria, into search filters.
 The text may be in Arabic, English, French or German, or a mix, and may contain spelling mistakes.
 
 Cities:

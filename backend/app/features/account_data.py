@@ -86,8 +86,8 @@ def change_email(body: EmailChange, request: Request, db: Session = Depends(get_
     try:  # the old address hears about it: that is how an owner notices a stranger changing it
         from . import notify
 
-        notify.send("email", old, "SYRIAbnb: the sign-in email of your account was changed. If this was not you, reset your password.\n"
-                                  "تم تغيير بريد الدخول لحسابك في SYRIAbnb. إذا لم تكن أنت، أعد تعيين كلمة السر.")
+        notify.send("email", old, "Rafeeq: the sign-in email of your account was changed. If this was not you, reset your password.\n"
+                                  "تم تغيير بريد الدخول لحسابك في Rafeeq. إذا لم تكن أنت، أعد تعيين كلمة السر.")
     except Exception:  # the change is done; a failed notice is not a reason to undo it
         logging.getLogger("account").warning("could not tell the old address about an email change")
     return {"email": user.email}
@@ -195,7 +195,7 @@ def export_my_data(db: Session = Depends(get_db), user: User = Depends(require_u
     }
     body = json.dumps(data, ensure_ascii=False, indent=2, default=str)
     return Response(body, media_type="application/json",
-                    headers={"Content-Disposition": 'attachment; filename="syriabnb-my-data.json"', "Cache-Control": "no-store"})
+                    headers={"Content-Disposition": 'attachment; filename="rafeeq-my-data.json"', "Cache-Control": "no-store"})
 
 
 def _open_bookings(db: Session, user: User) -> int:

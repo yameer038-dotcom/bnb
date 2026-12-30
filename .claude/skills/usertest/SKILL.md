@@ -1,6 +1,6 @@
 ---
 name: usertest
-description: Run simulated users through the whole SYRIAbnb app and report where real people would find it hard: a grandmother abroad booking for family, a student on a slow phone, a first-time host, a tourist, a driver, an admin, a keyboard-only user. Use when the user types /usertest or asks for fake users, user testing or "where is it hard for people".
+description: Run simulated users through the whole Rafeeq app and report where real people would find it hard: a grandmother abroad booking for family, a student on a slow phone, a first-time host, a tourist, a driver, an admin, a keyboard-only user. Use when the user types /usertest or asks for fake users, user testing or "where is it hard for people".
 ---
 
 # /usertest

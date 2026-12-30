@@ -1,8 +1,8 @@
-"""Build the Android app (APK) that opens SYRIAbnb from a laptop on the same Wi-Fi.
+"""Build the Android app (APK) that opens Rafeeq from a laptop on the same Wi-Fi.
 
     python mobile/build_apk.py
 
-The result is mobile/out/SYRIAbnb-LAN.apk. The build happens in ~/bnb-apk-build, outside OneDrive (it is about a
+The result is mobile/out/Rafeeq-LAN.apk. The build happens in ~/bnb-apk-build, outside OneDrive (it is about a
 gigabyte of generated files), and needs, one time:
 - a JDK 21 (JAVA_HOME, or C:/Program Files/Android/openjdk/jdk-21.*),
 - the Android command-line tools in ~/android-sdk (ANDROID_HOME), with the licences accepted and the packages
@@ -57,8 +57,8 @@ def main() -> None:
 
     apk = WORK / "android" / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
     OUT.mkdir(exist_ok=True)
-    shutil.copy2(apk, OUT / "SYRIAbnb-LAN.apk")
-    print(f"\nDone: {OUT / 'SYRIAbnb-LAN.apk'} ({(OUT / 'SYRIAbnb-LAN.apk').stat().st_size / 1e6:.1f} MB)")
+    shutil.copy2(apk, OUT / "Rafeeq-LAN.apk")
+    print(f"\nDone: {OUT / 'Rafeeq-LAN.apk'} ({(OUT / 'Rafeeq-LAN.apk').stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

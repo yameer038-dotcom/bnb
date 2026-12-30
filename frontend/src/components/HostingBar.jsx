@@ -3,7 +3,7 @@ import { api } from '../api.js'
 import { servicesApi } from '../servicesApi.js'
 import { useLang } from '../i18n/index.js'
 import { talkApi } from '../talkApi.js'
-import { Mark } from './Icons.jsx'
+import { Mark, BrandName } from './Icons.jsx'
 import TabBar from './TabBar.jsx'
 
 // The hosting side's own top bar (and tab bar on phones), in order of urgency:
@@ -37,7 +37,7 @@ function useHostingLinks(refresh) {
 }
 
 export default function HostingBar({ tab, refresh, children }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { calendar, unread, noHomes } = useHostingLinks(refresh)
   // Someone who offers no homes gets "Services" where the others have Calendar and Homes (those would lead nowhere).
   const top = noHomes
@@ -52,7 +52,7 @@ export default function HostingBar({ tab, refresh, children }) {
     <>
       <header className="topbar hosting-bar">
         <div className="topbar-inner">
-          <a className="logo" href="#/hosting" dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
+          <a className="logo" href="#/hosting" dir="ltr"><Mark /><BrandName lang={lang} /></a>
           <span className="tag hosting-tag">{t.hm.badge}</span>
           <nav className="hosting-tabs" aria-label={t.hm.badge}>
             {top.map(([key, href]) => (

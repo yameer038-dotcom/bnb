@@ -16,7 +16,7 @@ import SearchBar from './components/SearchBar.jsx'
 import { useSearch } from './search.js'
 import AccountMenu from './components/AccountMenu.jsx'
 import Button from './components/Button.jsx'
-import { Mark } from './components/Icons.jsx'
+import { Mark, BrandName } from './components/Icons.jsx'
 import { PageSkeleton } from './components/Skeleton.jsx'
 import { platformFor, readSide, sideOf } from './platform.js'
 
@@ -332,7 +332,7 @@ function Shell({ lang, wanted, setLang }) {
         ) : (
         <header className="topbar">
           <div className="topbar-inner">
-            <a className="logo" href={platform === 'medical' ? '#/medical' : '#/'} dir="ltr"><Mark /><span>SYRIA<b>bnb</b></span></a>
+            <a className="logo" href={platform === 'medical' ? '#/medical' : '#/'} dir="ltr"><Mark /><BrandName lang={lang} /></a>
             <span className="tag">{t.demo}</span>
             {searchBar && <SearchBar meta={meta} search={search} />}
             {!searchBar && !choosing && user && page !== 'medical-admin' && <GuestNav tab={guestTab(page, id)} side={platform} />}

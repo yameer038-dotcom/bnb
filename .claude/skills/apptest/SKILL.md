@@ -1,6 +1,6 @@
 ---
 name: apptest
-description: Test the whole SYRIAbnb app like real users, in a real browser, in guest mode, host mode and admin mode (Arabic and English, desktop and phone). Runs the end-to-end suite, explores what it does not cover, adds tests and writes a report of every failure. Use when the user types /apptest or asks to test the app, guest mode or host mode.
+description: Test the whole Rafeeq app like real users, in a real browser, in guest mode, host mode and admin mode (Arabic and English, desktop and phone). Runs the end-to-end suite, explores what it does not cover, adds tests and writes a report of every failure. Use when the user types /apptest or asks to test the app, guest mode or host mode.
 ---
 
 # /apptest

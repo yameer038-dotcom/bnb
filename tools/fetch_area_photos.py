@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://commons.wikimedia.org/w/api.php"
-AGENT = "SYRIAbnb-demo-photo-script/0.1 (demo app; area photos with credit)"
+AGENT = "Rafeeq-demo-photo-script/0.1 (demo app; area photos with credit)"
 LICENCES = re.compile(r"^(CC0|Public domain|CC BY(-SA)? [0-9.]+)$", re.I)
 
 # key -> searches. Keys are "city/type" or "city" for any type.

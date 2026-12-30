@@ -1,7 +1,7 @@
 // Scam guard: the warning under a message, and the admin's safety queue.
 export const en = {
   scam: {
-    warning: 'Be careful: this message seems to ask to pay or to continue outside the app. Pay the booking fee only through SYRIAbnb and the rest in cash on arrival. Outside the app we cannot help if something goes wrong.',
+    warning: 'Be careful: this message seems to ask to pay or to continue outside the app. Pay the booking fee only through Rafeeq and the rest in cash on arrival. Outside the app we cannot help if something goes wrong.',
     tab: 'Safety',
     intro: 'Found by simple rules, so some may be harmless. Nobody is punished automatically.',
     messages: 'Flagged messages',
@@ -26,7 +26,7 @@ export const en = {
 }
 export const ar = {
   scam: {
-    warning: 'انتبه: يبدو إنو هالرسالة عم تطلب الدفع أو تكملة الحكي برا التطبيق. ادفع رسوم الحجز بس عن طريق SYRIAbnb والباقي كاش وقت الوصول. برا التطبيق ما فينا نساعدك إذا صار شي.',
+    warning: 'انتبه: يبدو إنو هالرسالة عم تطلب الدفع أو تكملة الحكي برا التطبيق. ادفع رسوم الحجز بس عن طريق رفيق والباقي كاش وقت الوصول. برا التطبيق ما فينا نساعدك إذا صار شي.',
     tab: 'الأمان',
     intro: 'لقيتها قواعد بسيطة، فممكن يكون بعضها عادي. ما حدا بيتعاقب تلقائيًا.',
     messages: 'رسائل معلّمة',
@@ -51,7 +51,7 @@ export const ar = {
 }
 export const fr = {
   scam: {
-    warning: 'Prudence : ce message semble demander de payer ou de continuer en dehors de l’application. Payez les frais de réservation uniquement via SYRIAbnb et le reste en espèces à l’arrivée. En dehors de l’application, nous ne pouvons pas aider en cas de problème.',
+    warning: 'Prudence : ce message semble demander de payer ou de continuer en dehors de l’application. Payez les frais de réservation uniquement via Rafeeq et le reste en espèces à l’arrivée. En dehors de l’application, nous ne pouvons pas aider en cas de problème.',
     tab: 'Sécurité',
     intro: 'Repérés par des règles simples : certains sont peut-être anodins. Personne n’est sanctionné automatiquement.',
     messages: 'Messages signalés',
@@ -76,7 +76,7 @@ export const fr = {
 }
 export const de = {
   scam: {
-    warning: 'Vorsicht: In dieser Nachricht werden Sie anscheinend gebeten, außerhalb der App zu bezahlen oder weiterzuschreiben. Zahlen Sie die Buchungsgebühr nur über SYRIAbnb und den Rest bar bei der Ankunft. Außerhalb der App können wir bei Problemen nicht helfen.',
+    warning: 'Vorsicht: In dieser Nachricht werden Sie anscheinend gebeten, außerhalb der App zu bezahlen oder weiterzuschreiben. Zahlen Sie die Buchungsgebühr nur über Rafeeq und den Rest bar bei der Ankunft. Außerhalb der App können wir bei Problemen nicht helfen.',
     tab: 'Sicherheit',
     intro: 'Durch einfache Regeln gefunden, manches ist vielleicht harmlos. Niemand wird automatisch bestraft.',
     messages: 'Markierte Nachrichten',

@@ -6,7 +6,7 @@ import { trustApi } from '../trustApi.js'
 import { cancelDates, dateText, monthYear, num, timeText } from '../trustFormat.js'
 
 // The trust features on guests' pages: the verified tick, the house rules box,
-// and the WhatsApp button to SYRIAbnb before booking.
+// and the WhatsApp button to Rafeeq before booking.
 
 /** The green tick: a filled circle with a white check. */
 export function Tick({ size = 18, label }) {
@@ -30,7 +30,7 @@ function Check() {
   )
 }
 
-/** "Verified by SYRIAbnb": what was checked, and since when. */
+/** "Verified by Rafeeq": what was checked, and since when. */
 export function VerifiedBox({ tick }) {
   const { t, lang } = useLang()
   return (
@@ -128,7 +128,7 @@ export function WhatsAppButton({ digits, text, children }) {
   )
 }
 
-/** Before booking: "Ask us on WhatsApp", to SYRIAbnb support, naming the home and dates. Hidden until a number is set. */
+/** Before booking: "Ask us on WhatsApp", to Rafeeq support, naming the home and dates. Hidden until a number is set. */
 export function AskUs({ place, checkIn, checkOut }) {
   const { t, tr, lang } = useLang()
   const [digits, setDigits] = useState(null)

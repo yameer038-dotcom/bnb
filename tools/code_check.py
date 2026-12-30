@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Bug-finding checks for the SYRIAbnb code. Offline, no AI. For the bug-hunter agent and for you.
+"""Bug-finding checks for the Rafeeq code. Offline, no AI. For the bug-hunter agent and for you.
 
     python tools/code_check.py            # a summary, the details in docs/audits/lint-latest.json
 
@@ -115,7 +115,7 @@ def main() -> None:
     results = [check_syntax(), check_ruff(), check_eslint(), *check_translations()]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"date": date.today().isoformat(), "results": results}, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"SYRIAbnb code check {date.today()} (details: {rel(OUT)})\n")
+    print(f"Rafeeq code check {date.today()} (details: {rel(OUT)})\n")
     for r in results:
         status = "OK " if r["ok"] and not r["hits"] else f"{len(r['hits']):3}"
         print(f"[{status}] {r['title']}")

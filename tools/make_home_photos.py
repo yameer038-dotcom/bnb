@@ -34,7 +34,7 @@ PHOTOS = {
 def fetch(path: str) -> Image.Image:
     name = path.split("/")[-1]
     url = f"https://upload.wikimedia.org/wikipedia/commons/thumb/{path}/1920px-{name}"
-    request = urllib.request.Request(url, headers={"User-Agent": "SYRIAbnb-build/1.0 (photo resizing for a booking site)"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Rafeeq-build/1.0 (photo resizing for a booking site)"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return Image.open(io.BytesIO(response.read())).convert("RGB")
 

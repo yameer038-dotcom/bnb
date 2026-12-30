@@ -1,6 +1,6 @@
 ---
 name: bughunt
-description: Hunt for bugs and programming mistakes in all the SYRIAbnb code. Runs the linters and four bug-hunter agents in parallel (backend core, backend services and AI, frontend pages, frontend components), each reading its part line by line and proving bugs with reproductions, then merges one fix list. Use when the user types /bughunt or asks to check all the code for bugs before fixing the app.
+description: Hunt for bugs and programming mistakes in all the Rafeeq code. Runs the linters and four bug-hunter agents in parallel (backend core, backend services and AI, frontend pages, frontend components), each reading its part line by line and proving bugs with reproductions, then merges one fix list. Use when the user types /bughunt or asks to check all the code for bugs before fixing the app.
 ---
 
 Check all the code for bugs.

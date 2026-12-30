@@ -3,7 +3,7 @@
 export const en = {
   medFiles: {
     title: 'Reports and pictures for the doctor',
-    privacy: "A doctor's answer here is a first opinion, not a diagnosis. Upload only what you are happy for the clinic's doctor and SYRIAbnb's admins to see.",
+    privacy: "A doctor's answer here is a first opinion, not a diagnosis. Upload only what you are happy for the clinic's doctor and Rafeeq's admins to see.",
     addYours: 'Add your reports and pictures',
     answered: 'The doctor has answered',
     keepOpen: 'Do not close or reload the page until it finishes.',
@@ -18,7 +18,7 @@ export const en = {
     kinds: { report: 'Medical report', xray: 'X-ray', photo: 'Photo', other: 'Other' },
     file: 'Choose a file',
     limits: 'PDF, JPG, PNG or WebP. 10 MB each, 10 files at most.',
-    consent: "I agree that the clinic's doctor and SYRIAbnb admins may see this file to review my request.",
+    consent: "I agree that the clinic's doctor and Rafeeq admins may see this file to review my request.",
     add: 'Upload the file',
     uploading: 'Uploading {name}…',
     uploaded: '{name} was uploaded.',
@@ -45,7 +45,7 @@ export const en = {
 export const ar = {
   medFiles: {
     title: 'التقارير والصور للطبيب',
-    privacy: 'رد الطبيب هون رأي أولي، مو تشخيص. ارفع بس الشي اللي ما عندك مانع يشوفه طبيب العيادة ومشرفين SYRIAbnb.',
+    privacy: 'رد الطبيب هون رأي أولي، مو تشخيص. ارفع بس الشي اللي ما عندك مانع يشوفه طبيب العيادة ومشرفين رفيق.',
     addYours: 'أضف تقاريرك وصورك للطبيب',
     answered: 'الطبيب رد',
     keepOpen: 'لا تسكّر الصفحة ولا تعيد تحميلها لحتى يخلص.',
@@ -60,7 +60,7 @@ export const ar = {
     kinds: { report: 'تقرير طبي', xray: 'صورة أشعة', photo: 'صورة', other: 'غير شي' },
     file: 'اختار ملف',
     limits: 'PDF أو JPG أو PNG أو WebP. 10 ميغا للملف، و10 ملفات كحد أقصى.',
-    consent: 'بوافق إنو طبيب العيادة ومشرفين SYRIAbnb يشوفوا هالملف لمراجعة طلبي.',
+    consent: 'بوافق إنو طبيب العيادة ومشرفين رفيق يشوفوا هالملف لمراجعة طلبي.',
     add: 'ارفع الملف',
     uploading: 'عم نرفع {name}…',
     uploaded: 'انرفع {name}.',
@@ -87,7 +87,7 @@ export const ar = {
 export const fr = {
   medFiles: {
     title: 'Comptes rendus et images pour le médecin',
-    privacy: "La réponse d'un médecin ici est un premier avis, pas un diagnostic. N'envoyez que ce que vous acceptez de montrer au médecin de la clinique et aux administrateurs de SYRIAbnb.",
+    privacy: "La réponse d'un médecin ici est un premier avis, pas un diagnostic. N'envoyez que ce que vous acceptez de montrer au médecin de la clinique et aux administrateurs de Rafeeq.",
     addYours: 'Ajouter vos comptes rendus et images',
     answered: 'Le médecin a répondu',
     keepOpen: 'Ne fermez pas et ne rechargez pas la page avant la fin.',
@@ -102,7 +102,7 @@ export const fr = {
     kinds: { report: 'Compte rendu médical', xray: 'Radio', photo: 'Photo', other: 'Autre' },
     file: 'Choisissez un fichier',
     limits: 'PDF, JPG, PNG ou WebP. 10 Mo par fichier, 10 fichiers au maximum.',
-    consent: "J'accepte que le médecin de la clinique et les administrateurs de SYRIAbnb voient ce fichier pour examiner ma demande.",
+    consent: "J'accepte que le médecin de la clinique et les administrateurs de Rafeeq voient ce fichier pour examiner ma demande.",
     add: 'Envoyer le fichier',
     uploading: 'Envoi de {name}…',
     uploaded: '{name} a été envoyé.',
@@ -129,7 +129,7 @@ export const fr = {
 export const de = {
   medFiles: {
     title: 'Berichte und Bilder für den Arzt',
-    privacy: 'Die Antwort eines Arztes hier ist eine erste Einschätzung, keine Diagnose. Laden Sie nur hoch, was der Arzt der Klinik und die Administratoren von SYRIAbnb sehen dürfen.',
+    privacy: 'Die Antwort eines Arztes hier ist eine erste Einschätzung, keine Diagnose. Laden Sie nur hoch, was der Arzt der Klinik und die Administratoren von Rafeeq sehen dürfen.',
     addYours: 'Befunde und Bilder hinzufügen',
     answered: 'Der Arzt hat geantwortet',
     keepOpen: 'Schließen oder laden Sie die Seite nicht neu, bis der Vorgang beendet ist.',
@@ -144,7 +144,7 @@ export const de = {
     kinds: { report: 'Ärztlicher Befund', xray: 'Röntgenbild', photo: 'Foto', other: 'Sonstiges' },
     file: 'Datei auswählen',
     limits: 'PDF, JPG, PNG oder WebP. Je 10 MB, höchstens 10 Dateien.',
-    consent: 'Ich bin einverstanden, dass der Arzt der Klinik und die Administratoren von SYRIAbnb diese Datei sehen, um meine Anfrage zu prüfen.',
+    consent: 'Ich bin einverstanden, dass der Arzt der Klinik und die Administratoren von Rafeeq diese Datei sehen, um meine Anfrage zu prüfen.',
     add: 'Datei hochladen',
     uploading: '{name} wird hochgeladen…',
     uploaded: '{name} wurde hochgeladen.',

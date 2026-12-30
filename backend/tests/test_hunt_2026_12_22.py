@@ -391,7 +391,7 @@ def test_a_failing_channel_does_not_block_another_and_a_message_is_sent_once(cli
 
     monkeypatch.setenv("NOTIFY_BACKEND", "live")
     monkeypatch.setenv("SMTP_HOST", "smtp.invalid")
-    monkeypatch.setenv("SMTP_FROM", "hello@syriabnb.invalid")
+    monkeypatch.setenv("SMTP_FROM", "hello@rafeeq.invalid")
     monkeypatch.setenv("WHATSAPP_TOKEN", "t")
     monkeypatch.setenv("WHATSAPP_PHONE_ID", "1")
     emails = []

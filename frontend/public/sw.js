@@ -3,7 +3,7 @@
 // under /assets/) and icons: saved copy first. The API and uploads are never cached.
 // Registered only in production builds (see src/main.jsx).
 
-const CACHE = 'syriabnb-shell-v2'
+const CACHE = 'rafeeq-shell-v3'
 const SHELL = ['/', '/manifest.json', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 
 // The page plus every built script and style it needs: the ones it links to, and the page files those

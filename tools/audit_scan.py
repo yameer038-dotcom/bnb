@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Mechanical checks for the SYRIAbnb app auditor. Fast, offline, no AI, no network.
+"""Mechanical checks for the Rafeeq app auditor. Fast, offline, no AI, no network.
 
     python tools/audit_scan.py        # a summary on screen, the details in docs/audits/scan-latest.json
 
@@ -350,7 +350,7 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"date": date.today().isoformat(), "findings": findings}, indent=1, ensure_ascii=False), encoding="utf-8")
     total = sum(f["count"] for f in findings.values())
-    print(f"SYRIAbnb scan {date.today()}: {len(findings)} checks, {total} candidates (details: {rel(OUT)})\n")
+    print(f"Rafeeq scan {date.today()}: {len(findings)} checks, {total} candidates (details: {rel(OUT)})\n")
     for key, f in sorted(findings.items(), key=lambda kv: (ORDER[kv[1]["severity"]], -kv[1]["count"])):
         print(f"[{f['severity']:6}] {f['count']:4}  {f['title']}")
         for item in f["items"][:SHOW]:

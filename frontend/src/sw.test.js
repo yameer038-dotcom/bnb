@@ -27,11 +27,11 @@ await import(pathToFileURL(path.join(here, '..', 'public', 'sw.js')).href)
 
 const html = (body) => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } })
 const ask = (url, mode = 'navigate') => new Promise((resolve) => handlers.fetch({ request: { method: 'GET', url, mode }, respondWith: (p) => resolve(p) }))
-const saved = () => caches.open('syriabnb-shell-v2')
+const saved = () => caches.open('rafeeq-shell-v3')
 
 test('a file opened in a tab does not replace the saved app', async () => {
   await (await saved()).put('/', html('<div id="root">THE APP</div>'))
-  globalThis.fetch = async () => new Response('{"name":"SYRIAbnb demo"}', { status: 200, headers: { 'content-type': 'application/json' } })
+  globalThis.fetch = async () => new Response('{"name":"Rafeeq demo"}', { status: 200, headers: { 'content-type': 'application/json' } })
   await (await ask('https://app.example/manifest.json'))
   globalThis.fetch = async () => { throw new TypeError('offline') }
   assert.match(await (await ask('https://app.example/')).text(), /THE APP/)

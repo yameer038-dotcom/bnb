@@ -1,4 +1,4 @@
-"""SYRIAbnb's own WhatsApp number, for guests' questions before they book.
+"""Rafeeq's own WhatsApp number, for guests' questions before they book.
 
 One setting: SUPPORT_WHATSAPP in backend/.env (or the environment), for example
 +963 9xx xxx xxx. Until it is set, the "Ask us on WhatsApp" button is not shown.

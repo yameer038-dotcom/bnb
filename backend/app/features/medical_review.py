@@ -37,9 +37,9 @@ admin_router = APIRouter(prefix="/api/admin/medical/doctors", dependencies=[Depe
 OPEN = ("requested", "confirmed")
 _DELETED = "@deleted.invalid"  # how account_data.py marks a deleted account
 
-_NEW_FILES = ("SYRIAbnb: New files on trip request {ref}. Sign in to read them.\n"
+_NEW_FILES = ("Rafeeq: New files on trip request {ref}. Sign in to read them.\n"
               "ملفات جديدة في طلب الرحلة {ref}. سجّل الدخول للاطلاع عليها.")
-_ANSWERED = ("SYRIAbnb: There is a new answer on your trip request {ref}. Sign in to read it.\n"
+_ANSWERED = ("Rafeeq: There is a new answer on your trip request {ref}. Sign in to read it.\n"
              "هناك رد جديد على طلب رحلتك {ref}. سجّل الدخول لقراءته.")
 
 

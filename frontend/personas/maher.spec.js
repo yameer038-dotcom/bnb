@@ -1,4 +1,4 @@
-// MAHER, 40: runs SYRIAbnb day to day (the admin). Simulated by an AI. Laptop, careful, afraid of irreversible mistakes.
+// MAHER, 40: runs Rafeeq day to day (the admin). Simulated by an AI. Laptop, careful, afraid of irreversible mistakes.
 import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { PASSWORD, addressFor, diary, newAccount, watchEffort } from './helpers.js'
@@ -82,7 +82,7 @@ test('Maher, a normal morning as admin', async ({ page, playwright, baseURL, bro
         await shot(`ar-tab-${i}`)
         await dump(`ar-tab-${i}`)
         const txt = await page.locator('main').innerText()
-        const words = [...new Set(txt.match(/[A-Za-z][A-Za-z' ]{3,}/g) || [])].map((s) => s.trim()).filter((s) => !/^(demo|SYRIAbnb|ShamCash|Syriatel Cash|MTN Cash|Visa|Mastercard|DEMO)/i.test(s))
+        const words = [...new Set(txt.match(/[A-Za-z][A-Za-z' ]{3,}/g) || [])].map((s) => s.trim()).filter((s) => !/^(demo|Rafeeq|ShamCash|Syriatel Cash|MTN Cash|Visa|Mastercard|DEMO)/i.test(s))
         latin[tabs[i]] = words.slice(0, 25)
       }
       log('LATIN in arabic admin', JSON.stringify(latin, null, 1))

@@ -66,7 +66,7 @@ consent_needed, trip_closed, user_not_found, clinic_not_found, not_a_doctor, too
 - Text: i18n/features/medical-reports.js (`medFiles`), medical-doctor.js (`medDoc`, including `medDoc.link`).
   Four languages; Arabic right to left.
 - The page says: a doctor's answer here is a first opinion, not a diagnosis, and upload only what you are happy
-  for the clinic's doctor and SYRIAbnb's admins to see.
+  for the clinic's doctor and Rafeeq's admins to see.
 
 ## Added after review
 - A doctor sees a trip only while it is requested or confirmed and has not ended; uploads to an ended trip give trip_closed.

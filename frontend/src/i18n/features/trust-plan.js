@@ -2,7 +2,7 @@
 export const en = {
   vf: {
     tick: 'Verified',
-    byUs: 'Verified by SYRIAbnb',
+    byUs: 'Verified by Rafeeq',
     checks: { id: 'ID checked', home_call: 'Home checked on a video call', car_papers: 'Car papers checked', licence: 'Driving licence checked', call: 'Checked on a video call', whatsapp: 'WhatsApp number confirmed' },
     since: 'Verified since {date}',
     hostedBy: 'Hosted by {name}',
@@ -49,7 +49,7 @@ export const en = {
     callHelp: 'Pick a 10-minute time for a short video call.',
     noCall: 'Cars need no video call: the dated photo is enough.',
     send: 'Send for review',
-    privacy: 'Only the SYRIAbnb team sees these photos. They are deleted 30 days after we decide.',
+    privacy: 'Only the Rafeeq team sees these photos. They are deleted 30 days after we decide.',
     admin: {
       tab: 'Verification',
       queue: 'Waiting for you ({n})',
@@ -74,8 +74,8 @@ export const en = {
       noPhotos: 'The photos were deleted 30 days after the decision.',
       history: 'History',
       offers: { home: 'Home', car: 'Car', driver: 'Driver', guide: 'Guide' },
-      hostMsg: 'Hello {name}, this is SYRIAbnb about your verified tick: {reason}',
-      guestMsg: 'Hello {name}, this is SYRIAbnb about your booking at {listing} from {date}. The host’s verification was removed, so the listing is offline while we check. We’ll contact you about your booking.',
+      hostMsg: 'Hello {name}, this is Rafeeq about your verified tick: {reason}',
+      guestMsg: 'Hello {name}, this is Rafeeq about your booking at {listing} from {date}. The host’s verification was removed, so the listing is offline while we check. We’ll contact you about your booking.',
     },
   },
   hr: {
@@ -137,7 +137,7 @@ export const en = {
 export const ar = {
   vf: {
     tick: 'موثّق',
-    byUs: 'موثّق من SYRIAbnb',
+    byUs: 'موثّق من رفيق',
     checks: { id: 'تم التحقق من الهوية', home_call: 'تم التحقق من المنزل بمكالمة فيديو', car_papers: 'تم التحقق من أوراق السيارة', licence: 'تم التحقق من شهادة السواقة', call: 'تم التحقق بمكالمة فيديو', whatsapp: 'تم تأكيد رقم واتساب' },
     since: 'موثّق منذ {date}',
     hostedBy: 'المضيف: {name}',
@@ -184,7 +184,7 @@ export const ar = {
     callHelp: 'اختار موعد ١٠ دقائق لمكالمة فيديو قصيرة.',
     noCall: 'السيارات ما بدها مكالمة فيديو: الصورة المؤرخة بتكفي.',
     send: 'أرسل للمراجعة',
-    privacy: 'بس فريق SYRIAbnb بيشوف هالصور. بتنمحى بعد ٣٠ يوم من قرارنا.',
+    privacy: 'بس فريق رفيق بيشوف هالصور. بتنمحى بعد ٣٠ يوم من قرارنا.',
     admin: {
       tab: 'التوثيق',
       queue: 'بانتظارك ({n})',
@@ -209,8 +209,8 @@ export const ar = {
       noPhotos: 'انمحت الصور بعد ٣٠ يوم من القرار.',
       history: 'السجل',
       offers: { home: 'منزل', car: 'سيارة', driver: 'سائق', guide: 'مرشد' },
-      hostMsg: 'مرحباً {name}، معك SYRIAbnb بخصوص علامة التوثيق: {reason}',
-      guestMsg: 'مرحباً {name}، معك SYRIAbnb بخصوص حجزك بـ {listing} من {date}. أُزيل توثيق المضيف، فالإعلان مخفي لحتى نتأكد. رح نتواصل معك بخصوص حجزك.',
+      hostMsg: 'مرحباً {name}، معك رفيق بخصوص علامة التوثيق: {reason}',
+      guestMsg: 'مرحباً {name}، معك رفيق بخصوص حجزك بـ {listing} من {date}. أُزيل توثيق المضيف، فالإعلان مخفي لحتى نتأكد. رح نتواصل معك بخصوص حجزك.',
     },
   },
   hr: {
@@ -272,7 +272,7 @@ export const ar = {
 export const fr = {
   vf: {
     tick: 'Vérifié',
-    byUs: 'Vérifié par SYRIAbnb',
+    byUs: 'Vérifié par Rafeeq',
     checks: { id: 'Pièce d’identité vérifiée', home_call: 'Logement vérifié par appel vidéo', car_papers: 'Papiers de la voiture vérifiés', licence: 'Permis de conduire vérifié', call: 'Vérifié par appel vidéo', whatsapp: 'Numéro WhatsApp confirmé' },
     since: 'Vérifié depuis {date}',
     hostedBy: 'Hôte : {name}',
@@ -319,7 +319,7 @@ export const fr = {
     callHelp: 'Choisissez un créneau de 10 minutes pour un court appel vidéo.',
     noCall: 'Pas d’appel vidéo pour les voitures : la photo datée suffit.',
     send: 'Envoyer pour vérification',
-    privacy: 'Seule l’équipe SYRIAbnb voit ces photos. Elles sont supprimées 30 jours après notre décision.',
+    privacy: 'Seule l’équipe Rafeeq voit ces photos. Elles sont supprimées 30 jours après notre décision.',
     admin: {
       tab: 'Vérification',
       queue: 'En attente ({n})',
@@ -344,8 +344,8 @@ export const fr = {
       noPhotos: 'Photos supprimées 30 jours après la décision.',
       history: 'Historique',
       offers: { home: 'Logement', car: 'Voiture', driver: 'Chauffeur', guide: 'Guide' },
-      hostMsg: 'Bonjour {name}, ici SYRIAbnb au sujet de votre badge vérifié : {reason}',
-      guestMsg: 'Bonjour {name}, ici SYRIAbnb au sujet de votre réservation à {listing} à partir du {date}. La vérification de l’hôte a été retirée, l’annonce est donc hors ligne le temps de vérifier. Nous vous contacterons au sujet de votre réservation.',
+      hostMsg: 'Bonjour {name}, ici Rafeeq au sujet de votre badge vérifié : {reason}',
+      guestMsg: 'Bonjour {name}, ici Rafeeq au sujet de votre réservation à {listing} à partir du {date}. La vérification de l’hôte a été retirée, l’annonce est donc hors ligne le temps de vérifier. Nous vous contacterons au sujet de votre réservation.',
     },
   },
   hr: {
@@ -407,7 +407,7 @@ export const fr = {
 export const de = {
   vf: {
     tick: 'Verifiziert',
-    byUs: 'Von SYRIAbnb verifiziert',
+    byUs: 'Von Rafeeq verifiziert',
     checks: { id: 'Ausweis geprüft', home_call: 'Unterkunft per Videoanruf geprüft', car_papers: 'Fahrzeugpapiere geprüft', licence: 'Führerschein geprüft', call: 'Per Videoanruf geprüft', whatsapp: 'WhatsApp-Nummer bestätigt' },
     since: 'Verifiziert seit {date}',
     hostedBy: 'Gastgeber: {name}',
@@ -454,7 +454,7 @@ export const de = {
     callHelp: 'Wählen Sie 10 Minuten für einen kurzen Videoanruf.',
     noCall: 'Für Autos kein Videoanruf: Das datierte Foto genügt.',
     send: 'Zur Prüfung senden',
-    privacy: 'Nur das SYRIAbnb-Team sieht diese Fotos. Sie werden 30 Tage nach unserer Entscheidung gelöscht.',
+    privacy: 'Nur das Rafeeq-Team sieht diese Fotos. Sie werden 30 Tage nach unserer Entscheidung gelöscht.',
     admin: {
       tab: 'Verifizierung',
       queue: 'Wartet auf Sie ({n})',
@@ -479,8 +479,8 @@ export const de = {
       noPhotos: 'Die Fotos wurden 30 Tage nach der Entscheidung gelöscht.',
       history: 'Verlauf',
       offers: { home: 'Unterkunft', car: 'Auto', driver: 'Fahrer', guide: 'Guide' },
-      hostMsg: 'Hallo {name}, hier ist SYRIAbnb zu Ihrem Verifiziert-Häkchen: {reason}',
-      guestMsg: 'Hallo {name}, hier ist SYRIAbnb zu Ihrer Buchung in {listing} ab {date}. Die Verifizierung des Gastgebers wurde entfernt, daher ist das Angebot offline, während wir prüfen. Wir melden uns wegen Ihrer Buchung.',
+      hostMsg: 'Hallo {name}, hier ist Rafeeq zu Ihrem Verifiziert-Häkchen: {reason}',
+      guestMsg: 'Hallo {name}, hier ist Rafeeq zu Ihrer Buchung in {listing} ab {date}. Die Verifizierung des Gastgebers wurde entfernt, daher ist das Angebot offline, während wir prüfen. Wir melden uns wegen Ihrer Buchung.',
     },
   },
   hr: {

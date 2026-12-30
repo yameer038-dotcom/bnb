@@ -18,13 +18,13 @@ from .medical_trips import MedicalTrip
 log = logging.getLogger("medical_alerts")
 
 _TEXTS = {
-    "requested": ("SYRIAbnb: New trip request {ref}. Open the admin page to answer.\n"
+    "requested": ("Rafeeq: New trip request {ref}. Open the admin page to answer.\n"
                   "طلب رحلة جديد {ref}. افتح صفحة الإدارة للرد."),
-    "cancelled": ("SYRIAbnb: Trip request {ref} was cancelled.\n"
+    "cancelled": ("Rafeeq: Trip request {ref} was cancelled.\n"
                   "تم إلغاء طلب الرحلة {ref}."),
-    "confirmed": ("SYRIAbnb: Your trip request {ref} was confirmed.\n"
+    "confirmed": ("Rafeeq: Your trip request {ref} was confirmed.\n"
                   "تم تأكيد طلب رحلتك {ref}."),
-    "declined": ("SYRIAbnb: Sorry, your trip request {ref} was declined.\n"
+    "declined": ("Rafeeq: Sorry, your trip request {ref} was declined.\n"
                  "نعتذر، تم رفض طلب رحلتك {ref}."),
 }
 

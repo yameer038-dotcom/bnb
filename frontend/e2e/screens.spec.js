@@ -16,7 +16,7 @@ const PAGES = {
 }
 const ACCOUNTS = { guest: GUEST, host: HOST, admin: ADMIN }
 // Words that are the same in every language (brands, payment names) or shown left to right on purpose.
-const ALLOWED = /^(SYRIAbnb|SYRIA|bnb|ShamCash|Syriatel|MTN|Cash|Visa|Mastercard|PayPal|WhatsApp|Wi-Fi|Leaflet|OpenStreetMap|Wikimedia|Commons|CC|BY|SA|Hyundai|Elantra|Kia|Rio|Toyota|Demo|DEMO|JPEG|PNG|WebP|PDF|ID|VIP|SYP|USD|EUR|TRY|AED|SAR|Hiba|Ghassan|Samer|Admin|Français|Deutsch|English|host|guest|demo|test)$/i
+const ALLOWED = /^(Rafeeq|SYRIA|bnb|ShamCash|Syriatel|MTN|Cash|Visa|Mastercard|PayPal|WhatsApp|Wi-Fi|Leaflet|OpenStreetMap|Wikimedia|Commons|CC|BY|SA|Hyundai|Elantra|Kia|Rio|Toyota|Demo|DEMO|JPEG|PNG|WebP|PDF|ID|VIP|SYP|USD|EUR|TRY|AED|SAR|Hiba|Ghassan|Samer|Admin|Français|Deutsch|English|host|guest|demo|test)$/i
 
 for (const lang of ['ar', 'en']) {
   for (const [who, pages] of Object.entries(PAGES)) {

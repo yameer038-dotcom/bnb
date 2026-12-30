@@ -56,7 +56,7 @@ def api_docs_urls() -> dict:
     return {}
 
 
-app = FastAPI(title="SYRIAbnb demo API", lifespan=lifespan, **api_docs_urls())
+app = FastAPI(title="Rafeeq demo API", lifespan=lifespan, **api_docs_urls())
 
 SECURE = os.environ.get("SECURE_COOKIES") == "1"
 if settings.production() and not SECURE:

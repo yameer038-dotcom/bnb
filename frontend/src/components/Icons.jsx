@@ -5,16 +5,19 @@ const Icon = ({ children, size = 24, ...rest }) => (
   </svg>
 )
 
-/** The logo mark: an eight-pointed star, a common motif in Syrian tilework. */
+/** The logo mark: two people side by side. "Rafeeq" (رفيق) is the companion on the road. */
 export const Mark = () => (
   <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-    <g fill="var(--main)">
-      <rect x="7" y="7" width="18" height="18" />
-      <rect x="7" y="7" width="18" height="18" transform="rotate(45 16 16)" />
-    </g>
-    <circle cx="16" cy="16" r="4.5" fill="#e9a23b" />
+    <rect width="32" height="32" rx="9" fill="var(--main)" />
+    <circle cx="12" cy="10.5" r="4" fill="#fff7e8" />
+    <path d="M5 26c0-6 3.1-9.5 7-9.5s7 3.500 7 9.500z" fill="#fff7e8" />
+    <circle cx="21.500" cy="13.500" r="3.200" fill="#e9a23b" />
+    <path d="M17 26c.200-4.800 2-7.500 4.500-7.500s5 2.800 5 7.500z" fill="#e9a23b" />
   </svg>
 )
+
+/** The name beside the mark: in Arabic letters on the Arabic site. */
+export const BrandName = ({ lang }) => <span>{lang === 'ar' ? 'رفيق' : <>Rafe<b>eq</b></>}</span>
 
 export const SearchIcon = (p) => <Icon {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></Icon>
 export const MenuIcon = (p) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Icon>

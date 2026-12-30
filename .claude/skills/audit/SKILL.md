@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Run the SYRIAbnb app auditor. It reviews the whole app for bugs, gaps, security and privacy problems, slow spots, accessibility and translation problems and missing product pieces, and writes a prioritised list with how to fix each into docs/audits. Use when the user types /audit or asks for a full app review, a health check, or "what is missing in the app".
+description: Run the Rafeeq app auditor. It reviews the whole app for bugs, gaps, security and privacy problems, slow spots, accessibility and translation problems and missing product pieces, and writes a prioritised list with how to fix each into docs/audits. Use when the user types /audit or asks for a full app review, a health check, or "what is missing in the app".
 ---
 
 Run a full review of the app with the `app-auditor` agent.

@@ -1,6 +1,6 @@
 {
-  "appId": "com.syriabnb.lan",
-  "appName": "SYRIAbnb LAN",
+  "appId": "com.rafeeq.lan",
+  "appName": "Rafeeq LAN",
   "webDir": "www",
   "server": {
     "androidScheme": "http",

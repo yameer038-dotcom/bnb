@@ -775,12 +775,12 @@ def test_live_whatsapp_email_and_sms_send_what_the_providers_expect(monkeypatch,
 
     monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
     monkeypatch.setenv("SMTP_HOST", "smtp.example")
-    monkeypatch.setenv("SMTP_FROM", "hello@syriabnb.example")
+    monkeypatch.setenv("SMTP_FROM", "hello@rafeeq.example")
     monkeypatch.setenv("SMTP_USER", "user")
     monkeypatch.setenv("SMTP_PASSWORD", "pw")
     with caplog.at_level("INFO", logger="notify"):
         notify.send("email", "guest@example.com", "Your code is 987654")
-    assert sent == [("connect", "smtp.example", 587), "starttls", ("login", "user"), ("mail", "guest@example.com", "hello@syriabnb.example", "Your code is 987654")]
+    assert sent == [("connect", "smtp.example", 587), "starttls", ("login", "user"), ("mail", "guest@example.com", "hello@rafeeq.example", "Your code is 987654")]
     assert "987654" not in caplog.text and "123456" not in caplog.text  # the log never holds the text
 
 

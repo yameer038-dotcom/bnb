@@ -1,6 +1,6 @@
-# SYRIAbnb on a phone, over your own Wi-Fi (Android)
+# Rafeeq on a phone, over your own Wi-Fi (Android)
 
-An Android app (APK) that opens SYRIAbnb **from your laptop**. It works only while the phone and the laptop are on the
+An Android app (APK) that opens Rafeeq **from your laptop**. It works only while the phone and the laptop are on the
 same Wi-Fi and the laptop's server is running. Nothing goes through the internet except the AI search, which the laptop
 asks Gemini for.
 
@@ -9,7 +9,7 @@ asks Gemini for.
 1. **On the laptop:** double-click `tools/start-lan-server.bat` (or run `python tools/lan_server.py`). It prints
    `On the phone, enter this address in the app: 192.168.x.x:8000`. Keep the window open.
    The first time, Windows asks whether to let Python use the network: choose **Allow** (private networks).
-2. **On the phone:** install `mobile/out/SYRIAbnb-LAN.apk` (send it to the phone by USB, WhatsApp or Drive, open it,
+2. **On the phone:** install `mobile/out/Rafeeq-LAN.apk` (send it to the phone by USB, WhatsApp or Drive, open it,
    and allow "install from this source" when Android asks).
 3. **Open the app**, type the address from step 1, press Connect. It remembers the address; next time it connects by itself.
    If it cannot connect it says so and lets you change the address.
@@ -28,7 +28,7 @@ laptop's window and enter it in the app (open the app, then "Change address" whi
 
 ## Build the APK again (after changing mobile/www/index.html or the app name)
 
-`python mobile/build_apk.py` builds in `~/bnb-apk-build` (outside OneDrive) and writes `mobile/out/SYRIAbnb-LAN.apk`.
+`python mobile/build_apk.py` builds in `~/bnb-apk-build` (outside OneDrive) and writes `mobile/out/Rafeeq-LAN.apk`.
 One-time setup: a JDK 21, and the Android command-line tools in `~/android-sdk` with the licences accepted and
 `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0` installed:
 

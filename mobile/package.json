@@ -1,8 +1,8 @@
 {
-  "name": "syriabnb-lan",
+  "name": "rafeeq-lan",
   "private": true,
   "version": "1.0.0",
-  "description": "Android app that opens SYRIAbnb from a laptop on the same Wi-Fi",
+  "description": "Android app that opens Rafeeq from a laptop on the same Wi-Fi",
   "dependencies": {
     "@capacitor/android": "9.2.0",
     "@capacitor/cli": "9.2.0",
