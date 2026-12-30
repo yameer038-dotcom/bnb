@@ -1532,3 +1532,5 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .trip-details dd { margin: 0; text-align: end; }
 .trip-review li > .stack-tight { flex: 1; min-width: 0; }
 .trip-review, .listing, .done-refs, .journey-tracking, .request-card, .timeline { overflow-wrap: anywhere; }
+.listing, .listing > *, .listing .service-details { min-width: 0; }
+.listing bdi, .done-refs bdi { overflow-wrap: anywhere; white-space: normal; }

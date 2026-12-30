@@ -15,7 +15,7 @@ async function sideBySide(cards) {
 test('the Travel home: search, tiles and stays free this weekend, with the price of two nights', async ({ page }) => {
   await page.goto('/#/')
   await expect(page.getByRole('heading', { level: 1, name: 'Where to in Syria?' })).toBeVisible()
-  await expect(page.locator('a.tile')).toHaveText(['Stays', 'Cars', 'Rides', 'Guides', 'Events', 'Trip plan'])
+  await expect(page.locator('a.tile')).toHaveText(['Stays', 'Cars', 'Rides', 'Guides', 'Events', 'Restaurants', 'Trip plan'])
   const weekend = page.locator('.home-weekend')
   await expect(weekend.getByRole('heading', { name: /^This weekend in / })).toBeVisible()
   await expect(weekend.locator('article.card').first()).toContainText('2 nights')

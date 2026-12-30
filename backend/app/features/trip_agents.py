@@ -44,8 +44,8 @@ router = APIRouter(prefix="/api/trip-agents", tags=["trip agents"])
 CANDIDATES = 6  # what a specialist chooses from, as many as the trip builder shows for a step
 MAX_AI_STEPS = 8  # steps a model looks at in one trip; the rest are chosen by the rules (the free AI plan is small)
 PARALLEL = 3
-PER_IP_HOUR = 10
-PER_USER_DAY = 30
+PER_IP_HOUR = 30
+PER_USER_DAY = 60
 ALL_DAY = 300
 
 PICK_SCHEMA = {

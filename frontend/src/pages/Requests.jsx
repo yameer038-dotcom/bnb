@@ -30,7 +30,7 @@ function RequestCard({ item, host, children }) {
       {item.for_name && <span>{t.cal.bookedFor}: <bdi>{item.for_name}</bdi> · <bdi dir="ltr">{item.for_phone}</bdi></span>}
       {item.service && <ServiceDetails item={item} />}
       <span className="muted">
-        {item.service ? null : <>{t.guests}: {item.guests} · </>}{money(item.total)} · <bdi>{item.reference}</bdi>
+        {item.service ? null : <>{t.guests}: {item.guests} · </>}{item.total > 0 && <>{money(item.total)} · </>}<bdi>{item.reference}</bdi>
       </span>
       <PaymentLine item={item} host={host} />
       {children}
