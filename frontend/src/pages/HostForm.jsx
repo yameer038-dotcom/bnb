@@ -4,6 +4,7 @@ import { api } from '../api.js'
 import { LANGUAGES, useLang } from '../i18n/index.js'
 import PhotoManager from '../components/PhotoManager.jsx'
 import DayUseFields, { dayUseBody, dayUseForm } from '../components/DayUseFields.jsx'
+import ListingWriter from '../components/ListingWriter.jsx'
 
 const AMENITIES = ['solar', 'wifi', 'hot_water', 'ac', 'parking', 'pool']
 const EMPTY = { type: null, city: null, price: '', max_guests: 2, bedrooms: 1, name: {}, where: {}, about: {}, amenities: [], photos: [], ...dayUseForm({}) }
@@ -134,6 +135,7 @@ export default function HostForm({ meta, placeId }) {
       </label>
 
       <h2>{t.nameAndDescription}</h2>
+      <ListingWriter form={form} onApply={setForm} />
       <div className="tabs" role="group" aria-label={t.textLanguage}>
         {Object.entries(LANGUAGES).map(([code, { label }]) => (
           <button type="button" key={code} className="tab" lang={code} aria-pressed={tab === code} onClick={() => setTab(code)}>
