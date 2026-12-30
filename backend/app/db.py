@@ -30,9 +30,10 @@ def add_missing_columns() -> None:
     feature adds a column. Added columns start empty (NULL) on existing rows.
     """
     from sqlalchemy import inspect, text
+    from sqlalchemy.exc import OperationalError
 
-    inspector = inspect(engine)
     with engine.begin() as connection:
+        inspector = inspect(connection)  # the same connection that adds: another one may still see the old schema
         for table in Base.metadata.sorted_tables:
             if not inspector.has_table(table.name):
                 continue
@@ -40,7 +41,11 @@ def add_missing_columns() -> None:
             for column in table.columns:
                 if column.name not in existing:
                     kind = column.type.compile(dialect=engine.dialect)
-                    connection.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {kind}'))
+                    try:
+                        connection.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {kind}'))
+                    except OperationalError as error:
+                        if "duplicate column" not in str(error):  # it is there already: nothing to add
+                            raise
 
 
 def init_db() -> None:

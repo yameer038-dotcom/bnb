@@ -64,3 +64,13 @@ def test_an_existing_database_gets_the_lift_column(client):
     assert "lift_or_ground" in {c["name"] for c in inspect(engine).get_columns("places")}
     assert client.get("/api/places").json()[0]["lift_or_ground"] is None
     assert clinic(client)
+
+
+def test_a_column_that_is_already_there_is_not_a_crash(client, monkeypatch):
+    """Two servers starting at once, or a connection that still sees the old schema."""
+    from sqlalchemy.engine.reflection import Inspector
+
+    real = Inspector.get_columns
+    monkeypatch.setattr(Inspector, "get_columns", lambda self, name, **kw: [c for c in real(self, name, **kw) if c["name"] != "lift_or_ground"])
+    add_missing_columns()
+
