@@ -42,7 +42,7 @@ Doctor:
 - GET /api/medical/doctor/trips -> [{reference, status, procedure, procedure_name, clinic_name, start, end,
   guests, patient_name, files (count), review (current or null), awaiting (bool: no review, or a file newer than it)}]  only the doctor's clinics; requested and
   confirmed trips with end >= today. No phone or email.
-- POST /api/medical/trips/{ref}/reviews {decision, note, price_estimate} -> 201 (doctors of that clinic only,
+- POST /api/medical/trips/{ref}/reviews {decision, note, price_estimate, seen_files} -> 201 or 409 new_files when a file is not in seen_files (doctors of that clinic only,
   trip requested or confirmed). A review never changes the trip status; the admin still confirms.
   The same doctor repeating the newest review (same decision, note and price, no newer file) gets that review
   back: nothing is saved and nobody is alerted again.

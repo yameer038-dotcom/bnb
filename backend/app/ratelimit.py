@@ -21,17 +21,23 @@ _hits: dict[tuple, deque] = defaultdict(deque)
 _lock = threading.Lock()
 _SWEEP_ABOVE = 20000  # keys; then forget the ones that have gone quiet
 _LONGEST_WINDOW = 86400
+_SWEEP_EVERY = 60  # seconds: looking through all of them keeps every other request waiting
+_swept_at = float("-inf")
 
 
 def reset() -> None:
     """Forget everything (tests call this between runs)."""
+    global _swept_at
     with _lock:
         _hits.clear()
+        _swept_at = float("-inf")
 
 
 def _sweep(now: float) -> None:
     """Forget the quiet ones when there are very many. Called with the lock held, after a hit was recorded."""
-    if len(_hits) > _SWEEP_ABOVE:
+    global _swept_at
+    if len(_hits) > _SWEEP_ABOVE and now - _swept_at >= _SWEEP_EVERY:
+        _swept_at = now
         for stale in [k for k, w in _hits.items() if not w or w[-1] <= now - _LONGEST_WINDOW]:
             del _hits[stale]
 

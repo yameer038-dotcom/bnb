@@ -75,6 +75,7 @@ def test_a_complaint_never_becomes_a_treatment(client, words):
     "I don't want veneers; my tooth hurts, what do I need?", "I don’t want veneers", "not veneers", "do I need implants?", "should I get lasik",
     "veneers or implants in Damascus", "teeth without implants", "instead of implants, something cheaper",
     "je ne veux pas de facettes", "ai-je besoin d'implants dentaires ?", "ich will keine Implantate", "brauche ich Zahnkronen?",
+    "LASIK. Is it safe for me?", "veneers? no", "veneers, not sure", "implants for teeth, I don't want it", "I want a hotel but not veneers",
     "Is LASIK safe for me?", "I'm wondering whether to get LASIK", "is lasik suitable", "how risky is lasik", "maybe veneers", "كم سعر الليزك؟", "هل الليزك آمن",
     "I want breast implants", "implants", "skin whitening in Damascus", "ma femme hésite pour le lasik",
     "ما بدي زراعة أسنان", "لا أريد قشور", "ضرسي عم يوجعني، لازمني زراعة أسنان؟", "بدون زراعة شعر",
@@ -90,6 +91,8 @@ def test_a_refused_or_doubtful_treatment_is_for_the_person_to_pick(client, words
     ("veneers in Damascus, no more than $1,500", "dental_veneers"), ("dental implants, not too expensive", "dental_implants"),
     ("lasik in Aleppo no later than May", "lasik"), ("facettes à Damas, pas trop cher", "dental_veneers"),
     ("Zahnimplantate, nicht mehr als 2000 Dollar", "dental_implants"), ("زراعة أسنان بالشام، ما يتجاوز 2000 دولار", "dental_implants"),
+    ("I want veneers. I don't need a hotel.", "dental_veneers"), ("veneers in Damascus without a hotel", "dental_veneers"), ("lasik, no ride needed", "lasik"),
+    ("I want lasik. Is there a hotel nearby?", "lasik"), ("بدي زراعة أسنان بس ما بدي فندق", "dental_implants"), ("des facettes, sans logement", "dental_veneers"),
     ("hair implants", "hair_transplant"), ("crowns and veneers", "dental_veneers"), ("greffe de cheveux à Alep", "hair_transplant"),
 ])
 def test_a_limit_on_the_price_or_the_date_is_not_a_refusal(words, key):
@@ -208,7 +211,8 @@ def test_a_day_said_in_words(words, day):
     assert said_day(words, NEW_YEAR) == (date(*day), False)
 
 
-@pytest.mark.parametrize("words", ["next spring", "in May", "on Friday", "3/4", "the first week of April", "30 February", "2026-13-40", "nächste Woche", "la semaine prochaine",
+@pytest.mark.parametrize("words", ["next spring", "in May", "on Friday", "3/4", "the first week of April", "30 February", "between March 12 and March 15", "12-15 March", "from 12 to 15 March", "March 12 to 15", "3 or 4 May",
+                                   "2027-03-12 or 2027-04-01", "tomorrow or on Friday", "بين 12 و 15 آذار", "2026-13-40", "nächste Woche", "la semaine prochaine",
                                    "الأسبوع الجاي", "بالصيف الجاي", "next week"])
 def test_a_time_that_is_not_one_day_is_unclear(words):
     assert said_day(words, NEW_YEAR) == (None, True)
@@ -248,3 +252,11 @@ def test_a_chosen_clinic_that_is_gone_is_not_replaced_in_silence(client):
     for clinic in ("no-such-clinic", next(c["id"] for c in client.get("/api/medical/clinics").json() if "hair_transplant" not in [p["key"] for p in c["procedures"]])):
         events = run(client, procedure="hair_transplant", clinic_id=clinic, start=later())
         assert events[-1]["code"] == "clinic_gone" and last(events, "clinic")["status"] == "nothing"
+
+
+def test_what_was_read_can_be_sent_again(client):
+    planned = last(run(client, message="veneers under $90,000", start=later()), "planner")
+    assert planned["budget"] == 90_000
+    assert run(client, procedure=planned["procedure"], budget=planned["budget"], start=later())[-1]["type"] == "done"
+    events = run(client, message="veneers for 100 people", start=later())
+    assert events[-1]["code"] == "too_many_guests" and last(events, "planner")["status"] == "working"

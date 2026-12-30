@@ -46,6 +46,7 @@ router = APIRouter(prefix="/api/medical/agents", tags=["medical trips"])
 
 PER_IP_HOUR = 30
 AIRPORTS = ("damascus", "aleppo", "latakia")
+MAX_BUDGET = 1_000_000
 IN_DAYS = 14  # the arrival day when none is given
 # The words for each treatment. The page has the same file (frontend/src/treatmentWords.json); a test holds them together.
 WORDS: dict[str, list[str]] = json.loads((Path(__file__).parents[1] / "treatment_words.json").read_text(encoding="utf-8"))
@@ -84,7 +85,7 @@ class Ask(BaseModel):
     city: str | None = Field(None, max_length=40)
     start: date | None = None
     guests: int | None = Field(None, ge=1, le=30)
-    budget: int | None = Field(None, ge=1, le=1_000_000)  # US dollars for everything
+    budget: int | None = Field(None, ge=1, le=MAX_BUDGET)  # US dollars for everything
     airport: Airport | None = None  # "": no airport rides
     lang: Literal["en", "ar", "fr", "de"] = "en"
 
@@ -93,18 +94,63 @@ class Ask(BaseModel):
 LIMITS = re.compile(
     r"\b(?:no|not) (?:more|later|less|earlier) than\b|\bnot (?:too |very |so )?(?:expensive|far)\b|\bpas (?:plus|trop|moins) (?:de |cher|loin|tard)"
     r"|\bnicht (?:mehr|spater|weniger|zu|so)\b|(?:ما|لا|مو|مش) (?:يزيد|يتجاوز|تتجاوز|اكثر|غالي|كتير غالي|بعيد)")
-# Words of refusing, of doubt, or of asking what is needed. One of them next to a treatment: the person picks it, we do not guess.
-UNSURE = re.compile(
-    r"\b(?:no|not|never|without|cannot|instead of|rather than|unsure|maybe|perhaps|whether|wonder\w*|consider\w*|thinking|safe|suitable|risk\w*|right for me|good for me)\b"
-    r"|\b(?:don|doesn|didn|can|won|isn|shouldn|wouldn)['’ʼ]?t\b"
+# Words of refusing. Said of the treatment, the person picks one: we do not guess.
+REFUSED = (
+    r"\b(?:no|not|never|without|cannot|instead of|rather than)\b|\b(?:don|doesn|didn|can|won|isn|shouldn|wouldn)['’ʼ]?t\b"
+    r"|\b(?:pas|sans|plutot que|au lieu de|jamais)\b|\b(?:nicht|kein|keine|keinen|ohne|statt|anstatt|nie)\b"
+    r"|(?<!\w)(?:لا|ما|مو|مش|ليس|بدون|بلا|بدل|مابدي|مبدي)(?!\w)")
+REFUSAL = re.compile(REFUSED)
+IT = re.compile(r"\b(?:it|them|that|those|this|these|ca|cela|les|es|das|sie|treatment|surgery|operation)\b|(?<!\w)(?:هاد|هاي|هذا|هذه|ياها|ياه|العلاج|العمليه)(?!\w)")
+# "No hotel", "I don't need a ride": about the trip, not about the treatment.
+TRAVEL = r"(?:hotels?|flats?|rooms?|stay|accommodation|rides?|taxis?|cars?|drivers?|airport|flights?|guides?|transfers?|logement|chambre|trajets?|voiture|chauffeur|aeroport|vol|unterkunft|zimmer|wohnung|fahrt|fahrer|flughafen|auto|flug|فندق|شقه|غرفه|سكن|اقامه|توصيله|سياره|تكسي|تاكسي|سواق|سائق|مطار|طيران)"
+NOT_THE_TRIP = re.compile(rf"(?:{REFUSED})(?: \S+){{0,3}}? (?:ال)?{TRAVEL}(?!\w)")
+# Words of doubt, or of asking what is needed: whatever sentence they are in.
+DOUBT = re.compile(
+    r"\b(?:not sure|unsure|maybe|perhaps|whether|wonder\w*|consider\w*|thinking|safe|suitable|risk\w*|right for me|good for me)\b"
     r"|\b(?:should i|do i need|what i need|i need to know|which (?:treatment|one)|recommend|advise|hurts?|hurting|pains?|painful|ache|aches|aching|bleeding|infected)\b"
-    r"|\b(?:pas|sans|plutot que|au lieu de|jamais|dois-je|me faut-il|ai-je besoin|conseillez|conseil|mal|douleurs?|peut-etre|hesite|je me demande|risques?)\b"
-    r"|\b(?:nicht|kein|keine|keinen|ohne|statt|anstatt|nie|soll ich|sollte ich|brauche ich|empfehl\w*|weh|schmerz\w*|vielleicht|unsicher|ob|uberlege|risiko|risiken)\b"
-    r"|(?<!\w)(?:لا|ما|مو|مش|ليس|بدون|بلا|بدل|لازمني|هل|بحتاج|احتاج|يمكن|ربما|محتار\w*|متردد\w*|بفكر|امن|انصح\w*|تنصح\w*|وجع\w*|يوجع\w*|بيوجع\w*|توجع\w*|بتوجع\w*|الم|يولم\w*|مابدي|مبدي)(?!\w)")
-# A question is not a request: "Is LASIK safe for me?"
+    r"|\b(?:pas sure?|dois-je|me faut-il|ai-je besoin|conseillez|conseil|mal|douleurs?|peut-etre|hesite|je me demande|risques?)\b"
+    r"|\b(?:nicht sicher|soll ich|sollte ich|brauche ich|empfehl\w*|weh|schmerz\w*|vielleicht|unsicher|ob|uberlege|risiko|risiken)\b"
+    r"|(?<!\w)(?:مو متاكد\w*|لازمني|هل|بحتاج|احتاج|يمكن|ربما|محتار\w*|متردد\w*|بفكر|امن|انصح\w*|تنصح\w*|وجع\w*|يوجع\w*|بيوجع\w*|توجع\w*|بتوجع\w*|الم|يولم\w*)(?!\w)")
+# A question is not a request: "Is LASIK safe for me?". One about the rest of the trip ("Is there a hotel nearby?") does not count.
 QUESTION = re.compile(
     r"[?؟]|^\s*(?:is|are|am|does|do|did|will|would|should|could|what|which|how|why|when|who|est-ce|quel\w*|comment|combien|pourquoi|quand"
     r"|ist|sind|welche\w*|wie|was|warum|wann|wer|شو|كم|قديش|ليش|كيف|اي|ايش)(?!\w)")
+ABOUT_TRIP = re.compile(rf"(?<!\w)(?:ال|بال|لل)?{TRAVEL}(?!\w)")
+
+
+def _letters(text: str) -> str:
+    return " ".join(normalize(text).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").split())
+
+
+def _treatments(query: str) -> list[tuple[int, int, str, bool]]:
+    """The treatments named: (start, end, key, certain). The longest first, and none inside another."""
+    found = []
+    for key, words in WORDS.items():
+        for word in map(_letters, words):
+            arabic = any("\u0600" <= ch <= "\u06ff" for ch in word)
+            pattern = re.escape(word) if arabic else rf"(?<!\w){re.escape(word)}(?!\w)"
+            found += [(m.start(), m.end(), key, word not in SHARED) for m in re.finditer(pattern, query)]
+    kept = []
+    for match in sorted(found, key=lambda x: (x[0] - x[1], x[0])):
+        if all(match[1] <= other[0] or match[0] >= other[1] for other in kept):
+            kept.append(match)
+    return kept
+
+
+def _doubted(query: str) -> bool:
+    """Whether the treatment is refused, doubted or asked about, in the sentence that names it or one that points to it."""
+    if DOUBT.search(query):
+        return True
+    for sentence in re.split(r"(?<=[.!?؟;\n؛])\s+", query):
+        named = bool(_treatments(sentence))
+        if QUESTION.search(sentence) and (named or not ABOUT_TRIP.search(sentence)):
+            return True
+        for part in re.split(r"[,،.;؛]|\b(?:but|mais|aber)\b|(?<!\w)(?:بس|لكن)(?!\w)", NOT_THE_TRIP.sub(" ", LIMITS.sub(" ", sentence))):
+            if REFUSAL.search(part) and (_treatments(part) or IT.search(part) or len(part.split()) < 3):
+                return True
+    return False
+
+
 # Names other treatments share ("breast implants", "skin whitening"): they count only next to a word about teeth.
 SHARED = {normalize(w) for w in ("implant", "implants", "implantat", "implantate", "crown", "crowns", "whitening", "bleaching", "blanchiment", "تبييض")}
 TEETH = re.compile(r"\b(?:tooth|teeth|dent\w*|zahn\w*)\b|(?:اسنان|سنان|سني|ضرس)")
@@ -113,19 +159,10 @@ TEETH = re.compile(r"\b(?:tooth|teeth|dent\w*|zahn\w*)\b|(?:اسنان|سنان|
 def named_treatment(text: str) -> str | None:
     """The one treatment these words clearly ask for, or None: two different ones, or one that is refused, doubted or asked about,
     are for the person to pick from the list. A longer name wins over one inside it: "hair implants" is not dental implants."""
-    query = " ".join(normalize(text).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").split())
-    if QUESTION.search(query) or UNSURE.search(LIMITS.sub(" ", query)):
+    query = _letters(text)
+    if _doubted(query):
         return None
-    found = []
-    for key, words in WORDS.items():
-        for word in (normalize(w).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا") for w in words):
-            arabic = any("\u0600" <= ch <= "\u06ff" for ch in word)
-            pattern = re.escape(word) if arabic else rf"(?<!\w){re.escape(word)}(?!\w)"
-            found += [(m.start(), m.end(), key, word not in SHARED) for m in re.finditer(pattern, query)]
-    kept = []
-    for match in sorted(found, key=lambda x: (x[0] - x[1], x[0])):  # the longest first
-        if all(match[1] <= other[0] or match[0] >= other[1] for other in kept):
-            kept.append(match)
+    kept = _treatments(query)
     named = {key for _, _, key, _ in kept}
     if len(named) != 1 or not (any(sure for *_, sure in kept) or TEETH.search(query)):
         return None
@@ -178,7 +215,7 @@ def understand(body: Ask) -> tuple[dict, list[str]]:
                 "city": model.get("city") if model.get("city") in CITIES else None,
                 "start": start if start and start >= syria_today() else None,
                 "guests": model["people"] if isinstance(model.get("people"), int) and 1 <= model["people"] <= 30 else None,
-                "budget": model["budget_usd"] if isinstance(model.get("budget_usd"), int) and model["budget_usd"] > 0 and "money" not in unusable else None,
+                "budget": model["budget_usd"] if isinstance(model.get("budget_usd"), int) and 0 < model["budget_usd"] <= MAX_BUDGET and "money" not in unusable else None,
             }
             said = {**said, **{k: read_by_model[k] for k in open_fields if read_by_model[k]}}
         except Exception as error:  # no key, busy, a bad answer: what the rules read is used
@@ -222,6 +259,9 @@ def run(body: Ask, user_id: int | None = None):
             return
         if unusable:  # a time or an amount was said: never plan for another one
             yield _event("error", code=unusable[0], asked=asked)
+            return
+        if (asked["guests"] or 1) > 30:
+            yield _event("error", code="too_many_guests")
             return
         start = asked["start"] or syria_today() + timedelta(days=IN_DAYS)
         guests = asked["guests"] or 1

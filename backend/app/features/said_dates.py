@@ -28,6 +28,10 @@ _DAY_MONTH = re.compile(rf"{_DAY} ?(?:of |de |من )?(?:شهر )?({_ANY_MONTH})(
 _MONTH_DAY = re.compile(rf"(?<!\w)({_ANY_MONTH}) (?:the )?([0-3]?\d)(?:st|nd|rd|th)?(?![\d.,]?\d|\w){_YEAR}")
 _ISO = re.compile(r"(?<!\d)(20\d\d-\d\d-\d\d)(?!\d)")
 
+# "12-15 March", "between March 12 and 15", "3 or 4 May": which of them is the arrival is for the person to say.
+_JOIN = r"(?:st|nd|rd|th|er|\.)? ?(?:-|–|to|till|until|or|and|bis|oder|und|au|ou|et|a|الي|لل?|او|حتي|و) ?(?:the |le |ال)?"
+_RANGE = re.compile(rf"(?<!\d)[0-3]?\d{_JOIN}[0-3]?\d(?:st|nd|rd|th|er|\.)? ?(?:of |de |من )?(?:{_ANY_MONTH})(?!\w)|(?<!\w)(?:{_ANY_MONTH}) [0-3]?\d{_JOIN}[0-3]?\d(?!\d)")
+
 _EXACT = [  # the longer ones first
     (2, r"day after tomorrow|apres-demain|apres demain|ubermorgen|بعد بكرا|بعد بكره|بعد غد"),
     (1, r"tomorrow|demain|morgen|بكرا|بكره|غدا"),
@@ -68,6 +72,9 @@ def _number(word: str) -> int:
 
 def said_day(text: str, today: date) -> tuple[date | None, bool]:
     query = " ".join(normalize(text).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").translate(_DIGITS).split())
+    days = {m.group(0) for m in _ISO.finditer(query)} | {(m.group(2), int(m.group(1))) for m in _DAY_MONTH.finditer(query)}
+    if _RANGE.search(query) or len(days or {(m.group(1), int(m.group(2))) for m in _MONTH_DAY.finditer(query)}) > 1:
+        return None, True
     if iso := _ISO.search(query):
         try:
             return date.fromisoformat(iso.group(1)), False
@@ -81,13 +88,16 @@ def said_day(text: str, today: date) -> tuple[date | None, bool]:
                 if 1 <= day <= monthrange(year, month)[1] and (m.group(3) or date(year, month, day) >= today):
                     return date(year, month, day), False
             return None, True
-    for days, words in _EXACT:
+    unclear = _UNCLEAR.search(query) is not None  # "tomorrow or on Friday"
+    if unclear:
+        return None, True
+    for ahead, words in _EXACT:
         if re.search(rf"(?<!\w)(?:{words})(?!\w)", query):
-            return today + timedelta(days=days), False
+            return today + timedelta(days=ahead), False
     for unit, pattern in _IN:
         if m := pattern.search(query):
             return _on(today, unit, _number(m.group(1))), False
     for unit, n, words in _IN_ARABIC:
         if re.search(rf"(?<!\w){words}(?!\w)", query):
             return _on(today, unit, n), False
-    return None, _UNCLEAR.search(query) is not None
+    return None, False

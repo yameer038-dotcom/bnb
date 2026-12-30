@@ -134,7 +134,7 @@ export function SearchResults({ search, meta }) {
         <div className="search-best" data-side="medical">
           <span className="best-icon"><ServiceIcon name={specialty?.icon ?? 'medical'} size={24} /></span>
           <span className="stack-tight"><b>{inCity(about || t.pf.squares.medical.title)}</b><span>{facts}</span></span>
-          <Button kind="secondary" href={bestHref(search)} onClick={() => handOver(typed)}><ServiceIcon name="spark" size={18} />{s.plan}</Button>
+          <Button kind="secondary" onClick={() => { handOver(typed); window.location.hash = bestHref(search) }}><ServiceIcon name="spark" size={18} />{s.plan}</Button>
         </div>
         <p className="search-kicker quiet">{s.also}</p>
         <ul className="search-also">

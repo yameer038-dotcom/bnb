@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.clock import syria_today
 from app.db import SessionLocal
 from app.features import medical_review, notify, trust
-from app.features.medical_files import MedicalAccessLog
+from app.features.medical_files import MedicalAccessLog, MedicalFile
 from app.features.medical_review import MedicalDoctor, MedicalDoctorInvite, is_doctor_of
 from app.features.medical_trips import MedicalTrip
 from app.models import User
@@ -66,8 +66,11 @@ def upload(client, reference):
 
 
 def answer(client, reference, email=DOCTOR, **changes):
+    """A doctor who has every file of the trip on the screen."""
     sign_in(client, email)
-    return client.post(f"/api/medical/trips/{reference}/reviews", json={**ANSWER, **changes})
+    with SessionLocal() as db:
+        seen = list(db.scalars(select(MedicalFile.id).where(MedicalFile.trip_reference == reference)))
+    return client.post(f"/api/medical/trips/{reference}/reviews", json={**ANSWER, "seen_files": seen, **changes})
 
 
 def set_trip(reference, **values):

@@ -26,7 +26,8 @@ function load(userId) {
     .saved()
     .then((places) => {
       if (loading !== current) return
-      const ids = new Set(places.map((p) => p.id))
+      current.server = new Set(places.map((p) => p.id))
+      const ids = new Set(current.server)
       for (const [id, save] of current.changed) ids[save ? 'add' : 'delete'](id)
       update({ userId, ids })
     })
@@ -54,14 +55,16 @@ export async function setSaved(placeId, save) {
   const show = (on) => {
     const ids = new Set(state.ids)
     ids[on ? 'add' : 'delete'](placeId)
-    list?.changed.set(placeId, on)
     update({ ...state, ids })
   }
+  list?.changed.set(placeId, save)
   show(save)
   try {
     await (save ? api.save(placeId) : api.unsave(placeId))
+    list?.server?.[save ? 'add' : 'delete'](placeId)
   } catch (e) {
-    if (state.userId === userId) show(!save)
+    list?.changed.delete(placeId)  // not done: the server's list says how it is, now or when it comes
+    if (state.userId === userId) show(list?.server ? list.server.has(placeId) : !save)
     throw e
   }
 }

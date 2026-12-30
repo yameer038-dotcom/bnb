@@ -23,6 +23,7 @@ def test_an_answer_does_not_cover_a_report_the_doctor_never_saw(world):  # noqa:
     url = f"/api/medical/trips/{reference}/reviews"
     refused = client.post(url, json={**ANSWER, "seen_files": seen})
     assert (refused.status_code, refused.json()["detail"]) == (409, "new_files")
+    assert client.post(url, json=ANSWER).status_code == 409, "a page from before the check says nothing of files"
     assert client.get(url).json() == []
     assert client.get("/api/medical/doctor/trips").json()[0]["awaiting"] is True
     seen = [f["id"] for f in client.get(f"/api/medical/trips/{reference}/files").json()]
@@ -89,4 +90,14 @@ def test_quiet_addresses_are_forgotten_whichever_way_they_were_counted(monkeypat
     ratelimit.current_ip.set("10.0.0.99")
     ratelimit.require("x", per_ip=3)
     assert list(ratelimit._hits) == [("x:ip", "10.0.0.99")]
+    # not again at once, however many there are: it holds up every other request
+    for n in range(10):
+        ratelimit.current_ip.set(f"10.0.1.{n}")
+        ratelimit.require("x", per_ip=3)
+    ratelimit._hits[("old", 1)].append(0.0)
+    ratelimit.require("x", per_ip=3)
+    assert ("old", 1) in ratelimit._hits
+    clock[0] += ratelimit._SWEEP_EVERY
+    ratelimit.require("x", per_ip=3)
+    assert ("old", 1) not in ratelimit._hits
     ratelimit.reset()

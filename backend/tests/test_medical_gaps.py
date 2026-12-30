@@ -69,7 +69,8 @@ def test_each_trip_lists_only_its_own_files_reviews_and_counts(client):
     first = make_trip(client)
     upload(client, first, name="first.pdf")
     make_doctor(client, first)
-    assert client.post(reviews_url(first), json=ANSWER).status_code == 201
+    seen = [f["id"] for f in client.get(files_url(first)).json()]
+    assert client.post(reviews_url(first), json={**ANSWER, "seen_files": seen}).status_code == 201
     second = make_trip(client, "second@example.com")
     assert client.get(files_url(second)).json() == [] and client.get(reviews_url(second)).json() == []
     upload(client, second)

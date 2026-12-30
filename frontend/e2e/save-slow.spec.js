@@ -28,3 +28,20 @@ for (const slow of ['/api/auth/me', '/api/saved']) {
     await expect.poll(async () => (await (await page.request.get('/api/saved')).json()).map((p) => p.id)).toEqual(['courtyard-house'])
   })
 }
+
+test('a press that fails before the list has come leaves what the server has', async ({ page, playwright, baseURL }, testInfo) => {
+  await english(page)
+  await signIn(page, await freshGuest(playwright, baseURL, testInfo))
+  expect((await page.request.put('/api/saved/courtyard-house')).ok()).toBe(true)
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/saved', async (route) => { await held; return route.continue() })
+  await page.route('**/api/saved/courtyard-house', (route) => route.abort())
+  await page.goto('/#/place/courtyard-house')
+  await page.reload()
+  const heart = page.locator('.gallery-wrap').getByRole('button')
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  release()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+})
