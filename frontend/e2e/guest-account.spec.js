@@ -14,6 +14,18 @@ async function newGuest(playwright, baseURL, testInfo, name = 'New Guest') {
   return { email, api }
 }
 
+/** A night of the demo host's home that is free: the start comes from the clock, so another test may hold that night. */
+async function bookFreeNight(api, start) {
+  let made
+  for (let n = 0; n < 6; n += 1) {
+    const first = start + n * 3
+    made = await api.post('/api/bookings', { data: { place_id: 'p-demo-host', check_in: inDays(first), check_out: inDays(first + 1), guests: 2, pay_method: 'card' } })
+    if (made.status() !== 409) break
+  }
+  expect(made.status(), await made.text()).toBe(201)
+  return made
+}
+
 test('a guest adds a phone number and asks for a code; a wrong code is refused', async ({ page, playwright, baseURL }, testInfo) => {
   // The right code is only in the server log (messages go to the log); it was checked by hand against the
   // test server on 2026-12-20: the logged code verifies the phone.
@@ -83,8 +95,7 @@ test('after paying the fee a guest messages the host, and the host sees it', asy
   const guestEmail = await freshGuest(playwright, baseURL, testInfo) // bookings are limited per account
   const start = freshStart(testInfo, 260)
   const guest = await apiAs(playwright, baseURL, guestEmail)
-  const made = await guest.post('/api/bookings', { data: { place_id: 'p-demo-host', check_in: inDays(start), check_out: inDays(start + 1), guests: 2, pay_method: 'card' } })
-  expect(made.status()).toBe(201)
+  const made = await bookFreeNight(guest, start)
   const { reference } = await made.json()
   await signIn(page, guestEmail)
   await page.goto('/#/trips')
@@ -135,7 +146,7 @@ test('a review cannot be written before the stay ends', async ({ playwright, bas
   const guestEmail = await freshGuest(playwright, baseURL, testInfo) // bookings are limited per account
   const start = freshStart(testInfo, 280)
   const guest = await apiAs(playwright, baseURL, guestEmail)
-  const made = await guest.post('/api/bookings', { data: { place_id: 'p-demo-host', check_in: inDays(start), check_out: inDays(start + 1), guests: 2, pay_method: 'card' } })
+  const made = await bookFreeNight(guest, start)
   const { reference } = await made.json()
   const out = await guest.post('/api/reviews', { data: { reference, stars: 5, text: 'Too early' } })
   expect(out.status()).toBe(409)
