@@ -187,7 +187,7 @@ def decide(db: Session, host: User, reference: str, status: str) -> ServiceReque
             raise HTTPException(409, "place_suspended")
         if payment_status(booking) not in ("card", "confirmed"):
             raise HTTPException(400, "payment_not_confirmed")
-        from .registry import SERVICES
+        from .registry import SERVICES, SHARED_DAY
 
     with accept_lock:
         db.refresh(booking)  # what the guest or an admin did a moment ago counts (BE5-08)
@@ -197,7 +197,11 @@ def decide(db: Session, host: User, reference: str, status: str) -> ServiceReque
             lock_place(db, ServiceListing, listing.id)
             # A driver can take several rides a day and an event sells many tickets a day (seats are
             # counted when ordering); other services hold their dates.
-            if SERVICES[listing.service].pattern not in ("ride", "ticket", "table") and \
+            if SERVICES[listing.service].pattern == "table":
+                from .restaurants import check_accept  # here: it imports this module
+
+                check_accept(db, listing, booking)
+            if SERVICES[listing.service].pattern not in SHARED_DAY and \
                     is_listing_taken(db, listing.id, booking.start_date, booking.end_date, ignore=booking.reference):
                 raise HTTPException(409, "dates_taken")
         booking.status = status

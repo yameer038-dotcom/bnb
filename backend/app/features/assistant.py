@@ -1107,7 +1107,7 @@ def wanted_service(message: str) -> str | None:
     query = f" {normalize(message)} "
     for service, words in SERVICE_WORDS.items():
         if any(_says(query, normalize(word)) for word in words):
-            if service == "medical" and all(any(_says(query, normalize(w)) for w in part) for part in (STAY_WORDS, NEAR_WORDS)):
+            if service in ("medical", "restaurants") and all(any(_says(query, normalize(w)) for w in part) for part in (STAY_WORDS, NEAR_WORDS)):
                 continue  # they ask for somewhere to stay, and the clinic only says where
             return service
     return None

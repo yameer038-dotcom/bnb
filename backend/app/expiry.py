@@ -38,7 +38,7 @@ def expire_stale(db: Session, now: datetime | None = None, today=None, decline_t
     """Mark run-out requests `expired` and decline the ones whose dates were taken. Returns how many changed."""
     from .features.services.bookings import is_listing_taken
     from .features.services.models import ServiceBooking
-    from .features.services.registry import SERVICES
+    from .features.services.registry import SERVICES, SHARED_DAY
 
     now = now or datetime.now(timezone.utc)
     today = today or syria_today()
@@ -52,7 +52,7 @@ def expire_stale(db: Session, now: datetime | None = None, today=None, decline_t
             row.status = "declined"
             changed += 1
     for row in db.scalars(select(ServiceBooking).where(ServiceBooking.status == "pending", decline_taken)):
-        holds_dates = SERVICES[row.service].pattern not in ("ride", "ticket")
+        holds_dates = SERVICES[row.service].pattern not in SHARED_DAY
         if holds_dates and is_listing_taken(db, row.listing_id, row.start_date, row.end_date, ignore=row.reference):
             row.status = "declined"
             changed += 1

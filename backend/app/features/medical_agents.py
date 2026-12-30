@@ -156,18 +156,25 @@ SHARED = {normalize(w) for w in ("implant", "implants", "implantat", "implantate
 TEETH = re.compile(r"\b(?:tooth|teeth|dent\w*|zahn\w*)\b|(?:اسنان|سنان|سني|ضرس)")
 
 
-# Words about health beyond the treatments offered: a clinic, a doctor, a complaint.
+# Words about health beyond the treatments offered: a clinic, a doctor, a complaint, a condition. It errs towards
+# keeping words away from the AI; a list can never be complete.
 HEALTH = re.compile(
-    r"\b(?:medical|medicine|clinics?|doctors?|dentists?|dental|hospital|surgery|surgeon|treatments?|implants?|tooth|teeth|toothache|hurts?|hurting|aches?|aching|bleeding|infected|pregnan\w*|cancer|diabet\w*)\b"
-    r"|\b(?:clinique|medecin|dentiste|dentaire|hopital|chirurgie|soins?|douleurs?|enceinte)\b"
-    r"|\b(?:klinik|arzt|arztin|zahnarzt|zahn\w*|krankenhaus|behandlung|operation|schmerz\w*|schwanger)\b"
-    r"|(?:عياده|طبيب|دكتور|مستشفي|مشفي|علاج|عمليه جراح|اسنان|سنان|ضرس|وجع|يوجع|مريض)")
+    r"\b(?:medical|medicines?|medications?|clinics?|doctors?|dentists?|dental|hospitals?|surger(?:y|ies)|surgeons?|surgical|treatments?|implants?|tooth|teeth|toothache"
+    r"|hurts?|hurting|aches?|aching|bleeding|infected|infections?|pregnan\w*|cancer|tumou?rs?|diabet\w*|insulin|allerg\w*|asthma|dialys\w*|chemo\w*|radiotherapy"
+    r"|(?:heart|kidney|liver|lung) (?:disease|problem|failure|condition|attack)s?|ivf|fertility|wheelchairs?|disabled|sick|sickness|illness|diseases?|epilep\w*|stroke)\b"
+    r"|\b(?:cliniques?|medecins?|medicaments?|dentistes?|dentaires?|hopita(?:l|ux)|chirurgie|soins?|douleurs?|enceinte|grossesse|malades?|maladies?|diabete|allergie|dialyse|fauteuil roulant)\b"
+    r"|\b(?:klinik(?:en)?|arzt\w*|arztin\w*|arzte\w*|zahnarzt|zahn\w*|krankenhaus\w*|behandlung\w*|operation|schmerz\w*|schwanger\w*|krebs|krank\w*|medikament\w*|rollstuhl|dialyse|diabetes)\b"
+    r"|(?<!\w)(?:[وبلف]?(?:ال)?)(?:عياده|عيادات|طبيب|اطباء|دكتور|دكاتره|مستشفي|مستشفيات|مشفي|مشافي|علاج|عمليه جراحيه|عمليه قلب|اسنان|سناني|سنانه|ضرس|ضرسي|اضراس|وجع|وجعان|يوجع|بيوجع|يوجعني|مريض|مريضه|مرض|امراض|سرطان|حامل|حمل وولاده|كلي|كلوي|غسيل كلي|سكري|انسولين|حساسيه|ربو|كرسي متحرك|دوا|ادويه|طبي|طبيه)(?!\w)")
+# Ordinary travel phrases that contain one of those words.
+NOT_HEALTH = re.compile(r"\b(?:crown jewels?|museum of medicine|spa treatments?|check(?:ing)? up on|operation palmyra)\b|متحف الطب(?: والعلوم)?")
 
 
 def is_medical(text: str) -> bool:
     """Whether these words are about health. Then only the medical agents handle them, and no AI is asked (see may_ask_model)."""
-    query = _letters(text)
-    return bool(HEALTH.search(query) or _treatments(query))
+    query = NOT_HEALTH.sub(" ", _letters(text))
+    # "crown", "whitening" and such count only beside a word about teeth, as when a treatment is named
+    named = any(certain or TEETH.search(query) for *_, certain in _treatments(query))
+    return bool(HEALTH.search(query) or named)
 
 
 def named_treatment(text: str) -> str | None:

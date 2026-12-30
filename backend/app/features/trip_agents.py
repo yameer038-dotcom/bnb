@@ -86,7 +86,10 @@ def suggest_trip(text: str) -> dict:
 
 
 # Changes the rules understand by themselves, in the four languages.
-CHEAPER = re.compile(r"\b(?:cheaper|less expensive|lower price|save money|moins cher|gunstiger|günstiger|billiger)\b|(?:ارخص|أرخص|اوفر|أوفر)")
+# The whole request: "add a dinner, somewhere cheaper" is a change for the planner to read, not this.
+CHEAPER = re.compile(r"^\s*(?:(?:please|can you|could you|bitte|svp|make|it|this|the trip|everything|a bit|much|خليها|خليه|بدي|اريد|أريد|شي)\s+)*"
+                     r"(?:cheaper|less expensive|lower (?:the )?price|save money|moins cher|gunstiger|günstiger|billiger|ارخص|أرخص|اوفر|أوفر)"
+                     r"(?:\s+(?:please|bitte|svp|لو سمحت))?\s*[.!]?\s*$", re.IGNORECASE)
 _KIND_WORDS = {"stay": r"stay|hotel|flat|logement|unterkunft|السكن|سكن|فندق|الإقامة|إقامة",
                "ride": r"rides?|taxi|driver|transfer|trajets?|chauffeur|fahrt|fahrer|التوصيلة|توصيلة|التكسي|تكسي|السائق",
                "car": r"cars?|voiture|mietwagen|السيارة|سيارة", "guide": r"guides?|tour|reiseführer|المرشد|مرشد",
@@ -116,6 +119,7 @@ class Ask(BaseModel):
     change: str = Field("", max_length=300)
     keep: list[str | None] = Field(default_factory=list, max_length=trip_builder.MAX_LEGS)  # what is chosen for each step now
     total: float | None = Field(None, ge=0, le=10_000_000)  # what that costs, for "cheaper"
+    avoid: list[str] = Field(default_factory=list, max_length=100)  # providers who said no
     lang: Literal["en", "ar", "fr", "de"] = "en"
 
 
@@ -198,13 +202,15 @@ def _services(db: Session, leg: dict, people: int, user_id: int | None, keep: st
 
 def _events(db: Session, leg: dict, people: int, user_id: int | None, keep: str = "") -> list[dict]:
     from .services import events
+    from .services.models import ServiceListing
 
     last = leg["end"] - timedelta(days=1)
     found = events.events(city=leg["city"], category=leg.get("category"), start=leg["start"], end=last, family=False, limit=0, db=db)
     if not found and leg.get("category"):  # nothing of that kind on those days: what else there is
         found = events.events(city=leg["city"], category=None, start=leg["start"], end=last, family=False, limit=0, db=db)
     own, options = own_services(db, user_id), []
-    for event in found:
+    for short in found:
+        event = events.event_out(db, db.get(ServiceListing, short.id), leg["start"], last, limit=60)  # the search shows four dates only
         # the first day with seats for everyone
         day = next((d.date for d in event.upcoming if leg["start"] <= d.date <= last and d.seats_left >= people), None)
         if day and event.id not in own:
@@ -212,13 +218,19 @@ def _events(db: Session, leg: dict, people: int, user_id: int | None, keep: str 
     return options[:None if keep else CANDIDATES]
 
 
-DINNER = "19:00"
+MAX_TABLE = 20  # restaurants.MAX_PARTY
 
 
 def _tables(db: Session, leg: dict, people: int, user_id: int | None, keep: str = "") -> list[dict]:
     from .services import restaurants
 
     days = [leg["start"] + timedelta(days=n) for n in range(min((leg["end"] - leg["start"]).days, 14))]
+    nth = leg.get("nth", 0)
+    wanted = 19 * 60  # dinner
+    if len(days) > 1:
+        days = days[nth % len(days):] + days[:nth % len(days)]
+    elif nth % 2:
+        wanted = 13 * 60  # one evening only: the second table is for lunch
 
     def search(cuisine: str | None) -> list[dict]:
         own, options = own_services(db, user_id), []
@@ -229,7 +241,7 @@ def _tables(db: Session, leg: dict, people: int, user_id: int | None, keep: str 
             for day in days:  # the first evening with room, at the time nearest to dinner
                 times = restaurants.times_open(db, row, day, people)
                 if times:
-                    time = min(times, key=lambda t: (abs(int(t[:2]) * 60 + int(t[3:]) - 19 * 60), t))
+                    time = min(times, key=lambda t: (abs(int(t[:2]) * 60 + int(t[3:]) - wanted), t))
                     options.append({**found.model_dump(mode="json"), "date": day.isoformat(), "time": time,
                                     "table_price": 0, "estimate": found.price_per_person * people})
                     break
@@ -343,10 +355,11 @@ def run(body: Ask, user_id: int | None):
 
     health = is_medical(body.message) or is_medical(body.change)  # then nothing typed goes to an AI service
     use_ai = has_credentials() and not gemini.cooling_down() and not health
-    legs = trip_builder.clean_legs(body.legs)
+    legs, keep = trip_builder.clean_legs_with(body.legs, body.keep)
     suggested = False
     budget = body.budget
-    kept = [(leg, item) for leg, item in zip(legs, body.keep, strict=False) if item]  # a step keeps its choice while it stays as it was
+    kept = [(leg, item) for leg, item in zip(legs, keep, strict=False) if item]  # a step keeps its choice while it stays as it was; "skip": none
+    cheaper = False
     try:
         if body.change.strip():
             if is_medical(body.change):
@@ -355,6 +368,7 @@ def run(body: Ask, user_id: int | None):
             words = body.change.strip()
             gone = next((kind for kind, pattern in LEAVE_OUT.items() if pattern.match(words)), None)
             if CHEAPER.search(words):
+                cheaper = True
                 if body.total and body.total > 1:
                     budget = max(1, math.ceil(body.total) - 1)
             elif gone:
@@ -364,7 +378,10 @@ def run(body: Ask, user_id: int | None):
                     yield _event("error", code="ai_unavailable")
                     return
                 try:
-                    legs = trip_builder.clean_trip(ask_change(legs, words))["legs"]
+                    changed = trip_builder.clean_trip(ask_change(legs, words))
+                    legs = changed["legs"]
+                    start = date.fromisoformat(changed["start_date"]) if changed["start_date"] else start
+                    people = changed["travellers"] or people
                 except Exception as error:
                     log.warning("the change could not be read: %s", error)
                     yield _event("error", code="ai_unavailable")
@@ -396,11 +413,22 @@ def run(body: Ask, user_id: int | None):
 
         with SessionLocal() as db:
             options = []
+            skipped = set()
             for i, leg in enumerate(dated):
+                match = next((n for n, (old, item) in enumerate(kept) if old == legs[i] and item == "skip"), None)
+                if match is not None:  # left out by the person: it stays left out
+                    kept.pop(match)
+                    skipped.add(i)
+                    options.append([])
+                    yield _event("step", index=i, status="skipped")
+                    continue
                 yield _event("step", index=i, status="searching")
-                options.append(candidates(db, leg, people, user_id))
+                if leg["kind"] == "table":  # the second dinner of a stay is another evening
+                    dated[i]["nth"] = sum(1 for x in legs[:i] if x == legs[i])
+                options.append([x for x in candidates(db, leg, people, user_id) if x["id"] not in body.avoid])
                 if not options[i]:
-                    yield _event("step", index=i, status="nothing")
+                    too_many = leg["kind"] == "table" and people > MAX_TABLE
+                    yield _event("step", index=i, status="nothing", **({"reason": "too_many"} if too_many else {}))
 
         picks: dict[int, dict] = {}
         chosen: dict[int, dict] = {}  # steps that keep what they had
@@ -430,8 +458,10 @@ def run(body: Ask, user_id: int | None):
         yield _event("checker", status="working")
         swaps = fit_budget(dated, options, picks, budget) if budget else []
         total = round(sum(p["price"] for p in picks.values()), 2)
-        yield _event("checker", status="done", swaps=swaps, total=total, budget=budget,
-                     over=round(max(total - budget, 0), 2) if budget else 0, missing=[i for i in range(len(dated)) if i not in picks])
+        shown = body.budget if cheaper else budget  # "cheaper" is not a budget the person set
+        yield _event("checker", status="done", swaps=swaps, total=total, budget=shown,
+                     over=round(max(total - shown, 0), 2) if shown else 0, no_cheaper=bool(cheaper and body.total and total >= body.total),
+                     missing=[i for i in range(len(dated)) if i not in picks and i not in skipped])
         yield _event("done")
     except Exception:  # the stream has started: say so inside it
         log.exception("the trip agents failed")

@@ -22,6 +22,10 @@ def _t(en, ar, fr, de):
     return {"en": en, "ar": ar, "fr": fr, "de": de}
 
 
+# These take many requests on one day (seats and times are counted when asking), so one "yes" never closes the date.
+SHARED_DAY = ("ride", "ticket", "table")
+
+
 @dataclass
 class Service:
     key: str

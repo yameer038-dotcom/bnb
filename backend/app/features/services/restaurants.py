@@ -29,6 +29,8 @@ SERVICE = "restaurants"
 Cuisine = Literal["syrian", "grill", "seafood", "cafe", "sweets", "international"]
 Time = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):(00|30)$")]
 MAX_PARTY = 20
+SITTING = 90  # minutes a table holds its seats
+MAX_WAITING_TABLES = 10  # pending requests one guest may have: reserving is free, so it has to be capped
 
 router = APIRouter(prefix="/api")
 
@@ -55,7 +57,7 @@ class RestaurantAttributes(BaseModel):
 
     @model_validator(mode="after")
     def _hours(self):
-        if _minutes(self.closes) - _minutes(self.opens) < 60:
+        if _closing(self.closes) - _minutes(self.opens) < 60:
             raise ValueError("bad_hours")
         return self
 
@@ -71,10 +73,29 @@ def _minutes(time: str) -> int:
     return int(time[:2]) * 60 + int(time[3:])
 
 
+def _closing(time: str) -> int:
+    return _minutes(time) or 24 * 60  # "00:00" is midnight at the end of the day
+
+
 def slots(attributes: dict) -> list[str]:
     """The times that can be reserved: every half hour, the last one an hour before closing."""
-    first, last = _minutes(attributes["opens"]), _minutes(attributes["closes"]) - 60
+    first, last = _minutes(attributes["opens"]), _closing(attributes["closes"]) - 60
     return [f"{m // 60:02d}:{m % 60:02d}" for m in range(first, last + 1, 30)]
+
+
+def _sitting(db: Session, listing_id: str, day: date, statuses: tuple[str, ...], ignore: str = "") -> list[tuple[int, int]]:
+    """(start in minutes, people) of the requests that hold seats that day."""
+    rows = db.scalars(select(ServiceBooking).where(
+        ServiceBooking.listing_id == listing_id, ServiceBooking.status.in_(statuses), ServiceBooking.start_date == day,
+        ServiceBooking.reference != ignore, ~stale_clause(ServiceBooking, ServiceBooking.start_date, datetime.now(timezone.utc), syria_today())))
+    return [(_minutes((b.details or {}).get("time", "00:00")), (b.details or {}).get("people", 0)) for b in rows]
+
+
+def _room(taken: list[tuple[int, int]], time: str, seats: int) -> int:
+    """Seats free during the whole sitting that starts at `time`."""
+    start = _minutes(time)
+    moments = [start] + [t for t, _ in taken if start < t < start + SITTING]
+    return seats - max(sum(n for t, n in taken if t <= m < t + SITTING) for m in moments)
 
 
 def times_open(db: Session, listing: ServiceListing, day: date, people: int = 1) -> list[str]:
@@ -82,15 +103,21 @@ def times_open(db: Session, listing: ServiceListing, day: date, people: int = 1)
     a = listing.attributes
     if day < syria_today() or day.weekday() in a.get("closed_days", []):
         return []
-    taken: dict[str, int] = {}
-    rows = db.scalars(select(ServiceBooking).where(
-        ServiceBooking.listing_id == listing.id, ServiceBooking.status.in_(("pending", "accepted")), ServiceBooking.start_date == day,
-        ~stale_clause(ServiceBooking, ServiceBooking.start_date, datetime.now(timezone.utc), syria_today())))
-    for booking in rows:
-        time = (booking.details or {}).get("time", "")
-        taken[time] = taken.get(time, 0) + (booking.details or {}).get("people", 0)
+    taken = _sitting(db, listing.id, day, ("pending", "accepted"))
     now = _now() if day == syria_today() else ""
-    return [t for t in slots(a) if t > now and a["seats"] - taken.get(t, 0) >= people]
+    return [t for t in slots(a) if t > now and _room(taken, t, a["seats"]) >= people]
+
+
+def check_accept(db: Session, listing: ServiceListing, booking: ServiceBooking) -> None:
+    """The restaurant may have changed its seats or hours since the request, or the time may have passed."""
+    a, day, details = listing.attributes, booking.start_date, booking.details or {}
+    time = details.get("time", "")
+    if day.weekday() in a.get("closed_days", []):
+        raise HTTPException(409, "closed_that_day")
+    if time not in slots(a) or day == syria_today() and time <= _now():
+        raise HTTPException(409, "not_at_that_time")
+    if _room(_sitting(db, listing.id, day, ("accepted",), booking.reference), time, a["seats"]) < details.get("people", 0):
+        raise HTTPException(409, "no_table")
 
 
 class RestaurantOut(BaseModel):
@@ -211,6 +238,12 @@ def book(request: TableRequest, db: Session = Depends(get_db), user: User | None
     details = {"time": request.time, "people": request.people, "note": request.note.strip()}
 
     def still_free() -> None:  # under the booking lock, after the "same request again" check
+        mine = db.scalars(select(ServiceBooking).where(ServiceBooking.guest_id == user.id, ServiceBooking.service == SERVICE,
+                                                       ServiceBooking.status.in_(("pending", "accepted")), ServiceBooking.start_date >= syria_today())).all()
+        if any(b.listing_id == request.restaurant_id and b.start_date == request.date and b.details.get("time") == request.time for b in mine):
+            raise HTTPException(409, "already_reserved")
+        if sum(b.status == "pending" for b in mine) >= MAX_WAITING_TABLES:
+            raise HTTPException(429, "too_many_requests")
         make_table_quote(db, request)
 
     booking = create_booking(db, find_restaurant(db, request.restaurant_id), request.date, request.date + timedelta(days=1),

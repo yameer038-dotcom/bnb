@@ -72,7 +72,7 @@ def test_requests_hold_the_seats_of_their_time_only(client):
     account(client, "late@example.com", role="guest")
     assert ask(client, people=1).json()["detail"] == "no_table"
     assert "19:00" not in client.get(f"/api/restaurants/{ID}/times", params={"day": str(DAY)}).json()
-    assert ask(client, people=2, time="20:00").status_code == 201
+    assert ask(client, people=2, time="20:30").status_code == 201
     sign_in(client, "guest0@example.com")
     reference = client.get("/api/services/trips").json()[0]["reference"]
     assert client.post(f"/api/services/trips/{reference}/cancel").status_code == 200

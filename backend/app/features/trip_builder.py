@@ -94,19 +94,34 @@ class Parse(BaseModel):
     message: str = Field(min_length=3, max_length=2000)
 
 
+def _whole(value, default: int) -> int:
+    try:
+        return int(value) if value else default
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def clean_legs(legs: list[dict]) -> list[dict]:
     """Keep only well-formed legs, with sensible numbers, and fill the ride ends that are clear from the order."""
-    out = []
-    for leg in (legs or [])[:MAX_LEGS]:
+    return clean_legs_with(legs, [])[0]
+
+
+def clean_legs_with(legs: list[dict], keep: list) -> tuple[list[dict], list]:
+    """clean_legs, with `keep` (one entry per given step) kept beside the steps that stay."""
+    out, tags = [], []
+    for index, given in enumerate((legs or [])[:MAX_LEGS]):
+        # a list or an object where a word belongs is no word
+        leg = {k: v if v is None or isinstance(v, (str, int, float)) else None for k, v in given.items()} if isinstance(given, dict) else {}
+        before = len(out)
         kind = leg.get("kind")
         if kind == "stay" and leg.get("city") in CITIES:
-            out.append({"kind": "stay", "city": leg["city"], "nights": max(1, min(int(leg.get("nights") or 2), 30)),
+            out.append({"kind": "stay", "city": leg["city"], "nights": max(1, min(_whole(leg.get("nights"), 2), 30)),
                         "stay_type": leg.get("stay_type") if leg.get("stay_type") in TYPES else None})
         elif kind == "ride":
             out.append({"kind": "ride", "from_place": leg.get("from_place") if leg.get("from_place") in POINTS else None,
                         "to_place": leg.get("to_place") if leg.get("to_place") in POINTS else None})
         elif kind == "car" and leg.get("city") in CITIES:
-            out.append({"kind": "car", "city": leg["city"], "days": max(1, min(int(leg.get("days") or 1), 60)),
+            out.append({"kind": "car", "city": leg["city"], "days": max(1, min(_whole(leg.get("days"), 1), 60)),
                         "with_driver": bool(leg.get("with_driver"))})
         elif kind == "guide" and leg.get("city") in CITIES:
             out.append({"kind": "guide", "city": leg["city"], "length": "half" if leg.get("length") == "half" else "full"})
@@ -114,6 +129,8 @@ def clean_legs(legs: list[dict]) -> list[dict]:
             out.append({"kind": "event", "city": leg["city"], "category": leg.get("category") if leg.get("category") in EVENT_KINDS else None})
         elif kind == "table" and leg.get("city") in CITIES:
             out.append({"kind": "table", "city": leg["city"], "cuisine": leg.get("cuisine") if leg.get("cuisine") in CUISINES else None})
+        if len(out) > before:
+            tags.append(keep[index] if index < len(keep) else None)
     # A ride without a start begins where the trip is; without an end, it goes to the next stay.
     for i, leg in enumerate(out):
         if leg["kind"] != "ride":
@@ -124,7 +141,8 @@ def clean_legs(legs: list[dict]) -> list[dict]:
         if not leg["to_place"]:
             after = [x for x in out[i + 1:] if x["kind"] == "stay"]
             leg["to_place"] = after[0]["city"] if after else None
-    return [leg for leg in out if leg["kind"] != "ride" or (leg["from_place"] and leg["to_place"] and leg["from_place"] != leg["to_place"])]
+    good = [n for n, leg in enumerate(out) if leg["kind"] != "ride" or (leg["from_place"] and leg["to_place"] and leg["from_place"] != leg["to_place"])]
+    return [out[n] for n in good], [tags[n] for n in good]
 
 
 def clean_trip(data: dict) -> dict:
