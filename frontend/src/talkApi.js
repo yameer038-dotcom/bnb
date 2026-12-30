@@ -19,6 +19,7 @@ export const talkApi = {
   handover: () => get('/handover'),
 
   placeReviews: (placeId) => get(`/places/${id(placeId)}/reviews`),
+  reviewSummary: (placeId, lang) => get(`/places/${id(placeId)}/review-summary?lang=${lang}`),
   tripReviews: () => get('/reviews/trips'),
   writeReview: (reference, stars, text) => post('/reviews', { reference, stars, text }),
   reply: (reviewId, text) => post(`/reviews/${id(reviewId)}/reply`, { text }),

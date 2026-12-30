@@ -52,4 +52,5 @@ export const FEATURES = [
   'message-helper',
   'trip-day',
   'listing-writer',
+  'review-summaries',
 ]

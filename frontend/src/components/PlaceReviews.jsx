@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { clearDraft, useDraft } from '../drafts.js'
 import { intlLocale } from '../intlLocale.js'
 import { useLang } from '../i18n/index.js'
 import { fill, talkApi } from '../talkApi.js'
 import Rating, { Stars } from './Rating.jsx'
+import ReviewSummary from './ReviewSummary.jsx'
 
 function When({ iso }) {
   const { lang } = useLang()
@@ -46,6 +47,7 @@ export default function PlaceReviews({ place }) {
   const { t } = useLang()
   const [reviews, setReviews] = useState(null)
   const [failed, setFailed] = useState(false)
+  const listRef = useRef(null)
 
   useEffect(() => {
     talkApi.placeReviews(place.id).then(setReviews).catch(() => setFailed(true))  // not "no reviews": it did not load (FE4-08)
@@ -59,10 +61,13 @@ export default function PlaceReviews({ place }) {
         {t.reviewsTitle}
         {place.review_count > 0 && <> <Rating place={place} /></>}
       </h2>
+      {place.review_count >= 5 && (
+        <ReviewSummary placeId={place.id} onRead={() => { listRef.current?.scrollIntoView({ behavior: 'smooth' }); listRef.current?.focus({ preventScroll: true }) }} />
+      )}
       {failed && <p className="note error" role="alert">{t.errors.server}</p>}
       {reviews?.length === 0 && <p className="muted">{t.reviewsNone}</p>}
       {reviews?.length > 0 && (
-        <ul className="review-list">
+        <ul className="review-list" ref={listRef} tabIndex={-1}>
           {reviews.map((review) => (
             <li key={review.id}>
               <div className="between">
