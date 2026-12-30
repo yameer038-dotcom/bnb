@@ -9,7 +9,7 @@ export function guestTab(page, id) {
   if (page === 'medical') return ['plan', 'agents', 'trip'].includes(id) ? 'medplan' : id === 'trips' ? 'medtrips' : 'treatments'
   if (page === '' || page === 'journey' || page === 'plan') return 'plan'
   if (page === 'browse') return 'map'
-  if (page === 'family' || page === 'trips' || page === 'bookings') return 'family'
+  if (page === 'days' || page === 'family' || page === 'trips' || page === 'bookings') return 'family'
   if (page === 'saved') return 'saved'
   if (page === 'messages') return 'messages'
   if (page === 'account') return 'profile'

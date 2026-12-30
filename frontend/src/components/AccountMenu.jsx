@@ -10,6 +10,7 @@ import { useCurrency } from './Price.jsx'
 import { MenuIcon, UserIcon } from './Icons.jsx'
 import MessagesLink from './MessagesLink.jsx'
 import { SIDE_HOME } from '../platform.js'
+import { hasPlan } from '../tripDay.js'
 
 // User id -> is a doctor. Asked when the menu is first opened, not on every page, and kept until the app is reloaded.
 const doctors = new Map()
@@ -58,6 +59,7 @@ export default function AccountMenu({ onSignOut, hosting = false, platform }) {
               <>
                 <a href="#/bookings">{t.bookingsHub.title}</a>
                 <a href="#/family">{t.gd.nav.family}</a>
+                <a href="#/days">{t.days.title}</a>
                 <MessagesLink />
                 <a href="#/saved">{t.saved}</a>
                 {user.role === 'host' && <a className="menu-switch-side" href="#/hosting">{t.hm.switchToHosting}</a>}
@@ -72,6 +74,8 @@ export default function AccountMenu({ onSignOut, hosting = false, platform }) {
           <>
             <a href={signInHref()}><strong>{t.signIn}</strong></a>
             <a href={signInHref('signup')}>{t.signUp}</a>
+            {/* Offline nobody can be signed in: the way to the saved plan. */}
+            {hasPlan() && <a href="#/days">{t.days.title}</a>}
           </>
         )}
         <hr />

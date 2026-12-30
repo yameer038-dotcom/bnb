@@ -3,6 +3,7 @@
 // café computer does not see it. Language, currency and the data saver are not personal and stay.
 
 import { clearAllDrafts } from './drafts.js'
+import { forgetPlan } from './tripDay.js'
 import { SIDE_KEY } from './platform.js'
 import { localStore, sessionStore } from './storage.js'
 
@@ -17,4 +18,5 @@ export function clearPrivateData(local = localStore(), session = sessionStore())
     try { session?.removeItem(key) } catch { /* storage is blocked: nothing was kept */ }
   }
   clearAllDrafts(session)  // half-typed forms (a transfer number, a relative's phone)
+  forgetPlan(local)  // the copy of "My days" kept for offline use
 }
