@@ -1534,3 +1534,7 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .trip-review, .listing, .done-refs, .journey-tracking, .request-card, .timeline { overflow-wrap: anywhere; }
 .listing, .listing > *, .listing .service-details { min-width: 0; }
 .listing bdi, .done-refs bdi { overflow-wrap: anywhere; white-space: normal; }
+
+/* Message helper: translate a message, draft a reply. */
+.thread li .translation { background: none; border: 1px dashed currentColor; color: inherit; }
+.reply-help { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

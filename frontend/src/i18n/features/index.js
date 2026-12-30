@@ -49,4 +49,5 @@ export const FEATURES = [
   'medical-agents',
   'cash-planner',
   'ask-place',
+  'message-helper',
 ]
