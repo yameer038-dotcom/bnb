@@ -1538,3 +1538,13 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 /* Message helper: translate a message, draft a reply. */
 .thread li .translation { background: none; border: 1px dashed currentColor; color: inherit; }
 .reply-help { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* My days (#/days) */
+.days { display: flex; flex-direction: column; gap: 16px; }
+.days .dash-sub { margin-bottom: 0; }
+.days .day { padding: 0; }
+.days .day h2 { margin: 0; padding: 16px 20px 0; font-size: 18px; }
+.days .trip-steps { padding-top: 14px; }
+.days li.gone strong { text-decoration: line-through; }
+.days-saved { display: flex; flex-direction: column; gap: 4px; }
+.days .day-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }

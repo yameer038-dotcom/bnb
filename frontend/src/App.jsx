@@ -7,6 +7,7 @@ import { platformTheme, themeFor } from './theme.js'
 import Home from './pages/Home.jsx'
 import Assistant, { resetAssistant } from './pages/Assistant.jsx'
 import { clearPrivateData } from './privacy.js'
+import { forgetPlan } from './tripDay.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { DEMO } from './demo.js'
 import { GuestNav, GuestTabs, guestTab } from './components/GuestNav.jsx'
@@ -56,6 +57,7 @@ const RestaurantForm = lazyNamed(() => import('./pages/ProviderRestaurants.jsx')
 const Event = lazy(() => import('./pages/Event.jsx'))
 const FirstTime = lazy(() => import('./pages/FirstTime.jsx'))
 const FamilyTrips = lazy(() => import('./pages/FamilyTrips.jsx'))
+const Days = lazy(() => import('./pages/Days.jsx'))
 const Verification = lazy(() => import('./pages/Verification.jsx'))
 const MedicalTrip = lazy(() => import('./pages/MedicalTrip.jsx'))
 const MedicalSide = lazy(() => import('./pages/MedicalSide.jsx'))
@@ -87,7 +89,7 @@ const CarForm = lazyNamed(() => import('./pages/ProviderCars.jsx'), 'CarForm')
 //   #/bookings  #/bookings/hosting
 //   #/services  #/cars  #/car/:id  #/car/:id/book  #/provider/cars  #/provider/cars/new  #/provider/cars/edit/:id
 //   #/transport  #/ride/:id  #/guides  #/guide/:id  #/plan (Book a trip)
-//   #/family (the guest's Family trips)
+//   #/family (the guest's Family trips)  #/days (My days: the upcoming bookings day by day, kept for offline)
 //   #/restaurants  #/restaurant/:id  #/events  #/event/:id  #/first-time (First time in Syria?)
 //   #/journey (the trip builder: a whole trip, step by step)
 //   #/hosting (the hosting side's home)  #/become-host  #/signup?as=guest|host
@@ -103,7 +105,7 @@ const SERVICE_PAGES = ['services', 'cars', 'car', 'provider', 'transport', 'ride
 const HOSTING_PAGES = ['hosting', 'host', 'provider']
 const SHARED_PAGES = ['messages', 'account', 'feedback', 'credits', 'privacy', 'terms']
 // The signed-in guest's own pages, with their tabs: Plan (#/), Family trips, Saved, Messages, Profile.
-const GUEST_PAGES = ['family', 'saved', 'messages', 'account', 'trips', 'bookings']
+const GUEST_PAGES = ['days', 'family', 'saved', 'messages', 'account', 'trips', 'bookings']
 function sideFor(page) {
   let last = 'travelling'
   try {
@@ -187,7 +189,7 @@ function Shell({ lang, wanted, setLang }) {
     // Poor lines are normal here: ask again (after 2 s, then 5 s) before giving up, and never treat "could not ask" as "signed out".
     const again = (ask) => ask().catch(() => new Promise((resolve) => setTimeout(resolve, 2000)).then(ask)).catch(() => new Promise((resolve) => setTimeout(resolve, 5000)).then(ask))
     again(api.meta).then(setMeta).catch(() => setError('server'))
-    again(api.me).then(setUser).catch(() => setUser(null))
+    again(api.me).then((me) => { if (me === null) forgetPlan(); setUser(me) }).catch(() => setUser(null))
   }, [])
 
   async function signOut() {
@@ -270,6 +272,7 @@ function Shell({ lang, wanted, setLang }) {
   else if (page === 'first-time') content = <FirstTime meta={meta} />
   else if (page === 'welcome') content = <Welcome meta={meta} />
   else if (page === 'family') content = <FamilyTrips meta={meta} />
+  else if (page === 'days') content = <Days meta={meta} />
   else if (page === 'events') content = <Events meta={meta} />
   else if (page === 'restaurants') content = <Restaurants meta={meta} />
   else if (page === 'restaurant' && id) content = <Restaurant key={id} id={id} />

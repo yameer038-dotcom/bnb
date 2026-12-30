@@ -50,4 +50,5 @@ export const FEATURES = [
   'cash-planner',
   'ask-place',
   'message-helper',
+  'trip-day',
 ]

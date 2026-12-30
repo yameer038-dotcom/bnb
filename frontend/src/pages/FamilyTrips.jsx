@@ -7,7 +7,7 @@ import { useUser } from '../auth.js'
 import { money, useLang } from '../i18n/index.js'
 import { servicesApi } from '../servicesApi.js'
 import { fill, talkApi } from '../talkApi.js'
-import { groupTrips, tripItems } from '../familyGroup.js'
+import { groupTrips, steps, tripItems } from '../familyGroup.js'
 import Cover from '../components/Cover.jsx'
 import { usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
@@ -56,23 +56,7 @@ function useFamilyData(user) {
   return { data, failed, retry: () => setRound((n) => n + 1) }
 }
 
-/** The steps of one trip in order: pickups, check-ins, other services, check-outs. */
-function steps(trip) {
-  const out = []
-  for (const r of trip.items) {
-    if (r.kind === 'stay' && r.stayKind === 'day') {
-      out.push({ at: `${r.check_in} 10`, r, type: 'dayVisit' })  // one step: no check-out, no "ride home" the next day
-    } else if (r.kind === 'stay') {
-      out.push({ at: `${r.check_in} 14`, r, type: 'checkIn' })
-      out.push({ at: `${r.check_out} 11`, r, type: 'checkOut' })
-    } else {
-      out.push({ at: `${r.check_in} ${(r.details?.time ?? '09:00').slice(0, 2)}`, r, type: r.kind })
-    }
-  }
-  return out.sort((a, b) => a.at.localeCompare(b.at))
-}
-
-function statusChip(t, r) {
+export function statusChip(t, r) {
   if (r.status === 'accepted') return <Chip tone="mint">{t.statusNames.accepted}</Chip>  /* the same word as My trips */
   if (r.payment_status === 'rejected') return <Chip tone="red">{t.gd.chips.paymentRejected}</Chip>
   if (!PAID.includes(r.payment_status ?? 'unpaid')) return <Chip tone="amber">{t.gd.chips.waitingPayment}</Chip>
@@ -109,6 +93,7 @@ function TripCard({ trip, meta }) {
     if (step.type === 'transport') return fill(own ? g.pickupOwn : g.pickup, { from: point(r.details?.start), to: point(r.details?.end) })
     if (step.type === 'car_rental') return fill(g.car, { name })
     if (step.type === 'guides') return fill(g.guide, { name })
+    if (step.type === 'restaurants') return fill(t.days.table, { name })
     return fill(g.event, { name })
   }
 
@@ -204,7 +189,7 @@ function AddPerson({ meta, onSave, onCancel }) {
 }
 
 export default function FamilyTrips({ meta }) {
-  const { t, tr, lang } = useLang()
+  const { t, tr, lang, arrow } = useLang()
   const { user } = useUser()
   const { data, failed, retry } = useFamilyData(user)
   const point = usePointName(meta)
@@ -273,6 +258,7 @@ export default function FamilyTrips({ meta }) {
       <BackLink />
       <h1 className="dash-hello">{fill(g.hi, { name: firstName(user.name) })}</h1>
       <p className="dash-sub">{nextLine}</p>
+      <p className="dash-quick"><a href="#/days">{t.days.title} {arrow}</a></p>
       {loadFailed}
 
       <form className="dash-card ask-box" onSubmit={sendAsk}>
