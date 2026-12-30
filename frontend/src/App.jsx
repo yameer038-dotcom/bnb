@@ -50,6 +50,7 @@ const Guide = lazy(() => import('./pages/Guide.jsx'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner.jsx'))
 const Journey = lazy(() => import('./pages/Journey.jsx'))
 const Events = lazy(() => import('./pages/Events.jsx'))
+const Respond = lazyNamed(() => import('./components/Coordinator.jsx'), 'Respond')
 const Restaurants = lazy(() => import('./pages/Restaurants.jsx'))
 const Restaurant = lazyNamed(() => import('./pages/Restaurants.jsx'), 'Restaurant')
 const ProviderRestaurantList = lazyNamed(() => import('./pages/ProviderRestaurants.jsx'), 'ProviderRestaurantList')
@@ -269,6 +270,7 @@ function Shell({ lang, wanted, setLang }) {
   }
   else if (page === 'medical-doctor') content = user === undefined ? <p>{t.loading}</p> : <MedicalDoctor />
   else if (page === 'medical-invite') content = <MedicalInvite />
+  else if (page === 'respond') content = <Respond meta={meta} />
   else if (page === 'medical-admin') content = user === undefined ? <p>{t.loading}</p> : <MedicalAdmin />
   else if (page === 'journey') content = <Journey meta={meta} />
   else if (page === 'first-time') content = <FirstTime meta={meta} />
