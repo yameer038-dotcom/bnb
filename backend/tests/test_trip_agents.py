@@ -140,3 +140,37 @@ def test_no_ai_to_read_words_and_bad_requests(client, monkeypatch):
 def test_each_address_has_a_limit(client):
     codes = [client.post("/api/trip-agents/plan", json={"legs": LEGS[:1]}).status_code for _ in range(trip_agents.PER_IP_HOUR + 1)]
     assert codes[-1] == 429 and set(codes[:-1]) == {200}
+
+
+def test_nobody_is_offered_their_own_car_ride_or_tour(client):
+    """Booking your own listing is refused (own_listing), so the agents must not choose it: not first, and not to save money."""
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.features.services.models import ServiceListing
+    from app.models import User
+    from tests.helpers import account
+
+    def services(**body):
+        picks, check = results(run(client, legs=LEGS, **body))
+        return {i: picks[i]["item"]["id"] for i in (0, 2, 3) if i in picks}, check
+
+    account(client, "driver@example.com")
+    first, _ = services()
+    assert sorted(first) == [0, 2, 3]
+    with SessionLocal() as db:
+        me = db.scalar(select(User.id).where(User.email == "driver@example.com"))
+        for listing in db.scalars(select(ServiceListing).where(ServiceListing.id.in_(first.values()))):
+            listing.owner_id = me
+        db.commit()
+    for budget in ({}, {"budget": 1}):
+        chosen, _ = services(**budget)
+        assert not set(chosen.values()) & set(first.values())
+    with SessionLocal() as db:  # every one is theirs: the step is left open, the stay is still planned
+        for listing in db.scalars(select(ServiceListing)):
+            listing.owner_id = me
+        db.commit()
+    chosen, check = services()
+    assert chosen == {} and check["missing"] == [0, 2, 3]
+    client.cookies.clear()
+    assert sorted(services()[0]) == [0, 2, 3], "someone else can still be offered them"

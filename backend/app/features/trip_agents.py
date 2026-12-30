@@ -149,24 +149,28 @@ def _stays(db: Session, leg: dict, people: int, user_id: int | None) -> list[dic
     return search(leg.get("stay_type")) or (search(None) if leg.get("stay_type") else [])
 
 
-def _services(db: Session, leg: dict, people: int) -> list[dict]:
+def _services(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:
     from .services import cars, guides, transport
+    from .services.models import ServiceListing
 
     if leg["kind"] == "ride":
-        found = transport.drivers(start=leg["from_place"], end=leg["to_place"], passengers=people, vehicle=None, city=None, limit=CANDIDATES, db=db)
+        found = transport.drivers(start=leg["from_place"], end=leg["to_place"], passengers=people, vehicle=None, city=None, limit=0, db=db)
     elif leg["kind"] == "car":
         found = cars.cars(city=leg["city"], start=leg["start"].isoformat(), end=leg["end"].isoformat(), category=None, seats=people, gearbox=None,
-                          with_driver="1" if leg.get("with_driver") else "", delivery="", sort="total", limit=CANDIDATES, db=db)
+                          with_driver="1" if leg.get("with_driver") else "", delivery="", sort="total", limit=0, db=db)
     else:
-        found = guides.guides(city=leg["city"], day=leg["date"], language=None, specialty=None, people=people, limit=CANDIDATES, db=db)
-    return [item.model_dump(mode="json") for item in found]
+        found = guides.guides(city=leg["city"], day=leg["date"], language=None, specialty=None, people=people, limit=0, db=db)
+    if user_id:  # nobody books their own service; taken out before the cut, so that others fill the list
+        own = set(db.scalars(select(ServiceListing.id).where(ServiceListing.owner_id == user_id)))
+        found = [item for item in found if item.id not in own]
+    return [item.model_dump(mode="json") for item in found[:CANDIDATES]]
 
 
 def candidates(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:
     try:
         if leg["kind"] == "stay":
             return _stays(db, leg, people, user_id)
-        return _services(db, leg, people)
+        return _services(db, leg, people, user_id)
     except HTTPException as error:  # dates this service refuses: the step is left for the person
         log.info("no options for a %s step: %s", leg["kind"], error.detail)
         return []

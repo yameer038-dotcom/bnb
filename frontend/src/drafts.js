@@ -2,10 +2,11 @@
 // does not throw it away. It goes when the form is sent, when the tab closes, and when the person signs out
 // (privacy.js), because a transfer number or a relative's phone number is personal.
 import { useEffect, useState } from 'react'
+import { sessionStore } from './storage.js'
 
 export const DRAFT_PREFIX = 'draft:'
 
-export function loadDraft(key, fallback, session = globalThis.sessionStorage) {
+export function loadDraft(key, fallback, session = sessionStore()) {
   try {
     const raw = session?.getItem(DRAFT_PREFIX + key)
     if (raw == null) return fallback
@@ -17,16 +18,16 @@ export function loadDraft(key, fallback, session = globalThis.sessionStorage) {
   }
 }
 
-export function saveDraft(key, value, session = globalThis.sessionStorage) {
+export function saveDraft(key, value, session = sessionStore()) {
   try { session?.setItem(DRAFT_PREFIX + key, JSON.stringify(value)) } catch { /* storage is blocked or full: the form works, it just forgets */ }
 }
 
-export function clearDraft(key, session = globalThis.sessionStorage) {
+export function clearDraft(key, session = sessionStore()) {
   try { session?.removeItem(DRAFT_PREFIX + key) } catch { /* nothing was kept */ }
 }
 
 /** Every draft in this tab (used when signing out). */
-export function clearAllDrafts(session = globalThis.sessionStorage) {
+export function clearAllDrafts(session = sessionStore()) {
   try {
     const keys = []
     for (let i = 0; i < (session?.length ?? 0); i += 1) {

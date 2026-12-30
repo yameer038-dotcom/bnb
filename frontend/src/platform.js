@@ -5,6 +5,8 @@
 // The side sets the tabs and, through data-platform on the page's root, the accent colour.
 // The admin pages stay outside: they keep the travelling look.
 
+import { localStore } from './storage.js'
+
 export const SIDES = ['traverse', 'medical']
 
 // Where each side starts.
@@ -28,7 +30,7 @@ export const SIDE_KEY = 'traveller-side'
 let unsaved = null  // when storage is blocked: remembered until the page is reloaded
 
 /** 'traverse', 'medical', or null when the person has not picked yet. */
-export function readSide(storage = globalThis.localStorage) {
+export function readSide(storage = localStore()) {
   try {
     const side = storage.getItem(SIDE_KEY)
     return SIDES.includes(side) ? side : null
@@ -37,7 +39,7 @@ export function readSide(storage = globalThis.localStorage) {
   }
 }
 
-export function saveSide(side, storage = globalThis.localStorage) {
+export function saveSide(side, storage = localStore()) {
   unsaved = side
   try {
     if (storage.getItem(SIDE_KEY) !== side) storage.setItem(SIDE_KEY, side)
@@ -47,7 +49,7 @@ export function saveSide(side, storage = globalThis.localStorage) {
 }
 
 /** The side a page is on. Opening either home page is the pick itself, so it is remembered. */
-export function sideOf(page, storage = globalThis.localStorage) {
+export function sideOf(page, storage = localStore()) {
   if (page === '') saveSide('traverse', storage)
   if (page === 'medical') saveSide('medical', storage)
   return readSide(storage) ?? 'traverse'

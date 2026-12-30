@@ -14,7 +14,7 @@ function read() {
   }
 }
 
-let on = typeof localStorage === 'undefined' ? false : read()
+let on = read()  // read() also covers no storage at all (the tests)
 
 export const isDataSaver = () => on
 

@@ -4,11 +4,12 @@
 
 import { clearAllDrafts } from './drafts.js'
 import { SIDE_KEY } from './platform.js'
+import { localStore, sessionStore } from './storage.js'
 
 export const PRIVATE_LOCAL_KEYS = ['family-people', 'journey', SIDE_KEY]
 export const PRIVATE_SESSION_KEYS = ['assistant-ask']
 
-export function clearPrivateData(local = globalThis.localStorage, session = globalThis.sessionStorage) {
+export function clearPrivateData(local = localStore(), session = sessionStore()) {
   for (const key of PRIVATE_LOCAL_KEYS) {
     try { local?.removeItem(key) } catch { /* storage is blocked: nothing was kept */ }
   }
