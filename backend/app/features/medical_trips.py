@@ -45,6 +45,7 @@ def _t(en, ar, fr, de):
 
 
 PROCEDURES = {
+    "dental_exam": _t("Dental examination and treatment plan", "معاينة أسنان وخطة علاج", "Examen dentaire et plan de traitement", "Zahnuntersuchung mit Behandlungsplan"),
     "dental_implants": _t("Dental implants", "زراعة الأسنان", "Implants dentaires", "Zahnimplantate"),
     "dental_veneers": _t("Veneers and crowns", "قشور وتيجان الأسنان", "Facettes et couronnes", "Veneers und Kronen"),
     "teeth_whitening": _t("Teeth cleaning and whitening", "تنظيف وتبييض الأسنان", "Détartrage et blanchiment", "Zahnreinigung und Bleaching"),
@@ -53,6 +54,22 @@ PROCEDURES = {
     "health_checkup": _t("Full health check-up", "فحص صحي شامل", "Bilan de santé complet", "Umfassender Gesundheitscheck"),
 }
 ProcedureKey = Literal[tuple(PROCEDURES)]
+
+
+# What a person may mention about their teeth, passed to the dentist who examines them. It decides nothing.
+MENTIONS = ("root_canal", "bridge", "braces", "implants", "veneers", "whitening", "extraction", "filling")
+Mention = Literal[MENTIONS]
+
+
+def add_demo_exam(db: Session) -> None:
+    """An example database made before the examination existed gets it on its made-up dental clinics."""
+    if production():
+        return
+    for clinic in db.scalars(select(MedicalClinic).where(MedicalClinic.id.like("clinic-demo-%"))):
+        keys = [p["key"] for p in clinic.procedures]
+        if "dental_exam" not in keys and any(k in ("dental_implants", "dental_veneers") for k in keys):
+            clinic.procedures = [{"key": "dental_exam", "price": 30, "nights": 1, "visit_days": [1]}, *clinic.procedures]
+    db.commit()
 
 
 class MedicalClinic(Base):
@@ -88,7 +105,7 @@ class MedicalTrip(Base):
 _DEMO = [
     (("Demo Dental Centre", "مركز الأسنان التجريبي", "Centre dentaire (démo)", "Demo-Zahnzentrum"), "damascus",
      ("Mezzeh", "المزة", "Mazzé", "Mezzeh"),
-     [("dental_implants", 450, 6, [1, 2, 5]), ("dental_veneers", 900, 7, [1, 4, 6]), ("teeth_whitening", 80, 2, [1])]),
+     [("dental_exam", 30, 1, [1]), ("dental_implants", 450, 6, [1, 2, 5]), ("dental_veneers", 900, 7, [1, 4, 6]), ("teeth_whitening", 80, 2, [1])]),
     (("Demo Eye Clinic", "عيادة العيون التجريبية", "Clinique des yeux (démo)", "Demo-Augenklinik"), "damascus",
      ("Bab Touma", "باب توما", "Bab Touma", "Bab Tuma"),
      [("lasik", 600, 4, [1, 2, 3]), ("health_checkup", 150, 3, [1, 2])]),
@@ -97,10 +114,10 @@ _DEMO = [
      [("hair_transplant", 1100, 4, [1, 3])]),
     (("Demo Aleppo Medical Centre", "مركز حلب الطبي التجريبي", "Centre médical d'Alep (démo)", "Demo-Medizinzentrum Aleppo"),
      "aleppo", ("Aziziyeh", "العزيزية", "Aziziyé", "Aziziyeh"),
-     [("dental_implants", 400, 6, [1, 2, 5]), ("lasik", 550, 4, [1, 2, 3]), ("health_checkup", 120, 3, [1, 2])]),
+     [("dental_exam", 25, 1, [1]), ("dental_implants", 400, 6, [1, 2, 5]), ("lasik", 550, 4, [1, 2, 3]), ("health_checkup", 120, 3, [1, 2])]),
     (("Demo Coast Dental Clinic", "عيادة أسنان الساحل التجريبية", "Clinique dentaire de la côte (démo)",
       "Demo-Zahnklinik an der Küste"), "latakia", ("Corniche", "الكورنيش", "Corniche", "Uferpromenade"),
-     [("dental_veneers", 850, 7, [1, 4, 6]), ("teeth_whitening", 70, 2, [1])]),
+     [("dental_exam", 25, 1, [1]), ("dental_veneers", 850, 7, [1, 4, 6]), ("teeth_whitening", 70, 2, [1])]),
 ]
 
 
@@ -356,6 +373,7 @@ class TripRequest(BaseModel):
     departure_driver: str | None = Field("", max_length=80)
     shuttle_driver: str | None = Field("", max_length=80)
     phone: str = Field(max_length=32)
+    asked: list[Mention] = Field(default_factory=list, max_length=len(MENTIONS))  # what they mentioned, for the dentist
 
 
 def _trip_out(db: Session, trip: MedicalTrip) -> dict:
@@ -387,6 +405,8 @@ def request_trip(body: TripRequest, db: Session = Depends(get_db), user: User = 
         "airport": body.airport, "selected": result["selected"], "stay_name": stay["name"] if stay else None,
         "cost": result["cost"], "schedule": [{"date": r["date"].isoformat(), "kind": r["kind"]} for r in result["schedule"]],
     }
+    if body.asked:
+        package["asked"] = sorted(set(body.asked))
     with accept_lock:  # the check and the save together: identical requests at once make one trip
         db.refresh(user)
         if user.email.endswith("@deleted.invalid"):  # the account was deleted while we were pricing: keep nothing of theirs

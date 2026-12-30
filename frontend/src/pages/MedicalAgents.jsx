@@ -138,6 +138,14 @@ export default function MedicalAgents({ meta }) {
             <progress max={ORDER.length} value={finished} aria-label={a.planning} />
             <span className="muted">{fill(a.ofN, { n: finished, total: ORDER.length })}</span>
           </div>
+          {plan?.exam && (
+            <div className="note" role="status">
+              <p><strong>{a.examText}</strong></p>
+              {plan.mentioned.length > 0 && <p>{fill(a.mentioned, { what: plan.mentioned.map((k) => a.said[k]).join(' · ') })}</p>}
+              {plan.child && <p>{a.child}</p>}
+              {plan.urgent && <p><strong>{a.urgent}</strong></p>}
+            </div>
+          )}
           <ol className="agent-list" aria-live="polite">
             {ORDER.map((key) => {
               const state = run.steps[key]?.status ?? 'next'

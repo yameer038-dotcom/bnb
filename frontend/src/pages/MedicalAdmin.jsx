@@ -15,7 +15,7 @@ import { usePointName } from '../components/ServiceParts.jsx'
 import { useMeta } from '../components/ServiceRequest.jsx'
 
 const LANGS = ['ar', 'en', 'fr', 'de']
-const PROCEDURES = ['dental_implants', 'dental_veneers', 'teeth_whitening', 'lasik', 'hair_transplant', 'health_checkup']
+const PROCEDURES = ['dental_exam', 'dental_implants', 'dental_veneers', 'teeth_whitening', 'lasik', 'hair_transplant', 'health_checkup']
 const COSTS = ['treatment', 'stay', 'arrival', 'departure', 'shuttle']
 const STATUS_CLASS = { requested: 'pending', confirmed: 'accepted', declined: 'declined', cancelled: 'cancelled' }
 

@@ -67,3 +67,5 @@ def init_db() -> None:
             )
             db.commit()
         fill_details(db)
+        from .features.medical_trips import add_demo_exam
+        add_demo_exam(db)

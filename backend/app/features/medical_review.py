@@ -259,7 +259,7 @@ def doctor_trips(response: Response, db: Session = Depends(get_db), user: User =
         "start": t.start_date, "end": t.end_date, "guests": t.guests, "patient_name": names.get(t.user_id),
         "files": files.get(t.reference, 0),
         "review": _review_out(current[t.reference]) if t.reference in current else None,
-        "awaiting": awaiting(t.reference),
+        "awaiting": awaiting(t.reference), "asked": t.package.get("asked", []),
     } for t in trips]
     for reference in references:  # names and file counts were shown: each trip goes in the access log
         log_access(db, user, reference, "view")

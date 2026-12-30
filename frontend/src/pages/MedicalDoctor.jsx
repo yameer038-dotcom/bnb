@@ -254,6 +254,7 @@ function Case({ trip, version, onAnswered, onNewFiles }) {
       </div>
       <span>{tr(trip.procedure_name)} · <bdi>{tr(trip.clinic_name)}</bdi></span>
       <span className="muted">{day(trip.start)} – {day(trip.end)} · {m.travellers}: {trip.guests} · <bdi dir="ltr">{trip.reference}</bdi></span>
+      {trip.asked?.length > 0 && <span className="note">{fill(t.ma.mentioned, { what: trip.asked.map((k) => t.ma.said[k]).join(' · ') })}</span>}
       <span className="muted">{m.statuses[trip.status] ?? trip.status} · {fill(m.fileCount, { n: trip.files })}</span>
       <button type="button" className="outline" aria-expanded={open} aria-controls={opened ? panel : undefined}
         aria-label={`${open ? m.close : m.open}: ${patient} (${trip.reference})`}

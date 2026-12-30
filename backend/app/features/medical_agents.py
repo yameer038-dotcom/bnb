@@ -220,6 +220,32 @@ def read(text: str) -> tuple[dict, list[str]]:
     return fields, [name for name, on in (("date", unclear), ("money", other_money and not budget)) if on]
 
 
+# Words about the person's own teeth: then a dentist's examination is planned, whatever else they say.
+OWN_TEETH = re.compile(r"\b(?:tooth|teeth|toothache|dent\w*|zahn\w*|root canal|braces|bridge for|orthodont\w*|appareil dentaire|zahnspange|wurzelbehandlung)\b"
+                       r"|(?<!\w)(?:[لوبف])?(?:ال)?(?:اسنان|اسناني|سناني|سني|سنان|ضرس|ضرسي|اضراس|تقويم|عصب)(?:ي|ك|ه)?(?!\w)")
+SAID = {  # in the order of medical_trips.MENTIONS
+    "root_canal": r"root canal|nerve|devitalisation|canal radiculaire|wurzelbehandlung|عصب",
+    "bridge": r"\bbridge\b|\bpont dentaire\b|\bbruck\w*|\bbrucke\b|جسر",
+    "braces": r"braces|orthodont\w*|appareil dentaire|zahnspange|تقويم",
+    "implants": r"implants?\b|implantat\w*|زراعه",
+    "veneers": r"veneers?|crowns?\b|facettes?|couronnes?|zahnkron\w*|قشور|تلبيس|تيجان",
+    "whitening": r"whitening|blanchiment|bleaching|zahnreinigung|تبييض|تنظيف",
+    "extraction": r"extraction|pull\w* (?:a )?(?:tooth|teeth)|arracher|ziehen|خلع|قلع",
+    "filling": r"filling|plombage|fullung|حشوه",
+}
+URGENT = re.compile(r"\b(?:hurts?|hurting|pains?|painful|ache|aches|aching|toothache|bleeding|swollen|douleurs?|schmerz\w*|weh|blut\w*)\b|\bmal aux?\b|وجع|يوجع|بيوجع|نزيف|ورم|(?<!\w)الم(?!\w)")
+CHILD = re.compile(r"\b(?:my (?:son|daughter|child|kid)|mon fils|ma fille|mon enfant|mein sohn|meine tochter|mein kind)\b|(?<!\w)(?:ل)?(?:ابني|بنتي|ولدي|طفلي|لابني|لبنتي|لولدي|لطفلي)(?!\w)")
+# These need the dentist to look first, so one of them alone is not a treatment the app can price.
+NEEDS_EXAM = ("root_canal", "bridge", "braces", "extraction", "filling")
+
+
+def about_teeth(text: str) -> dict:
+    """What was mentioned about teeth, whether it sounds urgent and whether a child travels. Decides no treatment."""
+    query = _letters(text)
+    mentioned = [key for key, pattern in SAID.items() if re.search(pattern, query)] if OWN_TEETH.search(query) else []
+    return {"teeth": bool(OWN_TEETH.search(query)), "mentioned": mentioned, "urgent": bool(URGENT.search(query)), "child": bool(CHILD.search(query))}
+
+
 def understand(body: Ask) -> tuple[dict, list[str]]:
     """What the page set, then what the rules read, then (for what is still open) what the model read; and what must be asked."""
     said, unusable = read(body.message) if body.message.strip() else ({}, [])
@@ -244,6 +270,11 @@ def understand(body: Ask) -> tuple[dict, list[str]]:
     fields = {k: getattr(body, k) or said.get(k) for k in ("procedure", "city", "start", "guests", "budget")}
     if fields["procedure"] not in PROCEDURES:
         fields["procedure"] = None
+    # Not one clear treatment, or several, or one a dentist must look at first: plan the examination. Never a guess.
+    about = about_teeth(body.message)
+    if not body.procedure and about["teeth"] and (not fields["procedure"] or fields["procedure"].startswith(("dental", "teeth"))
+                                                  and any(m in NEEDS_EXAM for m in about["mentioned"])):
+        fields["procedure"] = "dental_exam"
     asked_for = [code for name, key, code in (("date", "start", "date_needed"), ("money", "budget", "dollars_needed")) if name in unusable and not fields[key]]
     return fields, asked_for
 
@@ -286,8 +317,13 @@ def run(body: Ask, user_id: int | None = None):
             return
         start = asked["start"] or syria_today() + timedelta(days=IN_DAYS)
         guests = asked["guests"] or 1
+        about = about_teeth(body.message)
+        exam = asked["procedure"] == "dental_exam"
+        if about["child"] and not asked["guests"]:
+            guests = 2  # the child and a parent
         yield _event("planner", status="done", **{**asked, "start": start, "guests": guests},
-                     assumed=[k for k in ("start", "guests") if not asked[k]])
+                     assumed=[k for k in ("start", "guests") if not asked[k]], exam=exam, mentioned=about["mentioned"] if exam else [],
+                     urgent=exam and about["urgent"], child=about["child"])
         with SessionLocal() as db:
             yield _event("clinic", status="working")
             clinics = clinics_for(db, asked["procedure"])
@@ -329,6 +365,8 @@ def run(body: Ask, user_id: int | None = None):
                          left=round(budget - total, 2) if budget and total <= budget else 0,
                          over=round(total - budget, 2) if budget and total > budget else 0, missing=trip["missing"])
         chosen = {key: value or "" for key, value in trip["selected"].items()}  # "": still wanted, so the page says it is missing
+        if exam and about["mentioned"]:
+            chosen["asked"] = ",".join(about["mentioned"])
         yield _event("done", trip={"clinic_id": clinic["id"], "procedure": asked["procedure"], "start": start, "guests": guests,
                                    "airport": airport, "budget": budget, **chosen})
     except HTTPException as error:  # a date in the past, too many people…

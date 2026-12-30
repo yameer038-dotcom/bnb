@@ -665,7 +665,7 @@ TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "procedure": {"anyOf": [{"type": "string", "enum": ["dental_implants", "dental_veneers", "teeth_whitening", "lasik",
+                "procedure": {"anyOf": [{"type": "string", "enum": ["dental_exam", "dental_implants", "dental_veneers", "teeth_whitening", "lasik",
                                                                     "hair_transplant", "health_checkup"]}, {"type": "null"}]},
                 "city": {"anyOf": [{"type": "string", "enum": list(CITIES)}, {"type": "null"}]},
             },

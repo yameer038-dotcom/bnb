@@ -1,4 +1,5 @@
 {
+  "dental_exam": ["dental exam", "dental examination", "dental check", "dentist visit", "see a dentist", "examen dentaire", "zahnuntersuchung", "معاينة أسنان", "فحص أسنان", "فحص الأسنان"],
   "hair_transplant": ["hair transplant", "hair transplantation", "hair implant", "hair implants", "fue", "greffe de cheveux", "greffe capillaire", "haartransplantation", "haarverpflanzung", "haare transplantieren", "زراعة الشعر", "زراعة شعر", "زرع الشعر", "زرع شعر", "ازرع شعر"],
   "dental_implants": ["dental implant", "dental implants", "tooth implant", "teeth implants", "implant", "implants", "implant dentaire", "implants dentaires", "zahnimplantat", "zahnimplantate", "implantat", "implantate", "زراعة الأسنان", "زراعة أسنان", "زراعة سنان", "زرع أسنان"],
   "dental_veneers": ["veneer", "veneers", "crown", "crowns", "dental crowns", "facette", "facettes", "couronne dentaire", "couronnes dentaires", "facettes et couronnes", "zahnkrone", "zahnkronen", "قشور", "قشور أسنان", "فينير", "تيجان الأسنان", "تلبيس أسنان"],

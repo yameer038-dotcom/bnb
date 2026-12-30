@@ -9,6 +9,7 @@ import pytest
 from app import gemini
 from app.clock import syria_today
 from app.features import medical_agents
+from tests.helpers import account
 from app.features.said_dates import said_day
 
 
@@ -64,11 +65,44 @@ def test_words_are_read_without_the_ai():
         assert medical_agents.named_treatment(words) == key, words
 
 
-@pytest.mark.parametrize("words", ["my tooth hurts, what do I need?", "which treatment is best for me", "dentist in Damascus", "I am losing my hair", "ضرسي عم يوجعني"])
+@pytest.mark.parametrize("words", ["which treatment is best for me", "I am losing my hair", "my eyes are tired, what do I need?", "is lasik suitable"])
 def test_a_complaint_never_becomes_a_treatment(client, words):
     events = run(client, message=words)
     assert events[-1]["type"] == "error" and events[-1]["code"] == "treatment_needed"
     assert not [e for e in events if e["type"] == "clinic"]
+
+
+@pytest.mark.parametrize("words, mentioned", [
+    ("my tooth hurts, what do I need?", []), ("dentist in Damascus", []), ("ضرسي عم يوجعني", []),
+    ("سحب عصب لسني وتركيب جسر و تقويم لابني", ["root_canal", "bridge", "braces"]), ("a root canal and a bridge for my teeth", ["root_canal", "bridge"]),
+    ("I don't want veneers, my tooth hurts", ["veneers"]), ("veneers or implants for my teeth", ["implants", "veneers"]), ("braces for my daughter's teeth", ["braces"]),
+])
+def test_anything_unclear_about_teeth_becomes_an_examination_never_a_treatment(client, words, mentioned):
+    events = run(client, message=words, start=later())
+    planned = last(events, "planner")
+    assert (planned["procedure"], planned["exam"], planned["mentioned"]) == ("dental_exam", True, mentioned)
+    assert events[-1]["type"] == "done" and events[-1]["trip"]["procedure"] == "dental_exam"
+
+
+def test_pain_is_said_and_a_child_brings_a_parent(client):
+    planned = last(run(client, message="سني بيوجعني، وتقويم لابني", start=later()), "planner")
+    assert planned["urgent"] and planned["child"] and planned["guests"] == 2
+    assert last(run(client, message="veneers in Damascus", start=later()), "planner")["exam"] is False
+    assert medical_agents.about_teeth("بعد كم سنين بدي زور الشام")["teeth"] is False
+
+
+def test_what_was_mentioned_reaches_the_request(client):
+    account(client, "patient@example.com", role="guest")
+    trip = run(client, message="root canal and bridge for my tooth", start=later())[-1]["trip"]
+    body = {k: trip[k] for k in ("clinic_id", "procedure", "start", "guests", "airport")}
+    made = client.post("/api/medical/trips", json={**body, "phone": "+963944123456", "asked": trip["asked"].split(",")})
+    assert made.status_code == 201, made.text
+    from app.db import SessionLocal
+    from app.features.medical_trips import MedicalTrip
+
+    with SessionLocal() as db:
+        assert db.query(MedicalTrip).one().package["asked"] == ["bridge", "root_canal"]
+    assert client.post("/api/medical/trips", json={**body, "phone": "+963944123456", "asked": ["anything"]}).status_code == 422
 
 
 @pytest.mark.parametrize("words", [
@@ -82,7 +116,8 @@ def test_a_complaint_never_becomes_a_treatment(client, words):
 ])
 def test_a_refused_or_doubtful_treatment_is_for_the_person_to_pick(client, words):
     assert medical_agents.named_treatment(words) is None
-    assert run(client, message=words)[-1]["code"] == "treatment_needed"
+    out = run(client, message=words, start=later())
+    assert out[-1].get("code") == "treatment_needed" or out[-1]["trip"]["procedure"] == "dental_exam"
     # picked on the page, with the same words: planned
     assert last(run(client, message=words, procedure="dental_veneers", start=later()), "done")["trip"]["procedure"] == "dental_veneers"
 

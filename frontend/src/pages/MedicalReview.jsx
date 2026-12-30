@@ -36,7 +36,7 @@ const AIRPORTS = ['damascus', 'aleppo', 'latakia']
 
 function readTrip() {
   const p = hashParams()
-  return { clinic_id: p.clinic_id ?? '', procedure: p.procedure ?? '', start: p.start ?? '', guests: Number(p.guests) || 1, airport: p.airport ?? '', budget: Number(p.budget) || 0,
+  return { clinic_id: p.clinic_id ?? '', procedure: p.procedure ?? '', start: p.start ?? '', guests: Number(p.guests) || 1, airport: p.airport ?? '', budget: Number(p.budget) || 0, asked: p.asked ?? '',
     ...Object.fromEntries(PARTS.map((k) => [k, p[k] ?? ''])) }
 }
 
@@ -78,7 +78,7 @@ export default function MedicalReview({ meta }) {
   const [sendError, setSendError] = useState('')
   const phoneRef = useRef(null)
   const set = (changes) => { setNote(''); setTrip((x) => ({ ...x, ...changes })) }
-  const { budget, ...asked } = trip
+  const { budget, asked: mentioned, ...asked } = trip
   const key = JSON.stringify(asked)
   const complete = Boolean(trip.clinic_id && trip.procedure && trip.start)
   const fresh = plan && planFor === key  // the price on screen is for the trip on screen
@@ -130,7 +130,7 @@ export default function MedicalReview({ meta }) {
     try {
       // What is on screen is what is asked for: a part with nothing in it is left out, not filled in by the server.
       const picks = Object.fromEntries(PARTS.map((k) => [k, plan.selected[k] ?? 'none']))
-      setSent(await medicalApi.request({ clinic_id: trip.clinic_id, procedure: trip.procedure, start: trip.start, guests: trip.guests, airport: trip.airport, ...picks, phone: asciiDigits(phone).trim() }))
+      setSent(await medicalApi.request({ clinic_id: trip.clinic_id, procedure: trip.procedure, start: trip.start, guests: trip.guests, airport: trip.airport, ...picks, ...(mentioned && { asked: mentioned.split(',').filter((k) => k in a.said) }), phone: asciiDigits(phone).trim() }))
     } catch (e) {
       setSendError(e.message)
       if (['stay_not_available', 'driver_not_found', 'own_listing'].includes(e.message)) { setTrip((x) => ({ ...x, ...pickAgain(x) })); setAttempt((n) => n + 1) }
