@@ -214,10 +214,50 @@ def _event_rows() -> list[dict]:
         })
     return rows
 
+# (name, city, street or quarter, cuisine, opens, closes, seats, price per person, closed weekdays, family, about)
+RESTAURANTS = [
+    (("Old Courtyard Table", "مائدة الدار العتيقة"), "damascus", ("Old City", "الشام القديمة"), "syrian", "12:00", "23:30", 60, 15, [], True,
+     ("Damascene dishes around a fountain.", "أكلات شامية حوالين البحرة.")),
+    (("Qasioun View Grill", "مشاوي إطلالة قاسيون"), "damascus", ("Muhajireen", "المهاجرين"), "grill", "17:00", "23:30", 80, 18, [], True,
+     ("Grills with the city lights below.", "مشاوي وأضواء المدينة تحتك.")),
+    (("Citadel Kitchen", "مطبخ القلعة"), "aleppo", ("By the citadel", "جنب القلعة"), "syrian", "12:00", "23:00", 50, 14, [], True,
+     ("Kebab with cherries and Aleppo mezze.", "كباب بالكرز ومازة حلبية.")),
+    (("Baron Sweets House", "بيت حلويات البارون"), "aleppo", ("Al Aziziyah", "العزيزية"), "sweets", "10:00", "22:00", 30, 6, [], True,
+     ("Pistachio sweets and coffee.", "حلويات بالفستق وقهوة.")),
+    (("Orontes Waterwheel Cafe", "قهوة ناعورة العاصي"), "hama", ("By the waterwheels", "عند النواعير"), "cafe", "09:00", "23:00", 40, 7, [], True,
+     ("Breakfast and tea by the river.", "فطور وشاي عالنهر.")),
+    (("Homs Family Table", "سفرة العيلة الحمصية"), "homs", ("Al Waer", "الوعر"), "syrian", "12:00", "22:00", 45, 12, [4], True,
+     ("Home cooking, closed on Fridays.", "طبخ بيت، مسكّر يوم الجمعة.")),
+    (("Arwad Fish House", "بيت سمك أرواد"), "tartus", ("The Corniche", "الكورنيش"), "seafood", "12:00", "23:00", 70, 22, [], True,
+     ("The morning's catch, facing the island.", "صيد اليوم، قبالة الجزيرة.")),
+    (("Blue Coast Terrace", "تراس الساحل الأزرق"), "latakia", ("Southern Corniche", "الكورنيش الجنوبي"), "seafood", "13:00", "23:30", 90, 20, [], True,
+     ("Seafood and mezze by the water.", "مأكولات بحرية ومازة عالمي.")),
+    (("Lattakia Espresso Lab", "مختبر القهوة باللاذقية"), "latakia", ("The American Quarter", "الأمريكان"), "cafe", "08:00", "22:00", 25, 6, [], True,
+     ("Good coffee and light lunches.", "قهوة طيبة وغدا خفيف.")),
+    (("Palmyra Oasis Table", "مائدة واحة تدمر"), "palmyra", ("By the oasis", "عند الواحة"), "international", "11:00", "22:00", 35, 13, [], True,
+     ("Under the palms, near the ruins.", "تحت النخيل، قريب من الآثار.")),
+]
+
+
+def _restaurant_rows() -> list[dict]:
+    rows = []
+    for i, ((en, ar), city, (area_en, area_ar), cuisine, opens, closes, seats, price, closed, family, (about_en, about_ar)) in enumerate(RESTAURANTS):
+        row_id = f"restaurant-ex-{i + 1:03d}"
+        area = _t(area_en, area_ar, area_en, area_en)
+        lat, lng = approx_location(row_id, city, area)
+        rows.append({
+            "id": row_id, "service": "restaurants", "position": 400 + i, "owner_id": None, "provider_name": None,
+            "title": _t(en, ar, en, en), "about": _t(about_en, about_ar, about_en, about_en), "area": area, "city": city,
+            "price": price, "photos": [], "status": "live", "lat": lat, "lng": lng,
+            "attributes": {"cuisine": cuisine, "opens": opens, "closes": closes, "seats": seats, "price_per_person": price,
+                           "closed_days": closed, "family": family},
+        })
+    return rows
+
 
 def make_demo_services() -> list[dict]:
-    """Every example listing (cars, drivers, guides, events) as table rows; the same every time."""
-    return make_demo_cars() + _driver_rows() + _guide_rows() + _event_rows()
+    """Every example listing (cars, drivers, guides, events, restaurants) as table rows; the same every time."""
+    return make_demo_cars() + _driver_rows() + _guide_rows() + _event_rows() + _restaurant_rows()
 
 
 def add_demo_services(db: Session) -> int:

@@ -6,6 +6,7 @@ a status ("live" or "soon") and a booking pattern:
 - "ride": one trip from A to B at a time (transport)
 - "slot": half or a whole day on one date (tourist guides)
 - "ticket": seats on one date (events)
+- "table": seats at one time on a date (restaurants)
 - "trip": a plan made of other bookings (trip planner)
 
 A live service registers a pydantic model that checks the `attributes` of its
@@ -55,6 +56,9 @@ SERVICES: dict[str, Service] = {
                    "حفلات وسهرات تراثية ومعارض أكل ومهرجانات، مع التذاكر.",
                    "Concerts, soirées patrimoine, foires gourmandes et festivals, avec billets.",
                    "Konzerte, Kulturabende, Essensmärkte und Festivals, mit Tickets.")),
+        Service("restaurants", _t("Restaurants", "مطاعم", "Restaurants", "Restaurants"), "table", "live", "table",
+                _t("Reserve a table. Nothing to pay until you eat.", "احجز طاولة. ما بتدفع شي قبل ما تاكل.",
+                   "Réservez une table. Rien à payer avant le repas.", "Reservieren Sie einen Tisch. Bezahlt wird erst beim Essen.")),
         Service("trip_planner", _t("Book a trip", "خطّط رحلتك", "Réserver un voyage", "Reise buchen"), "trip", "live", "trip",
                 _t("A stay, a car or driver and a guide, planned together.", "إقامة وسيارة أو سائق ومرشد، في خطة واحدة.",
                    "Un logement, une voiture ou un chauffeur et un guide, organisés ensemble.",

@@ -7,6 +7,7 @@
 - transport.py: drivers for airport pick-ups and rides between cities
 - guides.py: tourist guides for half or full days
 - events.py: events with tickets (dates or every week, seats per date)
+- restaurants.py: tables by date and time, free to reserve
 - trips.py: a trip plan made of the other services (GET /api/trip-plan)
 - demo_cars.py, demo_services.py: example cars, drivers and guides
 
@@ -17,7 +18,7 @@ tables and booking rules. See docs/FEATURES.md.
 from fastapi import APIRouter
 from sqlalchemy import event, func, inspect, select
 
-from . import cars, events, guides, transport, trips
+from . import cars, events, guides, restaurants, transport, trips
 from .bookings import admin_router
 from .bookings import router as bookings_router
 from .models import ServiceListing
@@ -37,6 +38,7 @@ router.include_router(cars.router)
 router.include_router(transport.router)
 router.include_router(guides.router)
 router.include_router(events.router)
+router.include_router(restaurants.router)
 router.include_router(trips.router)
 
 
