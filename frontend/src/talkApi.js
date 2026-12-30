@@ -12,6 +12,9 @@ export const talkApi = {
   unread: () => get('/conversations/unread'),
   thread: (conversationId) => get(`/conversations/${id(conversationId)}`),
   sendMessage: (conversationId, text) => post(`/conversations/${id(conversationId)}/messages`, { text }),
+  messageHelper: (conversationId) => get(`/conversations/${id(conversationId)}/helper`),
+  translateMessage: (conversationId, messageId, lang) => post(`/conversations/${id(conversationId)}/messages/${id(messageId)}/translate`, { lang }),
+  suggestReply: (conversationId, lang, topic = null) => post(`/conversations/${id(conversationId)}/suggest-reply`, { lang, topic }),
 
   handover: () => get('/handover'),
 

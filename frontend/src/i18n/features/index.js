@@ -46,4 +46,5 @@ export const FEATURES = [
   'compact',
   'home-search',
   'medical-agents',
+  'message-helper',
 ]
