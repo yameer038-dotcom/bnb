@@ -287,11 +287,11 @@ export function DoctorWork() {
           <div key={key} className="stack-tight">
             <h3>{c[key]} ({work[key].length})</h3>
             {work[key].map((row) => (
-              <article key={row.reference} className="listing">
+              <div key={row.reference} className="listing">
                 <span><bdi>{row.patient_name}</bdi> · {day(row.start)} – {day(row.end)} · <bdi dir="ltr">{row.reference}</bdi></span>
-                {Form && <button type="button" className="outline" aria-expanded={open === key + row.reference} onClick={() => { setDone(false); setOpen(open === key + row.reference ? '' : key + row.reference) }}>{c.open}</button>}
+                {Form && <button type="button" className="outline" aria-expanded={open === key + row.reference} aria-label={`${c[key]}: ${row.patient_name} (${row.reference})`} onClick={() => { setDone(false); setOpen(open === key + row.reference ? '' : key + row.reference) }}>{c[key]}</button>}
                 {Form && open === key + row.reference && <Form reference={row.reference} onDone={finished} />}
-              </article>
+              </div>
             ))}
           </div>
         )

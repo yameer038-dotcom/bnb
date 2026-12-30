@@ -119,7 +119,7 @@ test.describe('in English', () => {
     await page.goto(`/#/place/p-demo-host?check_in=${inDays(60)}&check_out=${inDays(62)}&guests=2`)
     await expect(page.getByRole('heading', { level: 1, name: 'Test farm (your host account)' })).toBeVisible()
     await expect(page.locator('.gallery-wrap img, .gallery-wrap .cover').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'About this place' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'About this place', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: /House rules/i })).toBeVisible()
     await expect(page.getByText(/Moderate/).first()).toBeVisible() // the home's cancellation rule
     await expect(page.getByRole('heading', { name: 'Reviews' }).first()).toBeVisible()
