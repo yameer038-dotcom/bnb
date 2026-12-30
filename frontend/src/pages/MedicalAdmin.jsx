@@ -6,6 +6,7 @@ import { syriaToday } from '../syriaDate.js'
 import { servicesApi } from '../servicesApi.js'
 import { useUser } from '../auth.js'
 import { ClinicFileAdmin } from '../components/ClinicFile.jsx'
+import { Complaints } from '../components/MedicalCare.jsx'
 import { money, useLang } from '../i18n/index.js'
 import BackLink from '../components/BackLink.jsx'
 import MedicalDoctors from '../components/MedicalDoctors.jsx'
@@ -366,13 +367,14 @@ export default function MedicalAdmin() {
       <BackLink />
       <h1>{t.medAdmin.title}</h1>
       <div className="admin-tabs" role="tablist">
-        {['trips', 'clinics', 'doctors'].map((name) => (
-          <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{t.medAdmin.tabs[name]}</button>
+        {['trips', 'clinics', 'doctors', 'complaints'].map((name) => (
+          <button key={name} type="button" role="tab" className="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name === 'complaints' ? t.care.complaintsTab : t.medAdmin.tabs[name]}</button>
         ))}
       </div>
       {tab === 'trips' && <Trips />}
       {tab === 'clinics' && <Clinics />}
       {tab === 'doctors' && <MedicalDoctors />}
+      {tab === 'complaints' && <Complaints />}
     </section>
   )
 }

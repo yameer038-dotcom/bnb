@@ -1569,3 +1569,13 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .thread li p.scam-warn { background: #fbe9cc; color: #7a4a0b; font-size: 0.9rem; }
 .clinic-file ul, .clinic-check { list-style: none; padding: 0; }
 .clinic-check { display: flex; flex-direction: column; gap: 2px; margin-block: 8px; }
+.care summary { cursor: pointer; }
+.care-section, .care-record { display: flex; flex-direction: column; gap: 6px; }
+.care-lines, .care-steps { list-style: none; padding: 0; }
+.care-steps li { margin-block: 8px; }
+@media print {
+  body.print-record * { visibility: hidden; }
+  body.print-record .printing, body.print-record .printing * { visibility: visible; }
+  body.print-record .printing { position: absolute; inset-inline-start: 0; top: 0; width: 100%; }
+  body.print-record .no-print { display: none; }
+}

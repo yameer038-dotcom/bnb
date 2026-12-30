@@ -4,6 +4,7 @@ import { useUser } from '../auth.js'
 import { DEMO } from '../demo.js'
 import { asciiDigits } from '../digits.js'
 import { clearDraft, loadDraft, useDraft } from '../drafts.js'
+import { DoctorWork } from '../components/MedicalCare.jsx'
 import { money, useLang } from '../i18n/index.js'
 import { intlLocale } from '../intlLocale.js'
 import { medicalFilesApi } from '../medicalFilesApi.js'
@@ -345,6 +346,7 @@ function Cases() {
       {loading && <p>{t.loading}</p>}
       {trips?.length === 0 && !error && <p className="note">{m.empty}</p>}
       {trips?.length > 0 && <p aria-live="polite">{waiting ? fill(m.waiting, { n: waiting }) : m.allAnswered}</p>}
+      {clinics && <DoctorWork />}
       {trips?.map((trip) => <Case key={trip.reference} trip={trip} version={version} onAnswered={answered} onNewFiles={() => load()} />)}
       {(trips || error) && <button type="button" className="outline" aria-disabled={loading} onClick={() => !loading && load()}>{m.refresh}</button>}
     </section>

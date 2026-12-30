@@ -4,6 +4,7 @@ import Price, { Approx } from '../components/Price.jsx'
 import { asciiDigits, onlyDigits } from '../digits.js'
 import { isoInDays } from '../syriaDate.js'
 import { intlLocale } from '../intlLocale.js'
+import { TripCare } from '../components/MedicalCare.jsx'
 import { money, useLang } from '../i18n/index.js'
 import { DEMO } from '../demo.js'
 import { medicalApi } from '../medicalApi.js'
@@ -226,6 +227,7 @@ function MyTrips({ version, onCancelled, level: Heading = 'h2' }) {
                 {!started && <button type="button" className="link" disabled={busy === trip.reference} onClick={() => cancel(trip.reference)}>{m.cancel}</button>}
               </details>
             )}
+            <TripCare reference={trip.reference} />
             <MedicalReports trip={trip}
               onAnswer={(decision) => setAnswers((all) => ({ ...all, [trip.reference]: decision }))} />
           </article>
