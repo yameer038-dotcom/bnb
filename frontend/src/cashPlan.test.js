@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cashPlan, lineFromBooking, linesFromBookings, linesFromPicks, newPounds, split, withMealPrices } from './cashPlan.js'
+import { cashPlan, lineFromBooking, linesFromBookings, linesFromPicks, split, withMealPrices } from './cashPlan.js'
 
 const TODAY = '2027-01-10'
 const stay = (more) => ({ reference: 'S1', place_name: { en: 'Home' }, check_in: '2027-02-01', total: 135, pay_now: 13.5,
@@ -72,14 +72,3 @@ test('a reviewed trip: skipped steps and free tickets cost nothing, every kind h
   assert.deepEqual(linesFromPicks(legs, {}, 2), [])
 })
 
-test('pounds: an old-pound rate and a new-pound rate give the same new pounds', () => {
-  assert.equal(newPounds(45, 13000), 5850)
-  assert.equal(newPounds(45, 130), 5850)
-  assert.equal(newPounds(40.5, 118.5), 4799)
-  assert.equal(newPounds(0, 130), 0)
-})
-
-test('pounds: no rate, or a broken one, gives nothing', () => {
-  for (const rate of [null, undefined, 0, -5, NaN, Infinity]) assert.equal(newPounds(45, rate), null)
-  assert.equal(newPounds(undefined, 130), null)
-})

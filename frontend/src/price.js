@@ -1,12 +1,19 @@
-/** Syrian pound amounts for dollar prices, using the rate an admin sets. */
+/** Syrian pound amounts for dollar prices, using the rate an admin sets. The server always sends that rate in new
+ * pounds (backend features/exchange_rate.py decides), so nothing is converted here. */
 
-/** "675,000" for 45 dollars at 15000; null without a rate. Western digits with grouping in every language. */
+// Arabic keeps Western digits (as on Syrian price tags) but uses the Arabic thousands mark.
+const pounds = (value, lang, decimals) =>
+  new Intl.NumberFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { maximumFractionDigits: decimals }).format(value)
+
+/** "6,660" for 45 dollars at 148, in whole pounds; null without a rate. Western digits with grouping in every language. */
 export function sypAmount(dollars, rate, lang = 'en') {
   if (!rate || dollars == null) return null
-  const pounds = Math.round(dollars * rate)
-  // Arabic keeps Western digits (as on Syrian price tags) but uses the Arabic thousands mark.
-  const locale = lang === 'ar' ? 'ar-SY-u-nu-latn' : lang
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(pounds)
+  return pounds(dollars * rate, lang, 0)
+}
+
+/** The rate itself ("148.5" pounds for 1 dollar): these numbers are small enough that the decimals matter. */
+export function sypRate(rate, lang = 'en') {
+  return rate ? pounds(rate, lang, 2) : null
 }
 
 let ratePromise = null
@@ -63,7 +70,7 @@ export function setCurrency(code) {
   window.dispatchEvent(new Event('currency-change'))
 }
 
-/** "€41" or "675,000" (pounds, without the name) for a dollar amount; null without a rate. */
+/** "€41" or "6,660" (new pounds, without the name) for a dollar amount; null without a rate. */
 export function otherAmount(dollars, code, rate, lang = 'en') {
   if (!rate || dollars == null || code === 'none') return null
   if (code === 'syp') return sypAmount(dollars, rate, lang)

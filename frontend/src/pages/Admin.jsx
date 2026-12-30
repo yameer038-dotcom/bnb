@@ -320,7 +320,8 @@ function Rate() {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
   const [current, setCurrent] = useState({})  // the rates now in force, to catch a typo (1300 instead of 13000)
-  const [doubt, setDoubt] = useState('')      // the currency whose new number looks far from the current one
+  const [doubt, setDoubt] = useState(null)    // {code, value} when the new number looks far from the current one
+  const [preview, setPreview] = useState(null) // {typed, rate}: what the server will save a pound number as
 
   useEffect(() => {
     loadRates().then((r) => {
@@ -329,16 +330,27 @@ function Rate() {
     })
   }, [])
 
+  // The server decides which pounds were typed; ask it, so the admin sees the result before saving.
+  const typed = values?.syp ?? ''
+  useEffect(() => {
+    if (!(Number(typed) > 0)) return
+    let stale = false
+    api.previewPoundRate(typed).then((r) => !stale && setPreview({ typed, rate: r.rate })).catch(() => {})
+    return () => { stale = true }
+  }, [typed])
+
   async function save(code, sure = false) {
     setError('')
     setSaved('')
-    const was = Number(current[code]), now = Number(values[code])
-    if (!sure && was > 0 && now > 0 && Math.abs(now - was) / was > 0.5) {
-      setDoubt(code)
-      return
-    }
-    setDoubt('')
+    setDoubt(null)
     try {
+      const was = Number(current[code])
+      let now = Number(values[code])
+      if (code === 'syp' && now > 0) now = (await api.previewPoundRate(values[code])).rate // compare new pounds with new pounds
+      if (!sure && was > 0 && now > 0 && Math.abs(now - was) / was > 0.5) {
+        setDoubt({ code, value: now })
+        return
+      }
       const rates = await api.setCurrencyRate(code, values[code] === '' ? null : Number(values[code]))
       resetRates()
       setValues(Object.fromEntries(CURRENCIES.map((c) => [c, rates[c] ? String(rates[c]) : ''])))
@@ -358,13 +370,17 @@ function Rate() {
         <form key={code} className="rate-row" onSubmit={(e) => { e.preventDefault(); save(code) }}>
           <label>{t.cur.names[code]} <span className="muted">{t.cur.perDollar}</span>
             <input className="field" type="number" min="0" step="any" inputMode="decimal" dir="ltr" placeholder={t.cur.notSet}
-              value={values[code]} onChange={(e) => { setValues((v) => ({ ...v, [code]: e.target.value })); setSaved('') }} />
+              value={values[code]} onChange={(e) => { setValues((v) => ({ ...v, [code]: e.target.value })); setSaved(''); setDoubt(null) }} />
           </label>
           <button className="button">{t.adminRateSave}</button>
-          {saved === code && <span className="note" role="status">{t.adminRateSaved}</span>}
-          {doubt === code && (
+          {saved === code && <span className="note" role="status">{code === 'syp' && current.syp ? t.cur.sypSaved.replace('{rate}', current.syp) : t.adminRateSaved}</span>}
+          {code === 'syp' && <small className="muted">{t.cur.sypHint}</small>}
+          {code === 'syp' && preview?.typed === values.syp && preview.rate !== Number(values.syp) && (
+            <small role="status">{t.cur.sypPreview.replace('{rate}', preview.rate)}</small>
+          )}
+          {doubt?.code === code && (
             <p className="note error" role="alert">
-              {t.adminRateJump.replace('{pct}', Math.round((Math.abs(Number(values[code]) - Number(current[code])) / Number(current[code])) * 100)).replace('{old}', current[code])}
+              {t.adminRateJump.replace('{pct}', Math.round((Math.abs(doubt.value - Number(current[code])) / Number(current[code])) * 100)).replace('{old}', current[code])}
               {' '}<button type="button" className="link" onClick={() => save(code, true)}>{t.adminRateAnyway}</button>
             </p>
           )}

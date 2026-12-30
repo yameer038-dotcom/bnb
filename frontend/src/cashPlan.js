@@ -84,14 +84,3 @@ export function cashPlan(lines) {
     waiting: sorted.filter((line) => line.waiting).length,
   }
 }
-
-// Since January 2026 the Syrian pound has two zeros fewer (100 old = 1 new). The admin types a bare number and the app
-// does not say in which pounds. One dollar is about a hundred-odd new pounds or over ten thousand old ones, so the
-// size of the number says which was meant.
-export const OLD_POUND_RATE_FROM = 1000
-
-/** A dollar amount in new Syrian pounds (whole pounds); null without a usable rate. */
-export function newPounds(dollars, rate) {
-  if (!known(rate) || rate === 0 || !known(dollars)) return null
-  return Math.round(dollars * (rate >= OLD_POUND_RATE_FROM ? rate / 100 : rate))
-}

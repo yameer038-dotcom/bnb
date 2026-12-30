@@ -771,7 +771,7 @@ bdi.wrap { white-space: normal; }
 .ft-ask .button { margin-inline-start: auto; }
 .assistant-first { display: block; margin-top: 8px; text-align: center; font-weight: 600; }
 .menu-currency { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px; font-size: 14px; }
-.rate-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; } .rate-row label { flex: 1; min-width: 220px; } .ft-rate-more { font-weight: 600; }
+.rate-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; } .rate-row label { flex: 1; min-width: 220px; } .rate-row small { flex-basis: 100%; } .ft-rate-more { font-weight: 600; }
 
 /* Dashboards: the host's Today and the guest's Family trips. One palette:
    green #2f5d46, dark #1f3d2e, text #1c2420, muted #5b665f, page #faf7f1,
