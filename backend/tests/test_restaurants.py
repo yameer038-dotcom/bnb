@@ -104,3 +104,44 @@ def test_a_bad_listing_is_refused(client, bad):
     account(client, "cook@example.com")
     body = {"city": "hama", "cuisine": "syrian", "title": {"en": "x"}, **bad}
     assert client.post("/api/provider/restaurants", json=body).status_code == 422
+
+
+def test_the_restaurant_agent_books_nothing_and_picks_a_real_free_table(client):
+    import json
+
+    response = client.post("/api/trip-agents/plan", json={"legs": [{"kind": "stay", "city": "damascus", "nights": 3}, {"kind": "table", "city": "damascus"}],
+                                                          "travellers": 4, "start": str(DAY)})
+    events = [json.loads(p[6:]) for p in response.text.split("\n\n") if p]
+    pick = next(e for e in events if e["type"] == "step" and e["status"] == "done" and e["index"] == 1)["pick"]
+    assert pick["price"] == 0 and pick["item"]["city"] == "damascus" and pick["item"]["estimate"] == 4 * pick["item"]["price_per_person"]
+    assert str(DAY) <= pick["item"]["date"] < str(DAY + timedelta(days=3))
+    asked = client.post("/api/restaurants/quote", json={"restaurant_id": pick["item"]["id"], "date": pick["item"]["date"], "time": pick["item"]["time"], "people": 4})
+    assert asked.status_code == 200
+    assert client.get("/api/services/trips").status_code == 401
+
+
+def test_the_assistants_restaurant_tools(client):
+    from app.db import SessionLocal
+    from app.features import assistant
+
+    with SessionLocal() as db:
+        state = assistant._new_state()
+        found = assistant.run_tool(db, "search_restaurants", {"city": "tartus", "cuisine": None, "date": str(DAY), "people": 2}, "en", state)
+        assert found["found"] == 1
+        args = {"restaurant_id": found["restaurants"][0]["id"], "date": str(DAY), "time": "19:00", "people": 2}
+        assert assistant.run_tool(db, "propose_table", args, "en", state)["ready"] is True
+        assert state["drafts"][0]["href"].startswith("#/restaurant/") and state["drafts"][0]["total_usd"] == 0
+        assert assistant.run_tool(db, "propose_table", {**args, "time": "04:00"}, "en", state) == {"error": "not_at_that_time"}
+        assert assistant.run_tool(db, "show_services", {"ids": [args["restaurant_id"]]}, "en", state)["shown"] == [args["restaurant_id"]]
+        assert assistant.wanted_service("a table for two, dinner in Damascus") == "restaurants"
+        assert len(assistant._service_fallback(db, "مطعم بطرطوس", "restaurants")["services"]) == 1
+
+
+def test_a_shown_restaurant_comes_back_to_the_page_as_a_restaurant(client):
+    from app.db import SessionLocal
+    from app.features import assistant
+
+    with SessionLocal() as db:
+        state = assistant._new_state()
+        assistant.run_tool(db, "show_services", {"ids": [ID]}, "en", state)
+        assert assistant._result(db, state, "x")["services"][0]["cuisine"] == "syrian"
