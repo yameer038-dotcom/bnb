@@ -71,6 +71,7 @@ export default function FirstTime({ meta }) {
       <BackLink />
       <h1>{t.ft.title}</h1>
       <p className="muted ft-intro">{t.ft.intro}</p>
+      <a className="outline ft-entry" href="#/entry">{t.entry.link}</a>
 
       {set.length > 0 && (
         <div className="ft-rate">

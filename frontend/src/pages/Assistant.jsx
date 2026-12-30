@@ -226,6 +226,7 @@ export default function Assistant({ meta }) {
           {/* Signed-in guests have the Map tab; visitors keep this link. */}
           {!hideBrowse && <a className="assistant-browse" href="#/browse">{a.browse}</a>}
           <a className="assistant-first" href="#/first-time">{t.ft.link}</a>
+          <a className="assistant-first" href="#/entry">{t.entry.link}</a>
         </p>
       </section>
     )

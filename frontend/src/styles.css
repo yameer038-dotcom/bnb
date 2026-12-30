@@ -1525,3 +1525,17 @@ a.tile:hover .tile-icon { background: var(--accent); color: #fff; }
 .journey-tracking li { display: flex; gap: 8px; align-items: center; text-align: start; }
 .journey-tracking li > .stack-tight { flex: 1; }
 .restaurant-picture { display: flex; align-items: center; justify-content: center; background: #5a3a22; color: #fff7e8; width: 100%; height: 100%; min-height: 96px; }
+
+/* The entry and paperwork checklist (#/entry). */
+.entry { max-width: 760px; margin: 0 auto; }
+.entry-choice { margin: 12px 0; padding: 0; border: 0; min-width: 0; }
+.entry-choice legend { font-weight: 700; }
+.entry-choice .chips { padding-top: 8px; }
+.entry-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.entry-list > li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow-wrap: anywhere; }
+.entry-list h3 { margin: 0; font-size: 17px; }
+.entry-list p { margin: 8px 0 0; line-height: 1.6; }
+.entry-list p.entry-status { display: inline-block; padding: 2px 10px; border-radius: 20px; background: var(--sky); font-size: 13px; font-weight: 600; }
+.entry-list p.entry-status.differ, .entry-list p.entry-status.unverified { background: #fbe9cc; color: #7a4a0b; }
+.entry-sources { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.ft-entry { margin-top: 12px; }
