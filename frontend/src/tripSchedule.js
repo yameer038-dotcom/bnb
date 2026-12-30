@@ -3,8 +3,8 @@
 //
 // - stay: from the day the trip has reached, for its nights; the trip moves on to check-out day.
 // - ride: on the day the trip has reached (leaving after one stay, before the next).
-// - car and guide: during the stay in the same city next to them (just before or after);
-//   without one, from the day reached (a car then moves the trip on by its days).
+// - car, guide and event: during the stay in the same city next to them (just before or after);
+//   without one, from the day reached (a car then moves the trip on by its days). An event may be on any of those days.
 
 export function addDays(iso, n) {
   const d = new Date(`${iso}T00:00:00`)
@@ -35,6 +35,10 @@ export function schedule(legs, start) {
     if (leg.kind === 'guide') {
       const date = stay ? (stay.check_out > addDays(stay.check_in, 1) ? addDays(stay.check_in, 1) : stay.check_in) : day
       out.push({ ...leg, date })
+      return
+    }
+    if (leg.kind === 'event') {
+      out.push({ ...leg, start: stay ? stay.check_in : day, end: stay ? stay.check_out : addDays(day, 1) })
       return
     }
     const days = Math.max(1, Number(leg.days) || 1)

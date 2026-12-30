@@ -17,7 +17,7 @@ import CarCard from '../components/CarCard.jsx'
 import { useTiles } from '../components/MapView.jsx'
 import { DriverCard, GuideCard, usePointName } from '../components/ServiceParts.jsx'
 import { ServiceIcon } from '../components/ServiceIcons.jsx'
-import { EventsDuring } from '../components/EventParts.jsx'
+import { EventCard, EventsDuring } from '../components/EventParts.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
 import { DEMO } from '../demo.js'
@@ -29,7 +29,7 @@ import TripAgents from '../components/TripAgents.jsx'
 // for its dates; then a review sends every request at once; then a goodbye.
 // The trip is kept in the browser, so it survives a look at a place and a reload.
 
-const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide' }
+const ICONS = { stay: 'home', ride: 'transport', car: 'car', guide: 'guide', event: 'ticket' }
 const AIRPORT_SPOTS = { airport_damascus: [33.411, 36.516], airport_aleppo: [36.181, 37.224], airport_latakia: [35.401, 35.949] }
 
 
@@ -128,12 +128,14 @@ function legTitle(t, leg, name) {
   if (leg.kind === 'stay') return fill(t.jr.stayIn, { city: name(leg.city) })
   if (leg.kind === 'ride') return fill(t.jr.rideFromTo, { from: name(leg.from_place), to: name(leg.to_place) })
   if (leg.kind === 'car') return fill(t.jr.carIn, { city: name(leg.city) })
+  if (leg.kind === 'event') return fill(t.jr.eventIn, { city: name(leg.city) })
   return fill(t.jr.guideIn, { city: name(leg.city) })
 }
 
 function legWhen(t, leg, day) {
   if (leg.kind === 'stay') return `${day(leg.check_in)} – ${day(leg.check_out)} · ${leg.nights === 1 ? t.jr.nightOne : fill(t.jr.nightsN, { n: leg.nights })}`
   if (leg.kind === 'car') return `${day(leg.start)} – ${day(leg.end)}${leg.with_driver ? ` · ${t.svc.withDriverShort}` : ''}`
+  if (leg.kind === 'event') return `${day(leg.start)} – ${day(leg.end)}`
   if (leg.kind === 'guide') return `${day(leg.date)} · ${leg.length === 'half' ? t.more.halfDay : t.more.fullDay}`
   return day(leg.date)
 }
@@ -179,6 +181,7 @@ function LegEditor({ meta, leg, onChange, onRemove }) {
             <label className="check"><input type="checkbox" checked={Boolean(leg.with_driver)} onChange={(e) => set({ with_driver: e.target.checked })} /> {t.svc.withDriverShort}</label>
           </>
         )}
+        {leg.kind === 'event' && <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>}
         {leg.kind === 'guide' && (
           <>
             <label>{t.more.city}{citySelect(leg.city, (city) => set({ city }))}</label>
@@ -215,6 +218,15 @@ function useChoices(leg, travellers) {
     } else if (leg.kind === 'car') {
       servicesApi.cars({ city: leg.city, start: leg.start, end: leg.end, with_driver: leg.with_driver ? '1' : '', seats: travellers, sort: 'total' })
         .then((list) => done(list.slice(0, 6))).catch(failed)
+    } else if (leg.kind === 'event') {
+      const last = addDays(leg.end, -1)
+      const params = { city: leg.city, start: leg.start, end: last }
+      // Each with the first of those days that has seats for everyone, priced for everyone.
+      const open = (list) => list.map((e) => ({ ...e, date: e.upcoming.find((d) => d.date >= leg.start && d.date <= last && d.seats_left >= travellers)?.date }))
+        .filter((e) => e.date).map((e) => ({ ...e, ticket_total: e.tickets.standard * travellers })).slice(0, 6)
+      servicesApi.events(leg.category ? { ...params, category: leg.category } : params)
+        .then((list) => (open(list).length || !leg.category ? done(open(list)) : servicesApi.events(params).then((all) => done(open(all)))))
+        .catch(failed)
     } else {
       servicesApi.guides({ city: leg.city, day: leg.date, people: travellers }).then((list) => done(list.slice(0, 6))).catch(failed)
     }
@@ -229,6 +241,7 @@ function priceOf(leg, item) {
   if (leg.kind === 'stay') return item.stay_total
   if (leg.kind === 'ride') return item.ride_price
   if (leg.kind === 'car') return item.rental_total
+  if (leg.kind === 'event') return item.ticket_total
   return leg.length === 'half' ? item.half_day_price : item.price
 }
 
@@ -248,6 +261,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
     ride: fill(t.jr.chooseRide, { from: name(leg.from_place), to: name(leg.to_place) }),
     car: fill(t.jr.chooseCar, { city: name(leg.city) }),
     guide: fill(t.jr.chooseGuide, { city: name(leg.city) }),
+    event: fill(t.jr.chooseEvent, { city: name(leg.city) }),
   }
   const { lang: language } = useLang()
   const day = (iso) => new Intl.DateTimeFormat(intlLocale(language), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${iso}T00:00:00`))
@@ -261,6 +275,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
     const dates = { check_in: leg.check_in, check_out: leg.check_out, guests: journey.travellers }
     if (leg.kind === 'stay') return <PlaceCard place={item} meta={meta} dates={dates} onActive={() => {}} />
     if (leg.kind === 'car') return <CarCard car={item} />
+    if (leg.kind === 'event') return <><EventCard event={item} query={`?date=${item.date}`} /><p className="muted">{day(item.date)} · {item.time}</p></>
     if (leg.kind === 'guide') return <GuideCard guide={{ ...item, tour_price: priceOf(leg, item) }} />
     return <DriverCard driver={item} />
   }
@@ -300,7 +315,7 @@ function Step({ meta, journey, legs, index, onPick, onSkip, onBack, onJump, onTi
           <button type="button" className="outline" onClick={onBack} disabled={Boolean(flash)}>{t.jr.back}</button>
           <button type="button" className="link" onClick={() => onSkip(index)} disabled={Boolean(flash)}>{t.jr.skip}</button>
         </div>
-        {leg.kind === 'stay' && <EventsDuring city={leg.city} start={leg.check_in} end={leg.check_out} meta={meta} />}
+        {leg.kind === 'stay' && !legs.some((l) => l.kind === 'event' && l.city === leg.city) && <EventsDuring city={leg.city} start={leg.check_in} end={leg.check_out} meta={meta} />}
       </section>
       <aside className="journey-side">
         <h2>{t.jr.soFar}</h2>
@@ -320,6 +335,7 @@ function requestFor(leg, pick, journey, index, pay) {
     return () => servicesApi.bookRide({ driver_id: item.id, date: leg.date, time: journey.times[index] ?? '10:00', start: leg.from_place, end: leg.to_place, passengers: people, ...pay })
   }
   if (leg.kind === 'car') return () => servicesApi.book({ car_id: item.id, start: leg.start, end: leg.end, with_driver: Boolean(leg.with_driver), delivery: 'pickup', ...pay })
+  if (leg.kind === 'event') return () => servicesApi.bookTickets({ event_id: item.id, date: item.date, tickets: { standard: people }, ...pay })
   return () => servicesApi.bookTour({ guide_id: item.id, date: leg.date, length: leg.length, people, city: leg.city, ...pay })
 }
 
@@ -376,6 +392,7 @@ export default function Journey({ meta }) {
       ride: { kind: 'ride', from_place: city, to_place: Object.keys(meta.cities).find((c) => c !== city) },
       car: { kind: 'car', city, days: 2, with_driver: false },
       guide: { kind: 'guide', city, length: 'full' },
+      event: { kind: 'event', city, category: null },
     }[kind]
     setLegs([...journey.legs, fresh])
   }

@@ -1,7 +1,7 @@
 """Agents that put a whole trip together: POST /api/trip-agents/plan.
 
 - The planner reads the traveller's words into ordered steps (the trip builder's reader), unless the steps are given.
-- One specialist per step (stay, driver, car, guide) searches the real listings and picks one, saying why.
+- One specialist per step (stay, driver, car, guide, event) searches the real listings and picks one, saying why.
 - The checker keeps the trip inside the budget and reports what could not be found.
 
 Nothing is booked here: the answer is a draft the person reviews and sends from the trip builder. Listings, dates and
@@ -57,6 +57,7 @@ JOBS = {
     "ride": "You are the transport specialist. Choose the driver for this ride.",
     "car": "You are the car specialist. Choose the rental car.",
     "guide": "You are the guide specialist. Choose the tour guide.",
+    "event": "You are the events specialist. Choose the event to go to.",
 }
 RULE_TEXT = """{job}
 You get the traveller's own words and a list of options that are all free on the right dates and big enough for the group.
@@ -118,6 +119,9 @@ def schedule(legs: list[dict], start: date) -> list[dict]:
                 when = second if stay["check_out"] > second else stay["check_in"]
             out.append({**leg, "date": when})
             continue
+        if leg["kind"] == "event":  # any day of the stay it belongs to
+            out.append({**leg, "start": stay["check_in"] if stay else day, "end": stay["check_out"] if stay else day + timedelta(days=1)})
+            continue
         days = max(1, int(leg.get("days") or 1))
         first = stay["check_in"] if stay else day
         out.append({**leg, "start": first, "end": first + timedelta(days=days)})
@@ -163,10 +167,28 @@ def _services(db: Session, leg: dict, people: int, user_id: int | None) -> list[
     return [item.model_dump(mode="json") for item in found if item.id not in own][:CANDIDATES]
 
 
+def _events(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:
+    from .services import events
+
+    last = leg["end"] - timedelta(days=1)
+    found = events.events(city=leg["city"], category=leg.get("category"), start=leg["start"], end=last, family=False, limit=0, db=db)
+    if not found and leg.get("category"):  # nothing of that kind on those days: what else there is
+        found = events.events(city=leg["city"], category=None, start=leg["start"], end=last, family=False, limit=0, db=db)
+    own, options = own_services(db, user_id), []
+    for event in found:
+        # the first day with seats for everyone
+        day = next((d.date for d in event.upcoming if leg["start"] <= d.date <= last and d.seats_left >= people), None)
+        if day and event.id not in own:
+            options.append({**event.model_dump(mode="json"), "date": day.isoformat(), "ticket_total": event.tickets["standard"] * people})
+    return options[:CANDIDATES]
+
+
 def candidates(db: Session, leg: dict, people: int, user_id: int | None) -> list[dict]:
     try:
         if leg["kind"] == "stay":
             return _stays(db, leg, people, user_id)
+        if leg["kind"] == "event":
+            return _events(db, leg, people, user_id)
         return _services(db, leg, people, user_id)
     except HTTPException as error:  # dates this service refuses: the step is left for the person
         log.info("no options for a %s step: %s", leg["kind"], error.detail)
@@ -174,7 +196,7 @@ def candidates(db: Session, leg: dict, people: int, user_id: int | None) -> list
 
 
 def price_of(leg: dict, item: dict) -> float:
-    key = {"stay": "stay_total", "ride": "ride_price", "car": "rental_total"}.get(leg["kind"])
+    key = {"stay": "stay_total", "ride": "ride_price", "car": "rental_total", "event": "ticket_total"}.get(leg["kind"])
     if key is None:
         key = "half_day_price" if leg.get("length") == "half" else "price"
     return item[key]
@@ -192,7 +214,7 @@ def _brief(leg: dict, item: dict, lang: str) -> dict:
         if item.get(key):
             out[key] = words(item[key])
     for key in ("type", "rating", "review_count", "max_guests", "bedrooms", "amenities", "vehicle", "make_model", "seats", "languages",
-                "category", "gearbox", "year", "specialties", "licensed", "years", "verified"):
+                "category", "time", "date", "gearbox", "year", "specialties", "licensed", "years", "verified"):
         if item.get(key) not in (None, "", []):
             out[key] = item[key]
     return out

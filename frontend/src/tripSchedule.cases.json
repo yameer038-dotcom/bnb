@@ -9,5 +9,9 @@
   {"start": "2030-12-31",
    "legs": [{"kind": "car", "city": "homs", "days": 1}, {"kind": "guide", "city": "hama"}, {"kind": "stay", "city": "hama", "nights": 1}, {"kind": "guide", "city": "hama"}],
    "dates": [{"start": "2030-12-31", "end": "2031-01-01"}, {"date": "2031-01-01"}, {"check_in": "2031-01-01", "check_out": "2031-01-02"}, {"date": "2031-01-01"}],
-   "end": "2031-01-02"}
+   "end": "2031-01-02"},
+  {"start": "2030-05-01",
+   "legs": [{"kind": "stay", "city": "hama", "nights": 3}, {"kind": "event", "city": "hama"}, {"kind": "event", "city": "homs"}],
+   "dates": [{"check_in": "2030-05-01", "check_out": "2030-05-04"}, {"start": "2030-05-01", "end": "2030-05-04"}, {"start": "2030-05-04", "end": "2030-05-05"}],
+   "end": "2030-05-04"}
 ]

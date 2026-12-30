@@ -30,7 +30,8 @@ router = APIRouter(prefix="/api/trip-builder", tags=["trip builder"])
 AIRPORTS = ["airport_damascus", "airport_aleppo", "airport_latakia"]
 POINTS = list(CITIES) + AIRPORTS
 MAX_LEGS = 40
-KINDS = ["stay", "ride", "car", "guide"]
+KINDS = ["stay", "ride", "car", "guide", "event"]
+EVENT_KINDS = ["music", "heritage", "food", "festival", "family", "sport", "art"]  # the events service's categories
 
 
 def _maybe(schema: dict) -> dict:
@@ -42,7 +43,8 @@ LEG_SCHEMA = {
     "properties": {
         "kind": {"type": "string", "enum": KINDS,
                  "description": "stay: a place to sleep in a city. ride: a driver takes them from one place to another. "
-                                "car: they rent a car to drive themselves (or with a driver) for some days. guide: a tourist guide for a day."},
+                                "car: they rent a car to drive themselves (or with a driver) for some days. guide: a tourist guide for a day. "
+                                "event: tickets for a concert, festival, food fair or show in a city."},
         "city": _maybe({"type": "string", "enum": list(CITIES)}),
         "nights": _maybe({"type": "integer", "description": "stay: nights. '2 days' there means 2 nights."}),
         "stay_type": _maybe({"type": "string", "enum": list(TYPES)}),
@@ -51,8 +53,9 @@ LEG_SCHEMA = {
         "days": _maybe({"type": "integer"}),
         "with_driver": _maybe({"type": "boolean"}),
         "length": _maybe({"type": "string", "enum": ["half", "full"]}),
+        "category": _maybe({"type": "string", "enum": EVENT_KINDS}),
     },
-    "required": ["kind", "city", "nights", "stay_type", "from_place", "to_place", "days", "with_driver", "length"],
+    "required": ["kind", "city", "nights", "stay_type", "from_place", "to_place", "days", "with_driver", "length", "category"],
     "additionalProperties": False,
 }
 
@@ -76,6 +79,7 @@ RULES = """Turn a traveller's trip in Syria into ordered legs, in the order they
   "Damascus airport" / "مطار دمشق" = airport_damascus. A trip that starts with "I land in Damascus" starts with a ride from airport_damascus.
 - car: they rent a car to drive (or "a car with a driver for N days") in a city: city, days, with_driver.
 - guide: a tourist guide in a city: city, length (half or full day).
+- event: something to go to in a city (concert, festival, food fair, show, "فعالية", "حفلة"): city, category when they say it.
 - Leave out anything not asked for. Don't add rides they didn't ask for.
 - start_date only when they give one; work out relative dates ("next Friday", "الجمعة الجاية") from today's date.
 - travellers when they say how many people.
@@ -103,12 +107,14 @@ def clean_legs(legs: list[dict]) -> list[dict]:
                         "with_driver": bool(leg.get("with_driver"))})
         elif kind == "guide" and leg.get("city") in CITIES:
             out.append({"kind": "guide", "city": leg["city"], "length": "half" if leg.get("length") == "half" else "full"})
+        elif kind == "event" and leg.get("city") in CITIES:
+            out.append({"kind": "event", "city": leg["city"], "category": leg.get("category") if leg.get("category") in EVENT_KINDS else None})
     # A ride without a start begins where the trip is; without an end, it goes to the next stay.
     for i, leg in enumerate(out):
         if leg["kind"] != "ride":
             continue
         if not leg["from_place"]:
-            before = [x for x in out[:i] if x["kind"] in ("stay", "car", "guide")]
+            before = [x for x in out[:i] if x["kind"] in ("stay", "car", "guide", "event")]
             leg["from_place"] = before[-1]["city"] if before else None
         if not leg["to_place"]:
             after = [x for x in out[i + 1:] if x["kind"] == "stay"]
