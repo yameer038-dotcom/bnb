@@ -21,6 +21,7 @@ import { RestaurantCard } from '../components/RestaurantParts.jsx'
 import { EventCard, EventsDuring } from '../components/EventParts.jsx'
 import FamilyLink from '../components/FamilyLink.jsx'
 import BackLink from '../components/BackLink.jsx'
+import CashPlan from '../components/CashPlan.jsx'
 import { DEMO } from '../demo.js'
 import { picksOf } from '../agentRun.js'
 import { needsReplacement, replaceStep, summary, tracked } from '../tripTracking.js'
@@ -687,6 +688,7 @@ export default function Journey({ meta }) {
             )
           })}
         </ul>
+        <CashPlan trip={{ legs, picks: journey.picks, travellers: Number(journey.travellers) || 1 }} />
         {!DEMO && !chosen.some(([, , i]) => journey.results[i]?.reference) && <ChangePlan onChange={changePlan} />}
         <fieldset>
           <legend><h2>{t.payWith}</h2></legend>

@@ -8,6 +8,7 @@ import { servicesApi } from '../servicesApi.js'
 import { ServiceDetails } from '../components/ServiceRequest.jsx'
 import { ContactBox } from '../components/ContactHost.jsx'
 import BackLink from '../components/BackLink.jsx'
+import CashPlan from '../components/CashPlan.jsx'
 
 function Dates({ from, to }) {
   const { lang } = useLang()
@@ -177,6 +178,7 @@ export default function Requests({ host, embedded }) {
       {partial && !error && <p className="note error" role="alert">{t.errors.server}</p>}
       {!error && items === null && <p>{t.loading}</p>}
       {items?.length === 0 && <p className="note">{host ? t.noRequests : t.noTrips}</p>}
+      {!host && !partial && items && <CashPlan bookings={items} />}
       {items?.map((item) => (
         <RequestCard key={item.reference} item={item} host={host}>
           {host && <span>{item.guest_name ? <bdi>{item.guest_name}</bdi> : t.guestNoAccount}</span>}

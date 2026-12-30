@@ -1,0 +1,6 @@
+.cash-plan { padding: 14px 16px; }
+.cash-plan > summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.cash-plan[open] > summary { margin-bottom: 10px; }
+.cash-plan h3 { margin: 6px 0 0; font-size: 1rem; }
+.cash-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cash-plan li { display: flex; flex-direction: column; gap: 2px; }
