@@ -459,6 +459,12 @@ export default function Journey({ meta }) {
   const update = (changes) => setJourney((j) => ({ ...j, ...changes }))
   const [budget, setBudget] = useState('')
   const [agents, setAgents] = useState(null) // what the agents were asked, while they work
+  // Sent here from "What do you need?" with the services already chosen: the agents start at once.
+  useEffect(() => {
+    if (!meta || !journey.auto || DEMO) return
+    update({ auto: false })
+    setAgents({ message: journey.text, legs: journey.legs, start: journey.start, travellers: Number(journey.travellers) || 1, budget: null })
+  }, [meta, journey.auto]) // eslint-disable-line react-hooks/exhaustive-deps
   const [medical, setMedical] = useState(false) // the words turned out to be about health
   const health = useRef('')  // those words: in memory only
 
@@ -666,6 +672,7 @@ export default function Journey({ meta }) {
     <div className="journey-layout journey">
       <section>
         <h1>{t.jr.review}</h1>
+        {journey.medical && <p className="note">{t.any.medicalAfter} <a href="#/medical/agents">{t.any.medicalNext}</a></p>}
         <p className="muted">{t.jr.reviewIntro}</p>
         <ul className="trip-review">
           {chosen.map(([leg, pick, i]) => {

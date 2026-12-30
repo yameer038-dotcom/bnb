@@ -38,7 +38,7 @@ export function schedule(legs, start) {
       return
     }
     if (leg.kind === 'event' || leg.kind === 'table') {
-      out.push({ ...leg, start: stay ? stay.check_in : day, end: stay ? stay.check_out : addDays(day, 1) })
+      out.push({ ...leg, start: stay ? stay.check_in : day, end: stay ? stay.check_out : addDays(day, Math.max(1, Number(leg.days) || 1)) })
       return
     }
     const days = Math.max(1, Number(leg.days) || 1)

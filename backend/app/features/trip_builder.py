@@ -129,6 +129,8 @@ def clean_legs_with(legs: list[dict], keep: list) -> tuple[list[dict], list]:
             out.append({"kind": "event", "city": leg["city"], "category": leg.get("category") if leg.get("category") in EVENT_KINDS else None})
         elif kind == "table" and leg.get("city") in CITIES:
             out.append({"kind": "table", "city": leg["city"], "cuisine": leg.get("cuisine") if leg.get("cuisine") in CUISINES else None})
+        if len(out) > before and kind in ("event", "table") and leg.get("days"):  # without a stay: any of these days
+            out[-1]["days"] = max(1, min(_whole(leg.get("days"), 1), 14))
         if len(out) > before:
             tags.append(keep[index] if index < len(keep) else None)
     # A ride without a start begins where the trip is; without an end, it goes to the next stay.

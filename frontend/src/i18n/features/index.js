@@ -58,5 +58,6 @@ export const FEATURES = [
   'medical-checks',
   'medical-care',
   'coordinator',
+  'plan-anything',
   'medical-gaps',
 ]

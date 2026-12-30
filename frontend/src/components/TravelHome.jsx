@@ -17,6 +17,7 @@ export function SearchCard({ children }) {
   const h = t.hc
   return (
     <div className="home-search">
+      <a className="plan-any" href="#/start"><b>{t.any.link}</b><span>{t.any.linkHint}</span></a>
       <a className="home-where" href="#/browse">
         <SearchIcon size={20} />
         <span className="stack-tight"><b>{h.where}</b><span className="muted">{h.whereHint}</span></span>
